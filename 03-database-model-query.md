@@ -1,275 +1,257 @@
-###### [← Kembali ke 02: Routing, Handler, & MiniJinja](./02-routing-handler-minijinja.md) | [Daftar Isi](./README.md) | [Lanjut ke 04: Auth, CSRF, Session, & Middleware →](./04-auth-session-csrf-middleware.md)
+###### [← Kembali ke 02: Routing, Handler, & Inertia](./02-routing-handler-inertia.md) | [Daftar Isi](./README.md) | [Lanjut ke 04: Validasi & Input Bertipe →](./04-validasi-input-query.md)
 ---
-# Database, Model (`#[model]`), & Query Data
 
-Dokumentasi pribadi untuk membuat tabel melalui *migration*, mengisi data awal dengan *seeder*, mendefinisikan *struct* model dengan `#[model]`, menyembunyikan data sensitif, serta melakukan operasi query dan CRUD di dalam *handler*.
+# Database, Model (`#[model]`), Factory, & Query
+
+Dokumentasi untuk menulis *migration* forward-only, mendefinisikan model dengan `#[model]`, menyatukan *policy* dan *factory* dalam satu file model, membuat *seeder*, serta melakukan operasi query bertipe (*type-safe*).
 
 ## Daftar Isi Halaman Ini
-- [1. Alur Kerja Database & Model di Laravel Rust](#1-alur-kerja-database--model-di-laravel-rust)
+- [1. Alur Kerja Database & Model](#1-alur-kerja-database--model)
 - [2. Membuat & Menjalankan Migration](#2-membuat--menjalankan-migration)
-- [3. Mendefinisikan Model](#3-mendefinisikan-model)
-- [4. Membuat Seeder](#4-membuat-seeder)
-- [5. Operasi Query & CRUD di Dalam Handler](#5-operasi-query--crud-di-dalam-handler)
-- [6. Cheat Sheet Query Builder](#6-cheat-sheet-query-builder)
+- [3. Mendefinisikan Model, Policy, & Factory](#3-mendefinisikan-model-policy--factory)
+- [4. Relasi & Menghindari N+1 Query](#4-relasi--menghindari-n1-query)
+- [5. Membuat Seeder](#5-membuat-seeder)
+- [6. Operasi Query & CRUD Bertipe](#6-operasi-query--crud-bertipe)
 
 ---
 
-## 1. Alur Kerja Database & Model di Laravel Rust
+## 1. Alur Kerja Database & Model
 
 ```text
 database/
-├── migrations/
-│   ├── mod.rs                  # 1. Daftarkan migrasi lewat makro laravel::db::migrations!
-│   └── 2026_01_01_create_posts.rs  # 2. Definisi skema tabel (forward-only async)
+├── migrations/                 # Migrasi forward-only; dikompilasi oleh laravel::db::migrations! di src/app.rs
+│   └── 2026_10_27_143000_create_posts_table.rs
 └── seeders/
-    ├── mod.rs                  # 3. Daftarkan seeder utama (DatabaseSeeder)
-    └── post_seeder.rs          # 4. Script pengisi data awal / dummy
+    └── mod.rs                  # Seeder default (#[seeder(default, without_events)])
 src/
 └── models/
-    ├── mod.rs                  # 5. Export modul model (pub mod post;)
-    └── post.rs                 # 6. Definisi struct #[model] (padanan Eloquent Model)
+    ├── mod.rs                  # Re-export semua model, policy, dan factory
+    └── post.rs                 # Post (#[model]), PostPolicy (#[policy]), & PostFactory (#[factory])
 ```
 
 ---
 
 ## 2. Membuat & Menjalankan Migration
 
-Berbeda dengan Laravel PHP yang memiliki fungsi `up()` dan `down()`, migrasi di Laravel Rust bersifat **forward-only** (hanya maju ke depan) dan dikompilasi langsung ke dalam binary aplikasi.
+Migrasi di Laravel for Rust bersifat **forward-only** (tidak ada fungsi `down` atau perintah rollback) dan dikompilasi ke dalam binary melalui `laravel::db::migrations!` di `src/app.rs`.
 
-### Langkah 1: Generate file migration baru
+### Langkah 1: Generate File Migration
 ```bash
 laravel make:migration create_posts_table
 ```
 
-### Langkah 2: Isi skema tabel (`database/migrations/..._create_posts_table.rs`)
-```rust
-use laravel::db::schema::{Blueprint, Schema};
-use laravel::db::Connection;
-use laravel::Result;
+### Langkah 2: Tulis Skema Tabel
+Secara default, gunakan `&mut Transaction<'_>` agar migrasi berjalan di dalam transaksi. Gunakan `&Connection` hanya jika pernyataan SQL tidak bisa berjalan di dalam transaksi (misalnya pembuatan index concurrent di PostgreSQL).
 
-pub async fn migrate(db: &Connection) -> Result<()> {
-    Schema::create(db, "posts", |table: &mut Blueprint| {
-        table.id();
-        table.foreign_id("user_id").constrained("users").on_delete_cascade();
-        table.string("title");
-        table.text("content");
-        table.boolean("is_published").default(false);
-        table.timestamps();
-    })
-    .await
+```rust
+// database/migrations/2026_10_27_143000_create_posts_table.rs
+use laravel::db::Transaction;
+
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+    tx.schema()
+        .create("posts", |table| {
+            table.id();
+            table.foreign_id("user_id").constrained().cascade_on_delete();
+            table.string("title");
+            table.text("body");
+            table.integer("votes").default(0);
+            table.timestamp("published_at").nullable();
+            table.timestamps();
+
+            table.index(["user_id", "published_at"]);
+        })
+        .await
 }
 ```
 
-### Langkah 3: Daftarkan migration
-Pastikan file migrasi baru sudah terdaftar di `database/migrations/mod.rs` (atau di dalam `src/app.rs` sesuai struktur proyek) melalui makro `laravel::db::migrations!`.
+> **Aturan Penting:**
+> - Jangan mengubah atau mengganti nama file migrasi yang sudah dijalankan di environment bersama/production—buat file migrasi maju yang baru. Saat pengembangan lokal sebelum rilis, Anda bisa mengedit migrasi baru lalu menjalankan `laravel migrate:fresh`.
+> - Untuk tabel bawaan framework, gunakan makro resmi: `laravel::cache::tables!()`, `laravel::feature::table!()`, `laravel::queue::tables!()`, `laravel::session::table!()`, dan `laravel::workflow::tables!()`.
 
-### Langkah 4: Jalankan migrasi
+### Langkah 3: Jalankan Migrasi
 ```bash
 laravel migrate
 ```
 
 ---
 
-## 3. Mendefinisikan Model
+## 3. Mendefinisikan Model, Policy, & Factory
 
-Gunakan makro atribut `#[model]` untuk mengubah *struct* Rust menjadi model database yang mendukung query bergaya Eloquent dan serialisasi JSON otomatis.
+Simpan **Model**, **Enum khusus model**, **Policy**, dan **Factory** dalam satu file `src/models/<model>.rs` dengan urutan dari atas ke bawah: Model → Policy → Factory, lalu ekspor ulang di `src/models/mod.rs`.
 
-### Contoh Model Umum (`src/models/post.rs`)
+### Aturan `#[model]`
+- Makro `#[model]` otomatis menurunkan `Clone`, `Debug`, dan `Serialize`—**jangan** menulis `#[derive(Clone, Debug, Serialize)]` lagi.
+- Tandai kolom yang memiliki nilai default di database dengan `#[default]` agar bisa dilewati saat memanggil `create!` dan tetap menerima nilai hasil generate database.
+- Bungkus kolom nullable dengan `Option<T>`.
+- Sembunyikan field sensitif (`PasswordHash`, `RememberToken`, token API) dengan `#[serde(skip)]`.
+
 ```rust
-use chrono::{DateTime, Utc};
-use laravel::db::model;
+// src/models/post.rs
+use laravel::auth::policy;
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::time::Timestamp;
+
+use crate::models::{Comment, User};
 
 #[model]
 pub struct Post {
-    pub id: i64,
-    pub user_id: i64,
+    pub id: u64,
+    pub user_id: u64,
     pub title: String,
-    pub content: String,
-    pub is_published: bool,
-    pub created_at: Option<DateTime<Utc>>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub body: String,
+    #[default]
+    pub votes: i64,
+    pub published_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub user: BelongsTo<User>,
+    #[has_many]
+    pub comments: HasMany<Comment>,
+}
+
+pub struct PostPolicy;
+
+#[policy]
+impl PostPolicy {
+    pub fn update(user: &User, post: &Post) -> bool {
+        user.id == post.user_id
+    }
+
+    pub fn delete(user: &User, post: &Post) -> bool {
+        user.id == post.user_id
+    }
+}
+
+#[factory(Post)]
+pub struct PostFactory;
+
+impl PostFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Post> {
+        create!(Post {
+            user: User::factory(),
+            title: fake.sentence(4),
+            body: fake.paragraph(3),
+        })
+    }
+
+    pub fn published(self) -> Self {
+        self.state(|post, _| post.published_at(laravel::now()))
+    }
 }
 ```
 
-> **Catatan Nama Tabel:** Secara otomatis, makro `#[model]` akan memetakan nama struct bentuk tunggal (*singular*) seperti `Post` ke nama tabel bentuk jamak (*plural*) `posts`. Jika nama tabel berbeda, gunakan atribut `#[model(table = "nama_tabel_khusus")]`.
-
-### Menyembunyikan Field Sensitif (`#[serde(skip_serializing)]`)
-Jika model memiliki kolom rahasia (seperti `password`, `remember_token`, atau `api_token`), pasang `#[serde(skip_serializing)]` agar data tersebut tidak pernah bocor saat dikirim ke JSON response maupun template MiniJinja:
-
-```rust
-use laravel::auth::PasswordHash;
-use laravel::db::model;
-
-#[model]
-pub struct User {
-    pub id: i64,
-    pub name: String,
-    pub email: String,
-
-    #[serde(skip_serializing)]
-    pub password: PasswordHash,
-
-    #[serde(skip_serializing)]
-    pub remember_token: Option<String>,
-}
-```
-
-### Daftarkan Model di `src/models/mod.rs`
+Jangan lupa ekspor di `src/models/mod.rs`:
 ```rust
 pub mod post;
 pub mod user;
+
+pub use post::{Post, PostFactory, PostPolicy};
+pub use user::{User, UserFactory};
 ```
 
 ---
 
-## 4. Membuat Seeder
+## 4. Relasi & Menghindari N+1 Query
 
-Seeder berguna untuk mengisi data awal saat pengembangan atau setelah menjalankan `laravel migrate:fresh --seed`.
+Relasi (`#[belongs_to]`, `#[has_many]`, `#[has_one]`, `#[belongs_to_many]`) **tidak pernah di-lazy-load** di Laravel for Rust.
 
-### Contoh `database/seeders/post_seeder.rs`
+- **Eager loading** saat mengambil daftar data:
+  ```rust
+  let posts = Post::query()
+      .with((Post::user, Post::comments))
+      .get()
+      .await?;
+  ```
+- **Hitung jumlah relasi** tanpa memuat seluruh baris dengan `with_count`:
+  ```rust
+  let posts = Post::query()
+      .with_count(Post::comments)
+      .get()
+      .await?;
+  ```
+- **Query relasi secara eksplisit** dari instance model:
+  ```rust
+  let comments = post.comments().get().await?;
+  ```
+
+---
+
+## 5. Membuat Seeder
+
+Seeder ditulis menggunakan atribut `#[seeder]` di `database/seeders/`:
+
 ```rust
-use crate::models::post::Post;
-use laravel::db::Connection;
-use laravel::Result;
+// database/seeders/mod.rs
+use laravel::db::seeder;
+use laravel::model::create;
 
-pub async fn run(db: &Connection) -> Result<()> {
-    Post::query(db)
-        .insert(Post {
-            id: 0, // Diabaikan/auto-increment oleh database
-            user_id: 1,
-            title: "Belajar Laravel Rust".to_string(),
-            content: "Catatan pertama menggunakan #[model] dan query builder.".to_string(),
-            is_published: true,
-            created_at: None,
-            updated_at: None,
-        })
-        .await?;
+use crate::models::User;
+
+#[seeder(default, without_events)]
+pub async fn database() -> laravel::Result<()> {
+    create!(User::factory() {
+        name: "Test User",
+        email: "test@example.com",
+    })
+    .await?;
 
     Ok(())
 }
 ```
 
-Jalankan seeder melalui CLI:
+Jalankan seeder lewat CLI:
 ```bash
-# Jalankan seeder spesifik
-laravel db:seed --seeder=post
-
-# Atau reset seluruh database dan jalankan semua seeder
+laravel db:seed --seeder=users
 laravel migrate:fresh --seed
 ```
 
 ---
 
-## 5. Operasi Query & CRUD di Dalam Handler
+## 6. Operasi Query & CRUD Bertipe
 
-Di Laravel Rust, seluruh operasi database bersifat asynchronous sehingga wajib menggunakan `.await` dan diakhiri operator `?` (atau ditangani dengan `match`) untuk meneruskan error.
+Gunakan kolom model bertipe (`Post::title`, `Post::votes`, `Post::published_at`) agar nama kolom dan tipe nilainya diperiksa saat kompilasi.
 
-### Contoh Lengkap (`src/http/handlers/post_handler.rs`)
 ```rust
-use crate::models::post::Post;
-use laravel::db::Database;
-use laravel::http::{Redirect, Request, Response, View};
-use serde::Deserialize;
+use laravel::model::{create, update};
 
-// Struct untuk menangkap input form POST
-#[derive(Deserialize)]
-pub struct StorePostInput {
-    pub title: String,
-    pub content: String,
-}
+// 1. Query dengan filter & urutan bertipe
+let top_posts = Post::query()
+    .filter(Post::votes.gt(100) & Post::published_at.is_not_null())
+    .order_by(Post::published_at.desc())
+    .order_by(Post::id.desc()) // Tie-breaker deterministik
+    .get()
+    .await?;
 
-// 1. READ ALL (Mengambil semua data & kirim ke MiniJinja)
-pub async fn index(req: Request) -> laravel::Result<Response> {
-    let db = req.db();
+// 2. Cari satu record (otomatis 404 jika tidak ditemukan)
+let post = Post::find_or_fail(id).await?;
 
-    let posts = Post::query(db)
-        .where_eq("is_published", true)
-        .order_by_desc("created_at")
-        .get()
-        .await?;
+// 3. Create menggunakan macro create!
+let mut post = create!(Post {
+    user: &user,
+    title: &input.title,
+    body: &input.body,
+})
+.await?;
 
-    Ok(View::render("posts/index", serde_json::json!({
-        "posts": posts
-    })))
-}
+// 4. Update menggunakan macro update!
+update!(post {
+    title: &input.title,
+    published_at: laravel::now(),
+})
+.await?;
 
-// 2. READ ONE (Mencari satu data berdasarkan ID dari URL)
-pub async fn show(req: Request) -> laravel::Result<Response> {
-    let db = req.db();
-    let id: i64 = req.param("id")?;
-
-    // find_or_fail otomatis mengembalikan halaman 404 jika data tidak ditemukan
-    let post = Post::find_or_fail(db, id).await?;
-
-    Ok(View::render("posts/show", serde_json::json!({
-        "post": post
-    })))
-}
-
-// 3. CREATE (Menyimpan data baru dari form)
-pub async fn store(req: Request) -> laravel::Result<Response> {
-    let db = req.db();
-    let input: StorePostInput = req.form().await?;
-
-    Post::query(db)
-        .insert(Post {
-            id: 0,
-            user_id: 1, // Nantinya diambil dari user yang sedang login (auth)
-            title: input.title,
-            content: input.content,
-            is_published: true,
-            created_at: None,
-            updated_at: None,
-        })
-        .await?;
-
-    Ok(Redirect::to("/posts"))
-}
-
-// 4. UPDATE (Mengubah data berdasarkan ID)
-pub async fn update(req: Request) -> laravel::Result<Response> {
-    let db = req.db();
-    let id: i64 = req.param("id")?;
-    let input: StorePostInput = req.form().await?;
-
-    Post::query(db)
-        .where_eq("id", id)
-        .update(serde_json::json!({
-            "title": input.title,
-            "content": input.content,
-        }))
-        .await?;
-
-    Ok(Redirect::to(&format!("/posts/{}", id)))
-}
-
-// 5. DELETE (Menghapus data berdasarkan ID)
-pub async fn destroy(req: Request) -> laravel::Result<Response> {
-    let db = req.db();
-    let id: i64 = req.param("id")?;
-
-    Post::query(db)
-        .where_eq("id", id)
-        .delete()
-        .await?;
-
-    Ok(Redirect::to("/posts"))
-}
+// 5. Delete
+Post::query()
+    .filter(Post::id.eq(post.id))
+    .delete()
+    .await?;
 ```
 
----
-
-## 6. Cheat Sheet Query Builder
-
-| Operasi | Laravel PHP (Eloquent) | Laravel Rust (`#[model]`) |
-| :--- | :--- | :--- |
-| Ambil semua data | `Post::all()` | `Post::query(db).get().await?` |
-| Cari berdasarkan ID | `Post::find($id)` | `Post::find(db, id).await?` |
-| Cari ID (404 jika kosong) | `Post::findOrFail($id)` | `Post::find_or_fail(db, id).await?` |
-| Filter kondisi `=` | `Post::where('status', 1)->get()` | `Post::query(db).where_eq("status", 1).get().await?` |
-| Urutkan terbaru | `Post::latest()->get()` | `Post::query(db).order_by_desc("created_at").get().await?` |
-| Ambil 1 baris pertama | `Post::where(...)->first()` | `Post::query(db).where_eq(...).first().await?` |
-| Hapus data | `Post::where('id', $id)->delete()` | `Post::query(db).where_eq("id", id).delete().await?` |
+> **Keamanan Query:**
+> - Jangan pernah menginterpolasi input user ke raw SQL—selalu gunakan parameter binding dan *allow-list* kolom pengurutan yang dipilih user.
+> - Gunakan *chunking* untuk dataset besar dan selalu pasangkan *pagination* dengan `order_by` yang deterministik (tambahkan tie-breaker unik seperti `Post::id.desc()`).
 
 ---
-[← Kembali ke 02: Routing, Handler, & MiniJinja](./02-routing-handler-minijinja.md) | [Daftar Isi](./README.md) | [Lanjut ke 04: Auth, CSRF, Session, & Middleware →](./04-auth-session-csrf-middleware.md)
+[← Kembali ke 02: Routing, Handler, & Inertia](./02-routing-handler-inertia.md) | [Daftar Isi](./README.md) | [Lanjut ke 04: Validasi & Input Bertipe →](./04-validasi-input-query.md)

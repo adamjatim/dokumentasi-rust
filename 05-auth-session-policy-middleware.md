@@ -339,7 +339,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<V
         <h1 class="text-2xl font-bold text-slate-900">Dashboard Administrator</h1>
         <p class="text-sm text-slate-500">Ringkasan seluruh pengguna dan katalog produk.</p>
     </div>
-    <a href="{{ route('products::manage') }}" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white">
+    <a href="{{ route('admin_products::index') }}" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white">
         Kelola Produk
     </a>
 </div>
@@ -353,6 +353,72 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<V
         <p class="text-sm text-slate-500">Total Produk</p>
         <p class="mt-1 text-3xl font-bold text-slate-900">{{ total_products }}</p>
     </div>
+</div>
+{% endblock %}
+```
+
+### Contoh Template Dashboard Editor (`resources/views/dashboard/editor.html`)
+```html
+{% extends "layouts.app" %}
+
+{% block title %}Dashboard Editor - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Dashboard Editor</h1>
+        <p class="text-sm text-slate-500">Daftar produk yang Anda kelola.</p>
+    </div>
+    <a href="{{ route('admin_products::create') }}" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white">
+        + Tambah Produk
+    </a>
+</div>
+
+<div class="grid gap-4 sm:grid-cols-2">
+    {% for product in my_products %}
+        <div class="rounded-xl border bg-white p-5">
+            <h2 class="font-semibold text-slate-900">{{ product.name }}</h2>
+            <p class="mt-1 text-sm text-slate-500">SKU: {{ product.sku }} · Stok: {{ product.stock }}</p>
+            <a href="{{ route('admin_products::edit', product) }}" class="mt-3 inline-block text-xs font-medium text-indigo-600 hover:underline">
+                Edit Produk →
+            </a>
+        </div>
+    {% else %}
+        <p class="text-sm text-slate-500">Anda belum memiliki produk.</p>
+    {% endfor %}
+</div>
+{% endblock %}
+```
+
+### Contoh Template Dashboard Member Basic (`resources/views/dashboard/basic.html`)
+```html
+{% extends "layouts.app" %}
+
+{% block title %}Dashboard Member - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Dashboard Member</h1>
+        <p class="text-sm text-slate-500">Selamat datang! Berikut produk unggulan terbaru untuk Anda.</p>
+    </div>
+    <a href="{{ route('member_products::index') }}" class="rounded-lg border px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+        Lihat Katalog Member
+    </a>
+</div>
+
+<div class="grid gap-4 sm:grid-cols-3">
+    {% for product in featured_products %}
+        <div class="rounded-xl border bg-white p-5">
+            <h2 class="font-semibold text-slate-900">{{ product.name }}</h2>
+            <p class="mt-1 text-sm font-bold text-indigo-600">Rp {{ product.price }}</p>
+            <a href="{{ route('products::show', product) }}" class="mt-3 inline-block text-xs text-slate-600 hover:underline">
+                Lihat Produk →
+            </a>
+        </div>
+    {% else %}
+        <p class="text-sm text-slate-500">Belum ada produk unggulan saat ini.</p>
+    {% endfor %}
 </div>
 {% endblock %}
 ```

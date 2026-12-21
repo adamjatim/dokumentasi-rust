@@ -393,11 +393,11 @@ Template `resources/views/products/index.html`:
 ```
 
 ### B. Halaman Manajemen Admin/Editor (`GET /admin/products`)
-Menampilkan seluruh produk (termasuk draft) hanya untuk role `admin` dan `editor` dengan tombol hapus/publish:
+Menampilkan seluruh produk (termasuk draft) pada handler `src/http/handlers/admin_products.rs` (`admin_products::index`) hanya untuk role `admin` dan `editor`:
 
 ```rust
-// Di dalam src/http/handlers/products.rs
-pub async fn manage(Authenticated(user): Authenticated<User>) -> laravel::Result<View> {
+// Di dalam src/http/handlers/admin_products.rs
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<View> {
     user.authorize(ProductPolicy::manage, ()).await?;
 
     let products = Product::query()
@@ -412,6 +412,7 @@ pub async fn manage(Authenticated(user): Authenticated<User>) -> laravel::Result
     }))
 }
 ```
+*(Template lengkap `resources/views/admin/products/index.html` beserta form `create.html` & `edit.html` tersedia di [02-routing-handler-minijinja.md](./02-routing-handler-minijinja.md)).*
 
 ---
 

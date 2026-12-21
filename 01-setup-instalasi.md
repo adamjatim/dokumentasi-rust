@@ -163,25 +163,46 @@ nama-proyek/
 │   ├── css/app.css             # Entry point Tailwind CSS v4 (@import "tailwindcss";)
 │   └── views/                  # Template MiniJinja (.html)
 │       ├── layouts/app.html    # Master layout dengan {{ vite("resources/css/app.css") }}
-│       ├── auth/               # Halaman login & registrasi
-│       ├── dashboard/          # Dashboard berbeda per role (admin, editor, basic)
-│       ├── products/           # Halaman katalog publik & detail produk
-│       └── admin/              # Halaman manajemen khusus admin/editor
+│       ├── auth/               # login.html, register.html
+│       ├── dashboard/          # admin.html, editor.html, basic.html
+│       ├── products/           # index.html, show.html (katalog publik)
+│       ├── member/products/    # index.html (katalog khusus user login)
+│       ├── admin/products/     # index.html, create.html, edit.html (kelola produk)
+│       └── errors/             # 404.html, 403.html, 5xx.html (custom error pages)
 └── src/
     ├── main.rs                 # Entry point binary
     ├── lib.rs                  # Deklarasi modul utama (wajib mendaftarkan semua modul)
-    ├── app.rs                  # Konfigurasi inti: migrations, auth, routing, middleware, views
+    ├── app.rs                  # Konfigurasi inti: migrations, auth, routing, middleware, views, errors
     ├── testing.rs              # Konfigurasi test (refresh_database())
-    ├── actions/                # Fungsi async domain reusable (mis. src/actions/products.rs)
+    ├── actions/                # Fungsi async domain reusable (mod.rs, products.rs)
     ├── config/                 # Konfigurasi database, cors, services, dll.
     ├── console/                # Console commands & schedule (#[schedule::tasks])
     ├── events/ & listeners/    # Application events & listeners
     ├── http/
-    │   ├── handlers/           # Resource-oriented async handlers (padanan Controller)
+    │   ├── handlers/           # Resource-oriented handlers (products, member_products, admin_products, published_products, auth, register, dashboard)
     │   └── middleware/         # Custom middleware (#[middleware], share_user, require_role)
     ├── jobs/ & workflows/      # Queued jobs (#[job]) & durable workflows (#[workflow])
     ├── models/                 # Model (#[model]), Policy (#[policy]), & Factory (#[factory])
     └── routes/                 # Definisi route (web.rs, api.rs, channels.rs)
+```
+
+### Registrasi Modul di `src/lib.rs`
+Setiap folder utama di dalam `src/` harus dideklarasikan di `src/lib.rs` agar ikut dikompilasi oleh Rust:
+
+```rust
+// src/lib.rs
+pub mod actions;
+pub mod app;
+pub mod config;
+pub mod console;
+pub mod events;
+pub mod http;
+pub mod jobs;
+pub mod listeners;
+pub mod models;
+pub mod routes;
+pub mod testing;
+pub mod workflows;
 ```
 
 ---

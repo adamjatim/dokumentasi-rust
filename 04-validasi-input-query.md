@@ -39,7 +39,7 @@ use laravel::model::create;
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
 
-use crate::http::handlers::products;
+use crate::http::handlers::admin_products;
 use crate::models::{Product, ProductPolicy, User};
 
 #[laravel::input(fills = Product)]
@@ -86,7 +86,7 @@ pub async fn store(
 
     let product = create!(Product { user: &user, ..form }).await?;
 
-    Ok(redirect!(products::show, &product)
+    Ok(redirect!(admin_products::index)
         .with("status", "Produk berhasil ditambahkan."))
 }
 ```
@@ -216,7 +216,7 @@ Saat validasi gagal pada form web, Laravel otomatis melakukan redirect kembali k
         </div>
     {% endif %}
 
-    <form method="POST" action="{{ route('products::store') }}" class="space-y-4">
+    <form method="POST" action="{{ route('admin_products::store') }}" class="space-y-4">
         {{ csrf_field() }}
 
         <div>

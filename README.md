@@ -14,12 +14,11 @@ Catatan teknis dan panduan pengembangan aplikasi web menggunakan **Laravel for R
    - Prasyarat sistem (Git, Rust >= 1.99, C Compiler/MSYS2, Laravel CLI, Node.js LTS)
    - Pembuatan proyek baru, aktivasi feature `views`, & konfigurasi database (PostgreSQL / SQLite)
    - Struktur direktori proyek, setup Tailwind CSS v4 dengan Vite, dan build production
-2. **[Routing, Handler, & View MiniJinja + Tailwind CSS](./02-routing-handler-minijinja.md)**
-   - Alur modul & konfigurasi `src/app.rs` (`with_views`)
+2. **[Routing, Handler, Action, & View MiniJinja + Tailwind CSS](./02-routing-handler-minijinja.md)**
+   - Alur proses program end-to-end & registrasi modul (`src/lib.rs`, `src/app.rs`, `mod.rs`)
    - Routing (`src/routes/web.rs`), route model binding, `route!`, & `redirect!`
-   - Resource-oriented lean handlers, sub-resource handlers, & action functions (`src/actions/`)
-   - Template MiniJinja (`view(...)`, `data!`, layout, `{{ vite(...) }}`, `{{ csrf_field() }}`, `{{ error(...) }}`, `{{ old(...) }}`)
-   - Custom error pages (`errors/404.html`, `errors/403.html`, `errors/5xx.html`) & `laravel::abort!` di handler
+   - Resource-oriented lean handlers (`products`, `member_products`, `admin_products`), sub-resource (`published_products`), & action functions (`src/actions/products.rs`)
+   - Template MiniJinja lengkap (layout, katalog publik/detail, member, form admin, & custom error pages `404`/`403`/`5xx`)
 3. **[Database, Model (`#[model]`), Seeder, & Query](./03-database-model-query.md)**
    - Migration *forward-only* (`&mut Transaction<'_>`) untuk tabel `users` (dengan `role`) dan `products`
    - Definisi `#[model]`, `#[policy]`, dan `#[factory]` dalam satu file model (`src/models/product.rs`)

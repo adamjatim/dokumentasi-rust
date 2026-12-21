@@ -3,16 +3,16 @@
 
 # Routing, Handler, Action, & View MiniJinja + Tailwind CSS
 
-Dokumentasi alur proses program end-to-end: penempatan file & registrasi modul, routing di `src/routes/web.rs`, *resource-oriented lean handlers*, ekstraksi *sub-resource* & *action functions* di `src/actions/`, seluruh template **MiniJinja + Tailwind CSS v4**, serta *custom error pages*.
+Dokumentasi alur proses program end-to-end: penempatan seluruh file & registrasi modul (`src/app.rs`, `src/http/mod.rs`, `src/routes/*`, `src/actions/mod.rs`), routing di `src/routes/web.rs`, *resource-oriented lean handlers*, ekstraksi *sub-resource* & *action functions*, seluruh template **MiniJinja + Tailwind CSS v4**, serta *custom error pages* & custom error type.
 
 ## Daftar Isi Halaman Ini
 - [1. Alur Proses Program & Penempatan File](#1-alur-proses-program--penempatan-file)
-- [2. Konfigurasi Inti & Registrasi Modul (`src/app.rs`, `mod.rs`)](#2-konfigurasi-inti--registrasi-modul-srcapprs-modrs)
+- [2. Konfigurasi Inti & Registrasi Modul (`src/app.rs`, `src/routes/*`, `src/http/*`)](#2-konfigurasi-inti--registrasi-modul-srcapprs-srcroutes-srchttp)
 - [3. Mendefinisikan Route (`src/routes/web.rs`)](#3-mendefinisikan-route-srcrouteswebrs)
 - [4. Resource-Oriented Lean Handlers (Semua Handler Terpakai)](#4-resource-oriented-lean-handlers-semua-handler-terpakai)
 - [5. Sub-Resource Handlers & Action Functions (`src/actions/`)](#5-sub-resource-handlers--action-functions-srcactions)
 - [6. Template View MiniJinja & Tailwind CSS v4 (Lengkap)](#6-template-view-minijinja--tailwind-css-v4-lengkap)
-- [7. Custom Error Pages (`404`, `403`, `5xx`) & `abort!` di Handler](#7-custom-error-pages-404-403-5xx--abort-di-handler)
+- [7. Custom Error Pages (`404`, `403`, `5xx`), `abort!`, & `with_errors`](#7-custom-error-pages-404-403-5xx-abort--with_errors)
 
 ---
 
@@ -35,9 +35,10 @@ Browser Request
 
 | Komponen | Lokasi File | Fungsi |
 | --- | --- | --- |
-| Deklarasi modul | `src/lib.rs` | Mendaftarkan `actions`, `http`, `models`, `routes`, dll. agar dikompilasi |
+| Deklarasi modul | `src/lib.rs` | Mendaftarkan `actions`, `http`, `models`, `routes`, `rules`, `jobs`, `workflows`, `events`, `listeners`, `console`, `testing` |
 | Konfigurasi aplikasi | `src/app.rs` | Mengatur migrations, auth guard, routing, middleware, views, & error handler |
-| Daftar URL | `src/routes/web.rs` | Memetakan URI + HTTP method ke fungsi handler |
+| Route files | `src/routes/{mod,web,api,channels}.rs` | Memetakan URI + HTTP method / channel ke fungsi handler |
+| HTTP module | `src/http/mod.rs` | Mengekspor `handlers` dan `middleware` |
 | Handler publik | `src/http/handlers/products.rs` | `index`, `show` untuk katalog publik |
 | Handler member | `src/http/handlers/member_products.rs` | `index` untuk katalog khusus user yang sudah login |
 | Handler admin/editor | `src/http/handlers/admin_products.rs` | `index`, `create`, `store`, `edit`, `update`, `destroy` kelola produk |
@@ -48,9 +49,15 @@ Browser Request
 
 ---
 
-## 2. Konfigurasi Inti & Registrasi Modul (`src/app.rs`, `mod.rs`)
+## 2. Konfigurasi Inti & Registrasi Modul (`src/app.rs`, `src/routes/*`, `src/http/*`)
 
-Setiap file baru **wajib** didaftarkan di `mod.rs` folder masing-masing (dan folder utamanya di `src/lib.rs`). Jika lupa, Rust melewati file tersebut tanpa peringatan.
+Setiap file baru **wajib** didaftarkan di `mod.rs` folder masing-masing (dan folder utamanya di `src/lib.rs`).
+
+```rust
+// src/http/mod.rs
+pub mod handlers;
+pub mod middleware;
+```
 
 ```rust
 // src/http/handlers/mod.rs
@@ -68,13 +75,41 @@ pub mod register;
 pub mod products;
 ```
 
+```rust
+// src/routes/mod.rs
+pub mod api;
+pub mod channels;
+pub mod web;
+```
+
+```rust
+// src/routes/api.rs (route stateless dengan prefix otomatis /api)
+use laravel::prelude::*;
+use serde_json::json;
+
+pub fn routes(route: &mut Router) {
+    route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
+}
+```
+
+```rust
+// src/routes/channels.rs (channel broadcasting / WebSockets)
+use laravel::broadcast::Channels;
+
+pub fn routes(channel: &mut Channels) {
+    channel.private("example-channel", async || true);
+}
+```
+
 Pada `src/app.rs`, daftarkan `migrations`, `auth`, `routing`, `middleware`, `views`, dan `errors`:
 
 ```rust
 // src/app.rs
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, model};
+use serde_json::json;
 
+use crate::actions::products::ProductLockedError;
 use crate::http::middleware::share_user;
 use crate::models::User;
 use crate::routes;
@@ -102,6 +137,15 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_views(|views, config| {
             views.share("app_name", config.app.name.clone());
+        })
+        .with_errors(|errors, _config| {
+            errors.render(|error: &ProductLockedError, request, status| {
+                if request.wants_json() {
+                    let body = json!({ "message": error.to_string() });
+                    return Some((status, Json(body)).into_response());
+                }
+                None // Jatuh kembali ke template resources/views/errors/4xx.html
+            });
         })
 }
 
@@ -167,6 +211,8 @@ pub fn routes(route: &mut Router) {
     route.fallback(async || laravel::abort(404));
 }
 ```
+
+> **Catatan Route Model Binding:** Secara default, parameter `{product}` mencocokkan kolom primary key `id` pada `Product` (misal `/katalog/1`). Jika ingin memakai `slug`, tulis `{product:slug}` pada route.
 
 Periksa daftar route aktif lewat CLI:
 ```bash
@@ -244,47 +290,15 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 ```
 
 ### C. Manajemen Produk Admin/Editor (`src/http/handlers/admin_products.rs`)
+Definisi lengkap `StoreProduct` dan `UpdateProduct` (dengan pesan Bahasa Indonesia & rule `SkuFormat` dari `src/rules.rs`) dijelaskan di [04-validasi-input-query.md](./04-validasi-input-query.md):
+
 ```rust
 use laravel::model::{create, update};
-use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::view::View;
 
 use crate::models::{Product, ProductPolicy, User};
-
-#[laravel::input(fills = Product)]
-#[validate(authenticated)]
-pub struct StoreProduct {
-    #[validate(required, max_length(64), unique(Product::sku))]
-    pub sku: String,
-    #[validate(required, max_length(255))]
-    pub name: String,
-    #[validate(required, max_length(255), unique(Product::slug))]
-    pub slug: String,
-    #[validate(required, max_length(100))]
-    pub category: String,
-    #[validate(required)]
-    pub description: String,
-    #[validate(required, min_value(0))]
-    pub price: Decimal,
-    #[validate(min_value(0))]
-    pub stock: i32,
-}
-
-#[laravel::input(fills = Product)]
-#[validate(authorize(ProductPolicy::update, route))]
-pub struct UpdateProduct {
-    #[validate(required, max_length(255))]
-    pub name: String,
-    #[validate(required, max_length(100))]
-    pub category: String,
-    #[validate(required)]
-    pub description: String,
-    #[validate(required, min_value(0))]
-    pub price: Decimal,
-    #[validate(min_value(0))]
-    pub stock: i32,
-}
+// Definisi lengkap StoreProduct & UpdateProduct ada di bab 04
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<View> {
     user.authorize(ProductPolicy::manage, ()).await?;
@@ -351,8 +365,8 @@ pub async fn destroy(
 ## 5. Sub-Resource Handlers & Action Functions (`src/actions/`)
 
 ### Mengapa Sub-Resource & Action Function Dipisahkan?
-1. **Menjaga Handler Tetap CRUD Murni:** Ketika ada operasi non-CRUD seperti *publish* atau *unpublish* produk, jangan menambah fungsi `products::publish` ke `admin_products.rs`. Buat modul sub-resource baru `published_products.rs` dengan aksi standar `store` (publish) dan `destroy` (unpublish).
-2. **Menghindari Duplikasi & Handler Gemuk:** Logika bisnis multi-langkah (misalnya mengubah status, mencatat waktu, lalu memicu event/notifikasi) diletakkan sebagai fungsi `async` biasa di `src/actions/` (bukan struct kosong). Dengan begitu, logika tersebut bisa dipanggil ulang dari handler, queued job, maupun console command.
+1. **Menjaga Handler Tetap CRUD Murni:** Saat ada operasi non-CRUD seperti *publish* / *unpublish*, jangan menambah verb `products::publish` ke `admin_products.rs`. Buat modul sub-resource baru `published_products.rs` dengan aksi standar `store` (publish) dan `destroy` (unpublish).
+2. **Menghindari Duplikasi & Handler Gemuk:** Logika bisnis multi-langkah (ubah status, catat waktu, dispatch event/job) diletakkan sebagai fungsi `async` biasa di `src/actions/` (bukan struct kosong) agar bisa dipakai ulang dari handler, job, maupun console command.
 
 ### Langkah 1: Buat Action Function (`src/actions/products.rs`)
 ```rust
@@ -360,12 +374,18 @@ pub async fn destroy(
 use laravel::model::update;
 use laravel::time::Timestamp;
 
+use crate::events::ProductPublished;
 use crate::models::Product;
 
 pub async fn publish(mut product: Product) -> laravel::Result<Product> {
     update!(product { published_at: Some(laravel::now()) }).await?;
 
-    // Tempatkan efek samping di sini jika ada (misal dispatch event/job)...
+    ProductPublished {
+        product_id: product.id,
+        sku: product.sku.clone(),
+    }
+    .dispatch()
+    .await?;
 
     Ok(product)
 }
@@ -558,6 +578,7 @@ pub async fn destroy(
             <tr>
                 <th class="px-4 py-3">SKU</th>
                 <th class="px-4 py-3">Nama Produk</th>
+                <th class="px-4 py-3">Dibuat Oleh</th>
                 <th class="px-4 py-3">Harga</th>
                 <th class="px-4 py-3">Status</th>
                 <th class="px-4 py-3 text-right">Aksi</th>
@@ -568,6 +589,9 @@ pub async fn destroy(
                 <tr>
                     <td class="px-4 py-3 font-mono text-xs">{{ product.sku }}</td>
                     <td class="px-4 py-3 font-medium text-slate-900">{{ product.name }}</td>
+                    <td class="px-4 py-3 text-slate-500">
+                        {{ product.user.name if product.user is defined and product.user is not none else "-" }}
+                    </td>
                     <td class="px-4 py-3">Rp {{ product.price }}</td>
                     <td class="px-4 py-3">
                         {% if product.published_at %}
@@ -580,19 +604,22 @@ pub async fn destroy(
                         <a href="{{ route('admin_products::edit', product) }}" class="rounded border px-2.5 py-1 text-xs hover:bg-slate-50">
                             Edit
                         </a>
-                        <form method="POST" action="{{ route('published_products::store', product) }}">
-                            {{ csrf_field() }}
-                            {% if product.published_at %}
+                        {% if product.published_at %}
+                            <form method="POST" action="{{ route('published_products::destroy', product) }}">
+                                {{ csrf_field() }}
                                 <input type="hidden" name="_method" value="DELETE">
                                 <button type="submit" class="rounded border border-amber-300 px-2.5 py-1 text-xs text-amber-700">
                                     Unpublish
                                 </button>
-                            {% else %}
+                            </form>
+                        {% else %}
+                            <form method="POST" action="{{ route('published_products::store', product) }}">
+                                {{ csrf_field() }}
                                 <button type="submit" class="rounded border border-emerald-300 px-2.5 py-1 text-xs text-emerald-700">
                                     Publish
                                 </button>
-                            {% endif %}
-                        </form>
+                            </form>
+                        {% endif %}
                         {% if user.role == "admin" %}
                             <form method="POST" action="{{ route('admin_products::destroy', product) }}">
                                 {{ csrf_field() }}
@@ -604,6 +631,10 @@ pub async fn destroy(
                         {% endif %}
                     </td>
                 </tr>
+            {% else %}
+                <tr>
+                    <td colspan="6" class="px-4 py-6 text-center text-slate-500">Belum ada data produk.</td>
+                </tr>
             {% endfor %}
         </tbody>
     </table>
@@ -611,13 +642,120 @@ pub async fn destroy(
 {% endblock %}
 ```
 
-### E. Form Create & Edit Produk (`resources/views/admin/products/create.html` & `edit.html`)
-- `create.html`: gunakan `<form method="POST" action="{{ route('admin_products::store') }}">` + `{{ csrf_field() }}` + field `sku`, `name`, `slug`, `category`, `description`, `price`, `stock` (contoh lengkap dengan pesan error validasi tersedia di [04-validasi-input-query.md](./04-validasi-input-query.md)).
-- `edit.html`: gunakan `<form method="POST" action="{{ route('admin_products::update', product) }}">` dengan `{{ csrf_field() }}` serta `<input type="hidden" name="_method" value="PATCH">` dan `value="{{ old('name', product.name) }}"`.
+### E. Form Edit Produk (`resources/views/admin/products/edit.html`)
+*(Template lengkap `resources/views/admin/products/create.html` dengan seluruh 7 field dan pesan error validasi ada di [04-validasi-input-query.md](./04-validasi-input-query.md#6-menampilkan-error-validasi-lengkap-di-form-minijinja-createhtml)).*
+
+```html
+{# resources/views/admin/products/edit.html #}
+{% extends "layouts.app" %}
+
+{% block title %}Edit {{ product.name }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl rounded-xl border bg-white p-6 shadow-sm">
+    <h1 class="mb-4 text-xl font-bold text-slate-900">Edit Produk ({{ product.sku }})</h1>
+
+    {% if errors %}
+        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <p class="font-semibold">Periksa kembali input Anda:</p>
+            <ul class="mt-1 list-disc pl-5">
+                {% for field, messages in errors|items %}
+                    {% for msg in messages %}
+                        <li>{{ msg }}</li>
+                    {% endfor %}
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <form method="POST" action="{{ route('admin_products::update', product) }}" class="space-y-4">
+        {{ csrf_field() }}
+        <input type="hidden" name="_method" value="PATCH">
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Nama Produk</label>
+                <input
+                    type="text"
+                    name="name"
+                    value="{{ old('name', product.name) }}"
+                    class="w-full rounded-lg border px-3 py-2 text-sm {{ 'border-red-500 bg-red-50' if error('name') else 'border-slate-300' }}"
+                >
+                {% if error("name") %}
+                    <p class="mt-1 text-xs text-red-600">{{ error("name") }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Kategori</label>
+                <input
+                    type="text"
+                    name="category"
+                    value="{{ old('category', product.category) }}"
+                    class="w-full rounded-lg border px-3 py-2 text-sm {{ 'border-red-500 bg-red-50' if error('category') else 'border-slate-300' }}"
+                >
+                {% if error("category") %}
+                    <p class="mt-1 text-xs text-red-600">{{ error("category") }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div>
+            <label class="mb-1 block text-sm font-medium text-slate-700">Deskripsi</label>
+            <textarea
+                name="description"
+                rows="3"
+                class="w-full rounded-lg border px-3 py-2 text-sm {{ 'border-red-500 bg-red-50' if error('description') else 'border-slate-300' }}"
+            >{{ old('description', product.description) }}</textarea>
+            {% if error("description") %}
+                <p class="mt-1 text-xs text-red-600">{{ error("description") }}</p>
+            {% endif %}
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Harga</label>
+                <input
+                    type="text"
+                    name="price"
+                    value="{{ old('price', product.price) }}"
+                    class="w-full rounded-lg border px-3 py-2 text-sm {{ 'border-red-500 bg-red-50' if error('price') else 'border-slate-300' }}"
+                >
+                {% if error("price") %}
+                    <p class="mt-1 text-xs text-red-600">{{ error("price") }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-medium text-slate-700">Stok</label>
+                <input
+                    type="number"
+                    name="stock"
+                    value="{{ old('stock', product.stock) }}"
+                    class="w-full rounded-lg border px-3 py-2 text-sm {{ 'border-red-500 bg-red-50' if error('stock') else 'border-slate-300' }}"
+                >
+                {% if error("stock") %}
+                    <p class="mt-1 text-xs text-red-600">{{ error("stock") }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+            <a href="{{ route('admin_products::index') }}" class="rounded-lg border px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                Batal
+            </a>
+            <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+                Simpan Perubahan
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+```
 
 ---
 
-## 7. Custom Error Pages (`404`, `403`, `5xx`) & `abort!` di Handler
+## 7. Custom Error Pages (`404`, `403`, `5xx`), `abort!`, & `with_errors`
 
 Secara default, Laravel merender halaman error HTML untuk browser (dan JSON untuk request API / `Accept: application/json`).
 
@@ -630,7 +768,7 @@ if product.published_at.is_none() {
 
 // Contoh 403
 laravel::abort_unless(
-    user.role == "admin" || product.user_id == user.id,
+    user.is_admin() || product.user_id == user.id,
     403,
 )?;
 ```
@@ -693,18 +831,17 @@ Setiap template error otomatis menerima variabel `status` dan `message`:
    {% endblock %}
    ```
 
-### C. Kustomisasi Lanjutan di `src/app.rs` (`with_errors`)
+### C. Definisi Custom Error Type dengan Status HTTP (`#[derive(Status)]`)
+Error kustom seperti `ProductLockedError` yang dipakai di `src/app.rs` (`with_errors`) dapat didefinisikan dengan `thiserror` dan `laravel::errors::Status`:
+
 ```rust
-Application::configure()
-    // ...
-    .with_errors(|errors, _config| {
-        errors.render(|error: &BookingConflict, request, status| {
-            if request.wants_json() {
-                return Some((status, Json(serde_json::json!({ "message": error.to_string() }))).into_response());
-            }
-            None
-        });
-    })
+// Contoh di src/actions/products.rs (atau src/support/errors.rs jika dipakai lintas modul)
+use laravel::errors::Status;
+
+#[derive(Debug, thiserror::Error, Status)]
+#[error("Produk sedang dikunci untuk audit stok dan tidak dapat diubah.")]
+#[status(409)]
+pub struct ProductLockedError;
 ```
 
 ---

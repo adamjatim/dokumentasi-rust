@@ -9,7 +9,7 @@ Dokumentasi untuk menyiapkan lingkungan pengembangan **Laravel for Rust** (`lara
 - [1. Prasyarat Sistem (Prerequisites)](#1-prasyarat-sistem-prerequisites)
 - [2. Membuat Proyek Baru & Setup Tailwind CSS](#2-membuat-proyek-baru--setup-tailwind-css)
 - [3. Konfigurasi Database](#3-konfigurasi-database)
-- [4. Struktur Direktori Penting](#4-struktur-direktori-penting)
+- [4. Struktur Direktori Lengkap & `src/lib.rs`](#4-struktur-direktori-lengkap--srclibrs)
 - [5. Perintah Pengembangan Harian](#5-perintah-pengembangan-harian)
 - [6. Build untuk Production](#6-build-untuk-production)
 
@@ -79,7 +79,7 @@ laravel new nama-proyek --rust
 cd nama-proyek
 ```
 
-### Mengaktifkan MiniJinja (`views`) & Tailwind CSS v4
+### Setup Tailwind CSS v4 dengan Vite untuk MiniJinja
 1. Pastikan file `resources/css/app.css` menggunakan Tailwind CSS v4:
    ```css
    @import "tailwindcss";
@@ -92,11 +92,11 @@ cd nama-proyek
    input: ['resources/css/app.css', 'resources/js/app.tsx'],
    ```
 
+> **Catatan Fitur Cargo:** Rendering template MiniJinja (`laravel::view::View` & fungsi `view(...)`) sudah tersedia pada `laravel-rust` v0.4. Untuk driver database/queue/storage opsional (`database-postgres`, `database-sqlite`, `database-mysql`, `redis`, `sqs`, `s3`, `ses`, `reverb`, `search`, `opentelemetry`), selalu cek `Cargo.toml`.
+
 ---
 
 ## 3. Konfigurasi Database
-
-Driver database di Laravel for Rust diatur melalui **Cargo features** pada crate `laravel-rust` di `Cargo.toml`.
 
 ### Opsi A: Menggunakan PostgreSQL (Default)
 Buka `.env`:
@@ -111,6 +111,8 @@ DATABASE_URL=postgres://username:password@127.0.0.1:5432/nama_database
    DB_CONNECTION=sqlite
    DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc
    ```
+   *(Parameter `?mode=rwc` otomatis membuat file SQLite jika belum ada).*
+
 2. Sesuaikan fitur driver di `Cargo.toml`:
    ```toml
    [package]
@@ -127,6 +129,7 @@ DATABASE_URL=postgres://username:password@127.0.0.1:5432/nama_database
    [dependencies]
    laravel-rust = { version = "0.4", features = ["database-sqlite", "redis", "sqs"] }
    ```
+
 3. Pastikan `src/config/database.rs` membaca `DB_CONNECTION` dan `DATABASE_URL` dari `Env`:
    ```rust
    use laravel::config::database::{ConnectionConfig, Database};
@@ -149,7 +152,7 @@ DATABASE_URL=postgres://username:password@127.0.0.1:5432/nama_database
 
 ---
 
-## 4. Struktur Direktori Penting
+## 4. Struktur Direktori Lengkap & `src/lib.rs`
 
 ```text
 nama-proyek/
@@ -157,8 +160,14 @@ nama-proyek/
 ├── .env                        # Konfigurasi environment, session, & database
 ├── vite.config.ts              # Entry point Vite (sertakan resources/css/app.css)
 ├── database/
-│   ├── migrations/             # File migrasi forward-only (dikompilasi ke binary)
-│   └── seeders/                # Seeder database (#[seeder])
+│   ├── migrations/             # Migrasi forward-only (dikompilasi ke binary)
+│   │   ├── 0001_01_01_000000_create_users_table.rs
+│   │   ├── 0001_01_01_000001_create_sessions_table.rs
+│   │   ├── 0001_01_01_000002_create_cache_table.rs
+│   │   ├── 0001_01_01_000003_create_jobs_table.rs
+│   │   └── 2026_10_27_143000_create_products_table.rs
+│   └── seeders/
+│       └── mod.rs              # Seeder default (#[seeder(default, without_events)])
 ├── resources/
 │   ├── css/app.css             # Entry point Tailwind CSS v4 (@import "tailwindcss";)
 │   └── views/                  # Template MiniJinja (.html)
@@ -169,25 +178,33 @@ nama-proyek/
 │       ├── member/products/    # index.html (katalog khusus user login)
 │       ├── admin/products/     # index.html, create.html, edit.html (kelola produk)
 │       └── errors/             # 404.html, 403.html, 5xx.html (custom error pages)
-└── src/
-    ├── main.rs                 # Entry point binary
-    ├── lib.rs                  # Deklarasi modul utama (wajib mendaftarkan semua modul)
-    ├── app.rs                  # Konfigurasi inti: migrations, auth, routing, middleware, views, errors
-    ├── testing.rs              # Konfigurasi test (refresh_database())
-    ├── actions/                # Fungsi async domain reusable (mod.rs, products.rs)
-    ├── config/                 # Konfigurasi database, cors, services, dll.
-    ├── console/                # Console commands & schedule (#[schedule::tasks])
-    ├── events/ & listeners/    # Application events & listeners
-    ├── http/
-    │   ├── handlers/           # Resource-oriented handlers (products, member_products, admin_products, published_products, auth, register, dashboard)
-    │   └── middleware/         # Custom middleware (#[middleware], share_user, require_role)
-    ├── jobs/ & workflows/      # Queued jobs (#[job]) & durable workflows (#[workflow])
-    ├── models/                 # Model (#[model]), Policy (#[policy]), & Factory (#[factory])
-    └── routes/                 # Definisi route (web.rs, api.rs, channels.rs)
+├── src/
+│   ├── main.rs                 # Entry point binary
+│   ├── lib.rs                  # Deklarasi modul utama (wajib mendaftarkan semua modul)
+│   ├── app.rs                  # Konfigurasi inti: migrations, auth, routing, middleware, views, errors
+│   ├── rules.rs                # Custom ValidationRule reusable (mis. SkuFormat)
+│   ├── testing.rs              # Konfigurasi test (refresh_database())
+│   ├── actions/                # Fungsi async domain reusable (mod.rs, products.rs)
+│   ├── config/                 # Konfigurasi (mod.rs, database.rs, cors.rs, services.rs)
+│   ├── console/                # Console commands & schedule (mod.rs)
+│   ├── events/                 # Application events (mod.rs)
+│   ├── http/
+│   │   ├── mod.rs              # pub mod handlers; pub mod middleware;
+│   │   ├── handlers/           # mod.rs + 7 file handler resource-oriented
+│   │   └── middleware/         # mod.rs (share_user, require_role)
+│   ├── jobs/                   # Queued jobs (mod.rs, process_product.rs)
+│   ├── listeners/              # Event listeners (mod.rs)
+│   ├── models/                 # mod.rs, user.rs, product.rs
+│   ├── routes/                 # mod.rs, web.rs, api.rs, channels.rs
+│   └── workflows/              # Durable workflows (mod.rs, product_launch.rs)
+└── tests/
+    ├── auth_and_roles.rs       # Test registrasi role basic & akses role
+    ├── admin_products.rs       # Test CRUD, validasi SKU, & publish produk
+    └── process_product_job.rs  # Test langsung queued job ProcessProduct
 ```
 
 ### Registrasi Modul di `src/lib.rs`
-Setiap folder utama di dalam `src/` harus dideklarasikan di `src/lib.rs` agar ikut dikompilasi oleh Rust:
+Setiap folder/file utama di dalam `src/` **wajib** dideklarasikan di `src/lib.rs` agar ikut dikompilasi oleh Rust (termasuk agar auto-discovery `#[job]`, `#[workflow]`, `#[listener]`, `#[command]`, dan `#[schedule::tasks]` bekerja):
 
 ```rust
 // src/lib.rs
@@ -201,6 +218,7 @@ pub mod jobs;
 pub mod listeners;
 pub mod models;
 pub mod routes;
+pub mod rules;
 pub mod testing;
 pub mod workflows;
 ```
@@ -248,7 +266,7 @@ pub mod workflows;
    ```bash
    ./target/release/nama-proyek
    ```
-   > **Penting:** Sertakan folder `public/`, `resources/views/`, `storage/`, dan file `.env` bersama binary di server production.
+   > **Penting:** Sertakan folder `public/`, `resources/views/`, `storage/`, dan file `.env` bersama binary di server production. Pastikan `APP_DEBUG=false` di `.env` production.
 
 ---
 [← Kembali ke Daftar Isi](./README.md) | [Lanjut ke 02: Routing, Handler, & MiniJinja →](./02-routing-handler-minijinja.md)

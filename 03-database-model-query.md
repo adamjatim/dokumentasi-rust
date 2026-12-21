@@ -3,15 +3,15 @@
 
 # Database, Model (`#[model]`), Seeder, & Query
 
-Dokumentasi untuk menulis *migration* forward-only, mendefinisikan model spesifik `Product` beserta *policy* dan *factory* dalam satu file, membuat **seeder dengan default password untuk testing**, serta contoh memanggil data model pada halaman MiniJinja + Tailwind CSS.
+Dokumentasi untuk menulis *migration* forward-only (termasuk tabel bawaan framework), mendefinisikan model spesifik `Product` beserta *policy* dan *factory* dalam satu file, membuat **seeder dengan default password untuk testing**, serta contoh memanggil data model pada halaman MiniJinja + Tailwind CSS.
 
 ## Daftar Isi Halaman Ini
 - [1. Alur Kerja Database & Model](#1-alur-kerja-database--model)
-- [2. Membuat & Menjalankan Migration (`users` & `products`)](#2-membuat--menjalankan-migration-users--products)
+- [2. Membuat & Menjalankan Migration (`users`, Framework Tables, & `products`)](#2-membuat--menjalankan-migration-users-framework-tables--products)
 - [3. Mendefinisikan Model, Policy, & Factory (`src/models/product.rs`)](#3-mendefinisikan-model-policy--factory-srcmodelsproductrs)
 - [4. Seeder dengan Akun Testing & Default Password](#4-seeder-dengan-akun-testing--default-password)
 - [5. Memanggil Model pada Halaman Tertentu (Handler + MiniJinja)](#5-memanggil-model-pada-halaman-tertentu-handler--minijinja)
-- [6. Relasi & Operasi Query Bertipe](#6-relasi--operasi-query-bertipe)
+- [6. Relasi & Cheat Sheet Operasi Query Bertipe](#6-relasi--cheat-sheet-operasi-query-bertipe)
 
 ---
 
@@ -21,6 +21,9 @@ Dokumentasi untuk menulis *migration* forward-only, mendefinisikan model spesifi
 database/
 ├── migrations/
 │   ├── 0001_01_01_000000_create_users_table.rs
+│   ├── 0001_01_01_000001_create_sessions_table.rs
+│   ├── 0001_01_01_000002_create_cache_table.rs
+│   ├── 0001_01_01_000003_create_jobs_table.rs
 │   └── 2026_10_27_143000_create_products_table.rs
 └── seeders/
     └── mod.rs                  # Seeder default (#[seeder(default, without_events)])
@@ -33,11 +36,11 @@ src/
 
 ---
 
-## 2. Membuat & Menjalankan Migration (`users` & `products`)
+## 2. Membuat & Menjalankan Migration (`users`, Framework Tables, & `products`)
 
-Migrasi di Laravel for Rust bersifat **forward-only** (tidak ada fungsi `down`) dan dikompilasi ke binary lewat `laravel::db::migrations!` di `src/app.rs`.
+Migrasi di Laravel for Rust bersifat **forward-only** (tidak ada fungsi `down` atau rollback) dan dikompilasi ke binary lewat `laravel::db::migrations!` di `src/app.rs`.
 
-### Tabel `users` dengan Kolom `role`
+### A. Tabel `users` dengan Kolom `role`
 ```rust
 // database/migrations/0001_01_01_000000_create_users_table.rs
 use laravel::db::Transaction;
@@ -58,7 +61,27 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ```
 
-### Tabel Spesifik `products`
+### B. Tabel Bawaan Framework (Makro Satu Baris)
+Jangan menulis ulang skema tabel bawaan framework secara manual—gunakan makro resmi:
+
+```rust
+// database/migrations/0001_01_01_000001_create_sessions_table.rs
+laravel::session::table!();
+```
+
+```rust
+// database/migrations/0001_01_01_000002_create_cache_table.rs
+laravel::cache::tables!();
+```
+
+```rust
+// database/migrations/0001_01_01_000003_create_jobs_table.rs
+laravel::queue::tables!();
+```
+
+*(Opsional jika memakai feature flags atau durable workflow berbasis database: tambahkan migrasi baru berisi `laravel::feature::table!();` atau `laravel::workflow::tables!();`).*
+
+### C. Tabel Spesifik `products`
 Generate file migrasi baru:
 ```bash
 laravel make:migration create_products_table
@@ -90,9 +113,11 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ```
 
-> **Catatan:** Untuk tabel bawaan framework, gunakan makro resmi: `laravel::cache::tables!()`, `laravel::feature::table!()`, `laravel::queue::tables!()`, `laravel::session::table!()`, dan `laravel::workflow::tables!()`.
+> **Aturan Migrasi:**
+> - Gunakan `&mut Transaction<'_>` secara default agar migrasi berjalan di dalam transaksi. Gunakan `&Connection` hanya jika perintah SQL tidak bisa dijalankan dalam transaksi (misalnya concurrent index di PostgreSQL).
+> - Jika menargetkan MySQL/MariaDB, pisahkan setiap perubahan tabel ke file migrasi tersendiri karena DDL melakukan implicit commit.
 
-Jalankan migrasi:
+Jalankan seluruh migrasi:
 ```bash
 laravel migrate
 ```
@@ -101,7 +126,7 @@ laravel migrate
 
 ## 3. Mendefinisikan Model, Policy, & Factory (`src/models/product.rs`)
 
-Simpan **Model**, **Policy**, dan **Factory** dalam satu file `src/models/product.rs` berurutan dari atas ke bawah: Model → Policy → Factory.
+Simpan **Model**, **Enum khusus model**, **Policy**, dan **Factory** dalam satu file `src/models/product.rs` berurutan dari atas ke bawah: Model → Policy → Factory.
 
 - Makro `#[model]` otomatis menurunkan `Clone`, `Debug`, dan `Serialize` (jangan ditulis ulang).
 - Gunakan `#[default]` untuk kolom yang memiliki nilai default di database agar boleh dilewati pada `create!`.
@@ -143,7 +168,7 @@ pub struct ProductPolicy;
 #[policy]
 impl ProductPolicy {
     pub fn manage(user: &User) -> Access {
-        if user.role == "admin" || user.role == "editor" {
+        if user.can_manage_products() {
             Access::allow()
         } else {
             Access::deny("Hanya Admin atau Editor yang dapat mengelola produk.")
@@ -151,11 +176,11 @@ impl ProductPolicy {
     }
 
     pub fn update(user: &User, product: &Product) -> bool {
-        user.role == "admin" || (user.role == "editor" && user.id == product.user_id)
+        user.is_admin() || (user.role == "editor" && user.id == product.user_id)
     }
 
     pub fn delete(user: &User, _product: &Product) -> bool {
-        user.role == "admin"
+        user.is_admin()
     }
 }
 
@@ -164,18 +189,17 @@ pub struct ProductFactory;
 
 impl ProductFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<Product> {
-        let name = fake.words(3);
-        let slug = format!("{}-{}", name.to_lowercase().replace(' ', "-"), fake.number_between(100, 999));
+        let suffix = fake.unique().number(1000..=9999);
 
         create!(Product {
             user: User::factory(),
-            sku: format!("SKU-{}", fake.unique().number_between(1000, 9999)),
-            name,
-            slug,
-            category: "Elektronik",
-            description: fake.paragraph(2),
-            price: Decimal::from(250_000),
-            stock: 15,
+            sku: format!("SKU-{suffix}"),
+            name: fake.sentence(),
+            slug: format!("{}-{suffix}", fake.slug()),
+            category: fake.pick(&["Periferal", "Display", "Elektronik"]),
+            description: fake.paragraph(),
+            price: fake.decimal(100_000..=5_000_000, 2),
+            stock: fake.number(1..=50),
             is_featured: false,
             published_at: Some(laravel::now()),
         })
@@ -191,8 +215,9 @@ impl ProductFactory {
 }
 ```
 
-Ekspor ulang di `src/models/mod.rs`:
+Ekspor ulang di `src/models/mod.rs` (definisi lengkap `src/models/user.rs` ada di [05-auth-session-policy-middleware.md](./05-auth-session-policy-middleware.md)):
 ```rust
+// src/models/mod.rs
 pub mod product;
 pub mod user;
 
@@ -249,7 +274,7 @@ pub async fn database() -> laravel::Result<()> {
     // Produk awal yang sudah terbit
     create!(Product {
         user: &admin,
-        sku: "KEY-001",
+        sku: "SKU-001",
         name: "Keyboard Mechanical TKL",
         slug: "keyboard-mechanical-tkl",
         category: "Periferal",
@@ -263,7 +288,7 @@ pub async fn database() -> laravel::Result<()> {
 
     create!(Product {
         user: &editor,
-        sku: "MOU-002",
+        sku: "SKU-002",
         name: "Mouse Wireless Ergonomis",
         slug: "mouse-wireless-ergonomis",
         category: "Periferal",
@@ -278,7 +303,7 @@ pub async fn database() -> laravel::Result<()> {
     // Produk draft (belum tampil di katalog publik)
     create!(Product::factory().draft() {
         user: &editor,
-        sku: "MON-003",
+        sku: "SKU-003",
         name: "Monitor 27 Inch 4K",
         slug: "monitor-27-inch-4k",
         category: "Display",
@@ -300,10 +325,10 @@ laravel migrate:fresh --seed
 ## 5. Memanggil Model pada Halaman Tertentu (Handler + MiniJinja)
 
 ### A. Halaman Katalog Publik (`GET /katalog`)
-Menampilkan produk yang sudah terbit beserta filter kategori/pencarian dari `Query<ProductFilters>` dan relasi `user` yang di-*eager-load* dengan `.with(Product::user)`.
+Memanggil `Product` yang sudah terbit pada `src/http/handlers/products.rs` (`products::index`) dengan *eager loading* `.with(Product::user)` dan filter pencarian/kategori:
 
 ```rust
-// src/http/handlers/products.rs
+// src/http/handlers/products.rs (lengkapnya bersama `show` ada di bab 02)
 use laravel::prelude::*;
 use laravel::view::View;
 
@@ -380,9 +405,14 @@ Template `resources/views/products/index.html`:
                 <p class="mt-2 text-sm text-slate-600">{{ product.description }}</p>
             </div>
 
-            <div class="mt-4 flex items-center justify-between border-t pt-4">
-                <span class="font-bold text-indigo-600">Rp {{ product.price }}</span>
-                <span class="text-xs text-slate-500">Stok: {{ product.stock }}</span>
+            <div class="mt-4 space-y-2 border-t pt-4">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-indigo-600">Rp {{ product.price }}</span>
+                    <span class="text-xs text-slate-500">Stok: {{ product.stock }}</span>
+                </div>
+                {% if product.user is defined and product.user is not none %}
+                    <p class="text-xs text-slate-400">Oleh {{ product.user.name }}</p>
+                {% endif %}
             </div>
         </article>
     {% else %}
@@ -412,16 +442,26 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     }))
 }
 ```
-*(Template lengkap `resources/views/admin/products/index.html` beserta form `create.html` & `edit.html` tersedia di [02-routing-handler-minijinja.md](./02-routing-handler-minijinja.md)).*
+*(Template lengkap `resources/views/admin/products/index.html`, `create.html`, dan `edit.html` tersedia di [02-routing-handler-minijinja.md](./02-routing-handler-minijinja.md)).*
 
 ---
 
-## 6. Relasi & Operasi Query Bertipe
+## 6. Relasi & Cheat Sheet Operasi Query Bertipe
 
 Relasi (`#[belongs_to]`, `#[has_many]`, `#[has_one]`, `#[belongs_to_many]`) **tidak pernah di-lazy-load** di Laravel for Rust:
-- Gunakan `.with(Product::user)` atau `.with((Post::user, Post::comments))` untuk *eager loading*.
-- Gunakan `with_count` bila hanya membutuhkan jumlah relasi.
-- Gunakan `create!` dan `update!` agar field dengan `#[default]` dan timestamp terkelola otomatis.
+
+| Kebutuhan | Contoh Idiomatis |
+| :--- | :--- |
+| Ambil semua + eager load | `Product::query().with(Product::user).get().await?` |
+| Filter dengan kolom bertipe | `Product::query().filter(Product::category.eq("Periferal") & Product::published_at.is_not_null())` |
+| Pencarian substring aman | `Product::query().filter(Product::name.contains(search))` |
+| Hitung relasi tanpa memuat baris | `User::query().with_count(User::products).get().await?` |
+| Cari satu record (404 jika kosong) | `Product::find_or_fail(id).await?` |
+| Urutan deterministik + pagination | `.order_by(Product::published_at.desc()).order_by(Product::id.desc())` |
+| Create & Update bertipe | `create!(Product { user: &user, ..form }).await?` / `update!(product { ..form }).await?` |
+| Hapus record | `Product::query().filter(Product::id.eq(product.id)).delete().await?` |
+
+> **Keamanan Query:** Jangan pernah menginterpolasi input user ke raw SQL—selalu gunakan parameter binding dan *allow-list* kolom pengurutan yang dipilih user.
 
 ---
 [← Kembali ke 02: Routing, Handler, & MiniJinja](./02-routing-handler-minijinja.md) | [Daftar Isi](./README.md) | [Lanjut ke 04: Validasi & Input Bertipe →](./04-validasi-input-query.md)

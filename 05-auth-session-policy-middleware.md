@@ -3,20 +3,20 @@
 
 # Autentikasi, Registrasi (`basic`), Role Dashboard, Policy, & Middleware
 
-Dokumentasi lengkap untuk membangun autentikasi berbasis session, **halaman registrasi yang otomatis membuat akun dengan role `"basic"`**, **penanganan role berbeda (`admin`, `editor`, `basic`) dengan dashboard berbeda**, proteksi halaman khusus user yang sudah login, proteksi CSRF di MiniJinja, otorisasi `#[policy]`, dan custom middleware `#[middleware]`.
+Dokumentasi lengkap untuk membangun autentikasi berbasis session, **halaman registrasi yang otomatis membuat akun dengan role `"basic"`**, **penanganan role berbeda (`admin`, `editor`, `basic`) dengan dashboard berbeda**, matriks hak akses, proteksi CSRF di MiniJinja, otorisasi `#[policy]`, dan custom middleware `#[middleware]`.
 
 ## Daftar Isi Halaman Ini
-- [1. Model `User` dengan Kolom `role`](#1-model-user-dengan-kolom-role)
+- [1. Model `User` dengan Kolom `role`, Helper, & Relasi](#1-model-user-dengan-kolom-role-helper--relasi)
 - [2. Halaman Registrasi (Otomatis Role `basic`)](#2-halaman-registrasi-otomatis-role-basic)
 - [3. Halaman Login, Throttling, & Logout](#3-halaman-login-throttling--logout)
-- [4. Dashboard Berbeda Berdasarkan Role & Halaman Member](#4-dashboard-berbeda-berdasarkan-role--halaman-member)
+- [4. Matriks Akses Role & Dashboard Berbeda](#4-matriks-akses-role--dashboard-berbeda)
 - [5. Custom Middleware (`share_user` & `require_role`)](#5-custom-middleware-share_user--require_role)
-- [6. Pengaturan Session & Proteksi CSRF](#6-pengaturan-session--proteksi-csrf)
+- [6. Pengaturan Session, Keamanan, & Proteksi CSRF](#6-pengaturan-session-keamanan--proteksi-csrf)
 - [7. Otorisasi dengan `#[policy]`](#7-otorisasi-dengan-policy)
 
 ---
 
-## 1. Model `User` dengan Kolom `role`
+## 1. Model `User` dengan Kolom `role`, Helper, & Relasi
 
 Model `User` menurunkan `#[derive(Authenticatable)]`. Karena `PasswordHash` dan `RememberToken` tidak mengimplementasikan `Serialize`, keduanya **wajib** diberi `#[serde(skip)]` agar tidak pernah bocor ke template MiniJinja atau JSON response.
 
@@ -24,8 +24,10 @@ Model `User` menurunkan `#[derive(Authenticatable)]`. Karena `PasswordHash` dan 
 // src/models/user.rs
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
+
+use crate::models::Product;
 
 #[model]
 #[derive(Authenticatable)]
@@ -42,6 +44,19 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[has_many]
+    pub products: HasMany<Product>,
+}
+
+impl User {
+    pub fn is_admin(&self) -> bool {
+        self.role == "admin"
+    }
+
+    pub fn can_manage_products(&self) -> bool {
+        self.role == "admin" || self.role == "editor"
+    }
 }
 
 #[factory(User)]
@@ -274,13 +289,26 @@ Template `resources/views/auth/login.html`:
 
 ---
 
-## 4. Dashboard Berbeda Berdasarkan Role & Halaman Member
+## 4. Matriks Akses Role & Dashboard Berbeda
 
-Gunakan `#[laravel::auth::page(home)]` pada handler `/dashboard`. Di dalamnya, periksa `user.role` untuk merender tampilan dashboard dan data yang berbeda untuk masing-masing role (`admin`, `editor`, dan `basic`).
+### Matriks Hak Akses Route
+
+| Route | `guest` | `basic` | `editor` | `admin` |
+| :--- | :---: | :---: | :---: | :---: |
+| `GET /`, `/katalog`, `/katalog/{product}` (terbit) | ✅ | ✅ | ✅ | ✅ |
+| `GET/POST /login`, `/register` | ✅ | Redirect `/dashboard` | Redirect `/dashboard` | Redirect `/dashboard` |
+| `GET /dashboard` | Redirect `/login` | `dashboard.basic` | `dashboard.editor` | `dashboard.admin` |
+| `GET /member/katalog` | Redirect `/login` | ✅ | ✅ | ✅ |
+| `GET /admin/products`, `create`, `POST /admin/products` | Redirect `/login` | `403` | ✅ | ✅ |
+| `edit`, `PATCH`, `publish`/`unpublish` produk | Redirect `/login` | `403` | ✅ (milik sendiri) | ✅ (semua) |
+| `DELETE /admin/products/{product}` | Redirect `/login` | `403` | `403` | ✅ |
 
 ### Handler Dashboard (`src/http/handlers/dashboard.rs`)
+Gunakan `#[laravel::auth::page(home)]` dan jalankan query agregat secara paralel dengan `laravel::task::try_join!` pada cabang admin:
+
 ```rust
 use laravel::prelude::*;
+use laravel::task;
 use laravel::view::View;
 
 use crate::models::{Product, User};
@@ -289,14 +317,15 @@ use crate::models::{Product, User};
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<View> {
     match user.role.as_str() {
         "admin" => {
-            let total_users = User::query().count().await?;
-            let total_products = Product::query().count().await?;
-            let recent_products = Product::query()
-                .with(Product::user)
-                .order_by(Product::id.desc())
-                .limit(5)
-                .get()
-                .await?;
+            let (total_users, total_products, recent_products) = task::try_join!(
+                User::query().count(),
+                Product::query().count(),
+                Product::query()
+                    .with(Product::user)
+                    .order_by(Product::id.desc())
+                    .limit(5)
+                    .get(),
+            )?;
 
             Ok(view("dashboard.admin", data! {
                 total_users,
@@ -314,7 +343,6 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<V
             Ok(view("dashboard.editor", data! { my_products }))
         }
         _ => {
-            // Role "basic" hanya melihat katalog produk unggulan yang sudah terbit
             let featured_products = Product::query()
                 .filter(Product::published_at.is_not_null() & Product::is_featured.eq(true))
                 .order_by(Product::id.desc())
@@ -327,7 +355,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<V
 }
 ```
 
-### Contoh Template Dashboard Admin (`resources/views/dashboard/admin.html`)
+### Template Dashboard Admin (`resources/views/dashboard/admin.html`)
 ```html
 {% extends "layouts.app" %}
 
@@ -354,10 +382,44 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<V
         <p class="mt-1 text-3xl font-bold text-slate-900">{{ total_products }}</p>
     </div>
 </div>
+
+<section class="overflow-hidden rounded-xl border bg-white">
+    <div class="border-b px-5 py-3">
+        <h2 class="text-sm font-semibold text-slate-900">Produk Terbaru</h2>
+    </div>
+    <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+                <th class="px-5 py-2.5">SKU</th>
+                <th class="px-5 py-2.5">Nama</th>
+                <th class="px-5 py-2.5">Dibuat Oleh</th>
+                <th class="px-5 py-2.5">Status</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y">
+            {% for product in recent_products %}
+                <tr>
+                    <td class="px-5 py-2.5 font-mono text-xs">{{ product.sku }}</td>
+                    <td class="px-5 py-2.5 font-medium text-slate-900">{{ product.name }}</td>
+                    <td class="px-5 py-2.5 text-slate-500">
+                        {{ product.user.name if product.user is defined and product.user is not none else "-" }}
+                    </td>
+                    <td class="px-5 py-2.5">
+                        {{ "Terbit" if product.published_at else "Draft" }}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="4" class="px-5 py-4 text-center text-slate-500">Belum ada produk.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
 {% endblock %}
 ```
 
-### Contoh Template Dashboard Editor (`resources/views/dashboard/editor.html`)
+### Template Dashboard Editor (`resources/views/dashboard/editor.html`)
 ```html
 {% extends "layouts.app" %}
 
@@ -390,7 +452,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<V
 {% endblock %}
 ```
 
-### Contoh Template Dashboard Member Basic (`resources/views/dashboard/basic.html`)
+### Template Dashboard Member Basic (`resources/views/dashboard/basic.html`)
 ```html
 {% extends "layouts.app" %}
 
@@ -423,15 +485,9 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<V
 {% endblock %}
 ```
 
-### Halaman Khusus User Login (`/member/katalog`)
-Halaman yang dapat diakses **semua user yang sudah login** (baik `admin`, `editor`, maupun `basic`) cukup dilindungi dengan middleware `Authenticate` di `src/routes/web.rs` dan mengekstrak `Authenticated(user): Authenticated<User>` di handler.
-
 ---
 
 ## 5. Custom Middleware (`share_user` & `require_role`)
-
-### A. Middleware `share_user` untuk Navbar MiniJinja
-Bagikan data `user` yang sedang login ke seluruh view pada setiap request web:
 
 ```rust
 // src/http/middleware/mod.rs
@@ -470,24 +526,31 @@ pub async fn require_role(
 }
 ```
 
-Pasang `share_user` di `src/app.rs` pada grup `web`, dan pasang `require_role(&["admin", "editor"])` atau `require_role(&["admin"])` di `src/routes/web.rs`.
+Pasang `share_user` pada grup `web` di `src/app.rs`, dan pasang `require_role(&["admin", "editor"])` atau `require_role(&["admin"])` di `src/routes/web.rs`.
 
 ---
 
-## 6. Pengaturan Session & Proteksi CSRF
+## 6. Pengaturan Session, Keamanan, & Proteksi CSRF
 
-- **Idle Timeout Session:** Atur `SESSION_LIFETIME` (dalam menit) di `.env`:
-  ```env
-  SESSION_DRIVER=database
-  SESSION_LIFETIME=30
-  ```
-- **Proteksi CSRF:** Grup `web` otomatis memverifikasi CSRF token untuk setiap request `POST`, `PUT`, `PATCH`, dan `DELETE`. Selalu sertakan `{{ csrf_field() }}` di dalam tag `<form>` pada template MiniJinja.
+Atur variabel berikut di `.env`:
+
+```env
+APP_DEBUG=true
+SESSION_DRIVER=database
+SESSION_LIFETIME=30
+SESSION_ENCRYPT=false
+BCRYPT_ROUNDS=12
+```
+
+- **Idle Timeout Session:** Jika user tidak aktif selama `SESSION_LIFETIME` menit (default `120`), session otomatis hangus dan user dianggap logout.
+- **Proteksi CSRF:** Grup `web` otomatis memverifikasi CSRF token untuk `POST`, `PUT`, `PATCH`, dan `DELETE`. Selalu sertakan `{{ csrf_field() }}` di dalam setiap tag `<form>` MiniJinja.
+- **Production:** Ubah `APP_DEBUG=false` agar pesan error internal tidak bocor ke browser.
 
 ---
 
 ## 7. Otorisasi dengan `#[policy]`
 
-**Autentikasi bukanlah otorisasi.** Selain membatasi route lewat middleware role, selalu periksa kepemilikan atau izin aksi spesifik lewat `#[policy]`:
+**Autentikasi bukanlah otorisasi.** Selain middleware `require_role`, selalu periksa kepemilikan atau izin aksi spesifik lewat `#[policy]`:
 - Gunakan `user.authorize(ProductPolicy::update, &product).await?` di handler, atau `#[validate(authorize(ProductPolicy::update, route))]` pada struct `#[laravel::input]`.
 - Untuk isolasi multi-tenant, kembalikan `404` alih-alih `403` agar keberadaan data tenant lain tidak bocor.
 

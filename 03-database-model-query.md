@@ -1,8 +1,16 @@
-[← Kembali ke 02: Routing, Handler, & MiniJinja](./02-routing-handler-minijinja.md) | [Daftar Isi](./README.md) | [Lanjut ke 04: Auth, CSRF, Session, & Middleware →](./04-auth-session-csrf-middleware.md)
+###### [← Kembali ke 02: Routing, Handler, & MiniJinja](./02-routing-handler-minijinja.md) | [Daftar Isi](./README.md) | [Lanjut ke 04: Auth, CSRF, Session, & Middleware →](./04-auth-session-csrf-middleware.md)
 ---
 # Database, Model (`#[model]`), & Query Data
 
 Dokumentasi pribadi untuk membuat tabel melalui *migration*, mengisi data awal dengan *seeder*, mendefinisikan *struct* model dengan `#[model]`, menyembunyikan data sensitif, serta melakukan operasi query dan CRUD di dalam *handler*.
+
+## Daftar Isi Halaman Ini
+- [1. Alur Kerja Database & Model di Laravel Rust](#1-alur-kerja-database--model-di-laravel-rust)
+- [2. Membuat & Menjalankan Migration](#2-membuat--menjalankan-migration)
+- [3. Mendefinisikan Model](#3-mendefinisikan-model)
+- [4. Membuat Seeder](#4-membuat-seeder)
+- [5. Operasi Query & CRUD di Dalam Handler](#5-operasi-query--crud-di-dalam-handler)
+- [6. Cheat Sheet Query Builder](#6-cheat-sheet-query-builder)
 
 ---
 
@@ -62,7 +70,7 @@ laravel migrate
 
 ---
 
-## 3. Mendefinisikan Model (`src/models/`)
+## 3. Mendefinisikan Model
 
 Gunakan makro atribut `#[model]` untuk mengubah *struct* Rust menjadi model database yang mendukung query bergaya Eloquent dan serialisasi JSON otomatis.
 
@@ -114,7 +122,7 @@ pub mod user;
 
 ---
 
-## 4. Membuat Seeder (`database/seeders/`)
+## 4. Membuat Seeder
 
 Seeder berguna untuk mengisi data awal saat pengembangan atau setelah menjalankan `laravel migrate:fresh --seed`.
 
@@ -251,7 +259,7 @@ pub async fn destroy(req: Request) -> laravel::Result<Response> {
 
 ---
 
-## 6. Cheat Sheet Query Builder: Laravel PHP vs Laravel Rust
+## 6. Cheat Sheet Query Builder
 
 | Operasi | Laravel PHP (Eloquent) | Laravel Rust (`#[model]`) |
 | :--- | :--- | :--- |

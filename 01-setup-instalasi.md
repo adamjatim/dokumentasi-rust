@@ -3,7 +3,16 @@
 # Panduan Setup & Instalasi Laravel Rust
 Dokumentasi pribadi untuk menyiapkan lingkungan pengembangan Laravel Rust dari awal instalasi hingga menjalankan server lokal dan database.
 
-## Prasyarat Sistem (Prerequisites)
+## Daftar Isi Halaman Ini
+- [1. Prasyarat Sistem (Prerequisites)](#1-prasyarat-sistem-prerequisites)
+- [2. Membuat Proyek Baru](#2-membuat-proyek-baru)
+- [3. Konfigurasi Database](#3-konfigurasi-database)
+- [4. Struktur Direktori Penting](#4-struktur-direktori-penting)
+- [5. Menjalankan Migrasi & Server Lokal](#5-menjalankan-migrasi--server-lokal)
+- [6. Build untuk Production](#6-build-untuk-production)
+
+
+## 1. Prasyarat Sistem (Prerequisites)
 Pastikan perangkat sudah terpasang komponen berikut sebelum memulai:
 **1. Git**: 
 Digunakan untuk manajemen repositori dan mengunduh template starter.
@@ -92,7 +101,7 @@ Dibutuhkan untuk kompilasi aset frontend (Vite / Tailwind CSS).
 - PostgreSQL (konfigurasi bawaan), atau
 - SQLite (tanpa perlu server database terpisah).
 
-## Membuat Proyek Baru
+## 2. Membuat Proyek Baru
 Buat proyek baru dengan menambahkan flag `--rust` agar tidak perlu memilih bahasa secara interaktif:
 ```bash
 laravel new nama-proyek --rust
@@ -105,7 +114,7 @@ Proses ini akan otomatis:
 3. Menginstal dependensi frontend (`npm install`).
 4. Melakukan kompilasi awal aplikasi Rust.
 
-## Konfigurasi Database
+## 3. Konfigurasi Database
 Secara default, proyek baru dikonfigurasi untuk **PostgreSQL**.
 
 ### Opsi A: Menggunakan PostgreSQL (Default)
@@ -154,7 +163,7 @@ fn database(env: &Env) -> Database {
 }
 ```
 
-## Struktur Direktori Penting
+## 4. Struktur Direktori Penting
 ```
 nama-proyek/
 ├── Cargo.toml               # Manajemen dependensi crate Rust & Cargo features
@@ -176,7 +185,7 @@ nama-proyek/
     └── models/              # Definisi struct model database (#[model])
 ```
 
-## Menjalankan Migrasi & Server Lokal
+## 5. Menjalankan Migrasi & Server Lokal
 - **Migrasi & Seeding Database**
 ```bash
 # Menjalankan migrasi
@@ -195,7 +204,7 @@ laravel dev
 ```
 Aplikasi dapat diakses melalui [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
-## Build untuk Production
+## 6. Build untuk Production
 Untuk mengompilasi binary production yang teroptimasi dan aset frontend:
 1. Build aset frontend
 ```bash

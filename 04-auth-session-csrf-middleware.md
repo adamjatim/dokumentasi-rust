@@ -4,6 +4,15 @@
 
 Dokumentasi pribadi untuk membangun sistem login, melindungi form dengan token **CSRF**, mengatur masa aktif **Session** agar akun otomatis *logout* saat tidak aktif (*idle timeout*), serta membuat **Middleware** untuk membatasi akses berdasarkan *role* (misal: halaman khusus Admin).
 
+## Daftar Isi Halaman Ini
+- [1. Struktur & Alur Kerja Keamanan](#1-struktur--alur-kerja-keamanan)
+- [2. Pengaturan Session & Auto-Logout (Idle Timeout)](#2-pengaturan-session--auto-logout-idle-timeout)
+- [3. Persiapan Model User dengan Kolom role](#3-persiapan-model-user-dengan-kolom-role)
+- [4. Proteksi Form dengan Token CSRF](#4-proteksi-form-dengan-token-csrf)
+- [5. Membuat Custom Middleware](#5-membuat-custom-middleware)
+- [6. Mendaftarkan Middleware & Route Terproteksi](#6-mendaftarkan-middleware--route-terproteksi)
+- [7. Contoh Penggunaan di Navbar MiniJinja](#7-contoh-penggunaan-di-navbar-minijinja)
+
 ---
 
 ## 1. Struktur & Alur Kerja Keamanan
@@ -171,7 +180,7 @@ Setiap form dengan method `POST` wajib menyertakan `<input type="hidden" name="_
 
 ---
 
-## 5. Membuat Custom Middleware (Auth, Role Admin, & Share User)
+## 5. Membuat Custom Middleware
 
 Middleware berfungsi sebagai penyaring *request* sebelum masuk ke *handler* (seperti `auth` dan `role:admin` di Laravel PHP).
 
@@ -288,7 +297,7 @@ pub fn routes(router: &mut Router) {
 }
 ```
 
-## 7. Contoh Penggunaan di Navbar MiniJinja (`resources/views/layouts/app.htm`l)
+## 7. Contoh Penggunaan di Navbar MiniJinja 
 
 Karena middleware `share_user` sudah aktif, kamu bisa langsung mengatur tampilan tombol Login / Logout / Menu Admin di template:
 ```html

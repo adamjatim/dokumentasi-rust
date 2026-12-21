@@ -1,9 +1,18 @@
-[← Kembali ke 01: Setup & Instalasi](./01-setup-instalasi.md) | [Daftar Isi](./README.md) | [Lanjut ke 03: Database, Model, & Query →](./03-database-model-query.md)
+###### [← Kembali ke 01: Setup & Instalasi](./01-setup-instalasi.md) | [Daftar Isi](./README.md) | [Lanjut ke 03: Database, Model, & Query →](./03-database-model-query.md)
 ---
 
 # Routing, Handler, & View MiniJinja
 
 Dokumentasi pribadi untuk membuat rute (*routing*), menulis fungsi *handler* (padanan Controller di Laravel PHP), serta merender tampilan HTML menggunakan **MiniJinja** sambil mengirim data ke dalamnya.
+
+## Daftar Isi Halaman Ini
+- [1. Persiapan MiniJinja di Cargo.toml](#1-persiapan-minijinja-di-cargotoml)
+- [2. Alur Kerja Modul di Laravel Rust](#2-alur-kerja-modul-di-laravel-rust)
+- [3. Membuat Handler](#3-membuat-handler)
+- [4. Mendefinisikan Route](#4-mendefinisikan-route)
+- [5. Membuat Template View MiniJinja](#5-membuat-template-view-minijinja)
+- [6. Perbandingan Cepat: Blade vs MiniJinja](#6-perbandingan-cepat-blade-vs-minijinja)
+
 
 ---
 
@@ -40,7 +49,7 @@ src/
 
 ---
 
-## 3. Membuat Handler (`src/http/handlers/`)
+## 3. Membuat Handler 
 
 Di Laravel Rust, *Controller* digantikan oleh fungsi `async` di dalam folder `src/http/handlers/`.
 
@@ -113,7 +122,7 @@ pub mod middleware;
 
 ---
 
-## 4. Mendefinisikan Route (`src/routes/web.rs`)
+## 4. Mendefinisikan Route
 
 Setelah *handler* siap, hubungkan URL dengan fungsi *handler* tersebut di dalam `src/routes/web.rs`.
 
@@ -152,7 +161,7 @@ laravel route:list
 
 ---
 
-## 5. Membuat Template View MiniJinja (`resources/views/`)
+## 5. Membuat Template View MiniJinja
 
 Secara default, `View::render("katalog", data)` akan mencari file `resources/views/katalog.html`. Sintaks MiniJinja sangat mirip dengan **Blade** (Laravel) maupun **Twig/Jinja2**.
 
@@ -214,7 +223,7 @@ Gunakan `{% extends %}` untuk mewarisi layout utama dan tampilkan data yang diki
 
 ---
 
-## 6. Perbandingan Cepat: Blade (Laravel PHP) vs MiniJinja (Laravel Rust)
+## 6. Perbandingan Cepat: Blade vs MiniJinja 
 
 | Fitur | Laravel PHP (Blade) | Laravel Rust (MiniJinja) |
 | :--- | :--- | :--- |

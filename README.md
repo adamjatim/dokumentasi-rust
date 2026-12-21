@@ -19,10 +19,7 @@ Catatan teknis dan panduan pengembangan aplikasi web menggunakan **Laravel for R
    - Routing (`src/routes/web.rs`), route model binding, `route!`, & `redirect!`
    - Resource-oriented lean handlers, sub-resource handlers, & action functions (`src/actions/`)
    - Template MiniJinja (`view(...)`, `data!`, layout, `{{ vite(...) }}`, `{{ csrf_field() }}`, `{{ error(...) }}`, `{{ old(...) }}`)
-<<<<<<< HEAD
    - Custom error pages (`errors/404.html`, `errors/403.html`, `errors/5xx.html`) & `laravel::abort!` di handler
-=======
->>>>>>> 9b7cb562f2993f4089accf0ee8507a5b3e93d085
 3. **[Database, Model (`#[model]`), Seeder, & Query](./03-database-model-query.md)**
    - Migration *forward-only* (`&mut Transaction<'_>`) untuk tabel `users` (dengan `role`) dan `products`
    - Definisi `#[model]`, `#[policy]`, dan `#[factory]` dalam satu file model (`src/models/product.rs`)
@@ -31,11 +28,8 @@ Catatan teknis dan panduan pengembangan aplikasi web menggunakan **Laravel for R
 4. **[Validasi, Input Body (`Valid<T>`), & Query String (`Query<T>`)](./04-validasi-input-query.md)**
    - Pemisahan `Valid<T>` (`#[laravel::input(fills = ...)]`) vs `Query<T>` (`#[laravel::query]`)
    - Otorisasi input (`anyone`, `authenticated`, `authorize(...)`)
-<<<<<<< HEAD
    - Partial update (`Sometimes<T>`), `Decimal`, custom error messages (`.message(...)`, `label`, `invalid`), `ValidationRule`, `invalid!`, & tampilan error di form MiniJinja
-=======
    - Partial update (`Sometimes<T>`), `Decimal`, dan custom validation rules
->>>>>>> 9b7cb562f2993f4089accf0ee8507a5b3e93d085
 5. **[Autentikasi, Registrasi, Role Dashboard, Policy, & Middleware](./05-auth-session-policy-middleware.md)**
    - `Authenticatable` dengan kolom `role`, `#[serde(skip)]`, & `#[laravel::auth::page(...)]`
    - Halaman **Registrasi** yang otomatis membuat akun ber-role `basic` + halaman **Login** dengan throttling

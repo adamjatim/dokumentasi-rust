@@ -188,7 +188,6 @@ if stock_is_locked {
 ```
 
 ---
-<<<<<<< HEAD
 
 ## 6. Menampilkan Error Validasi di Form MiniJinja + Tailwind
 
@@ -256,6 +255,4 @@ Saat validasi gagal pada form web, Laravel otomatis melakukan redirect kembali k
 ```
 
 ---
-=======
->>>>>>> 9b7cb562f2993f4089accf0ee8507a5b3e93d085
 [← Kembali ke 03: Database, Model, Seeder, & Query](./03-database-model-query.md) | [Daftar Isi](./README.md) | [Lanjut ke 05: Auth, Registrasi, Role Dashboard, & Middleware →](./05-auth-session-policy-middleware.md)

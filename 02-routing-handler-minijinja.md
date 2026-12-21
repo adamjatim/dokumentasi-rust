@@ -161,7 +161,6 @@ use laravel::prelude::*;
 use laravel::view::View;
 
 use crate::models::Product;
-
 pub async fn index() -> laravel::Result<View> {
     let products = Product::query()
         .filter(Product::published_at.is_not_null())

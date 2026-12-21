@@ -1,9 +1,9 @@
-[← Kembali ke 03: Database, Model, & Query](./03-database-model-query.md) | [Daftar Isi](./README.md) | [Lanjut ke 05: Auth, Session, Policy, & Middleware →](./05-auth-session-policy-middleware.md)
+[← Kembali ke 03: Database, Model, Seeder, & Query](./03-database-model-query.md) | [Daftar Isi](./README.md) | [Lanjut ke 05: Auth, Registrasi, Role Dashboard, & Middleware →](./05-auth-session-policy-middleware.md)
 ---
 
 # Validasi, Input Body (`Valid<T>`), & Query String (`Query<T>`)
 
-Dokumentasi untuk memvalidasi request body, query string, partial update (`PATCH`), angka desimal presisi, serta aturan otorisasi input di Laravel for Rust.
+Dokumentasi untuk memvalidasi request body, query string, partial update (`PATCH`), angka desimal presisi, serta otorisasi input di Laravel for Rust.
 
 ## Daftar Isi Halaman Ini
 - [1. Aturan Dasar & Pemisahan Body vs Query](#1-aturan-dasar--pemisahan-body-vs-query)
@@ -26,74 +26,85 @@ Dokumentasi untuk memvalidasi request body, query string, partial update (`PATCH
 
 ## 2. Validasi Body dengan `#[laravel::input]` & `Valid<T>`
 
-### Deklarasi Otorisasi Input
 Setiap struct `#[laravel::input]` wajib mendeklarasikan siapa yang boleh mengirim input tersebut:
-- `#[validate(anyone)]` — form publik (misal: login, registrasi, kontak).
+- `#[validate(anyone)]` — form publik (login, registrasi).
 - `#[validate(authenticated)]` — hanya user yang sudah login.
-- `#[validate(authorize(PostPolicy::update, route))]` — mengecek policy terhadap model dari parameter route (`{post}`) sebelum validasi berjalan.
-- Atau implementasikan `ValidatesRequest::authorize` untuk pengecekan kustom.
+- `#[validate(authorize(ProductPolicy::update, route))]` — mengecek policy terhadap model dari parameter route (`{product}`) sebelum validasi berjalan.
 
-### Mass-Assignment Aman (`fills = Model`)
-Tambahkan `fills = Post` pada `#[laravel::input(fills = Post)]` agar `create!(Post { ..form })` atau `update!` hanya mengisi field yang dideklarasikan dan mengabaikan field ekstra yang tidak sah.
+Tambahkan `fills = Product` pada `#[laravel::input(fills = Product)]` agar `create!(Product { ..form })` hanya mengisi field yang dideklarasikan dan mencegah *mass-assignment*.
 
-### Contoh Lengkap
 ```rust
 use laravel::model::create;
+use laravel::numeric::Decimal;
 use laravel::prelude::*;
 
-use crate::models::{Post, PostPolicy, User};
+use crate::http::handlers::products;
+use crate::models::{Product, ProductPolicy, User};
 
-#[laravel::input(fills = Post)]
+#[laravel::input(fills = Product)]
 #[validate(authenticated)]
-pub struct StorePost {
-    #[validate(required, max_length(255), unique(Post::title))]
-    pub title: String,
+pub struct StoreProduct {
+    #[validate(required, max_length(64), unique(Product::sku))]
+    pub sku: String,
+
+    #[validate(required, max_length(255))]
+    pub name: String,
+
+    #[validate(required, max_length(255), unique(Product::slug))]
+    pub slug: String,
+
+    #[validate(required, max_length(100))]
+    pub category: String,
 
     #[validate(required)]
-    pub body: String,
+    pub description: String,
+
+    #[validate(required, min_value(0))]
+    pub price: Decimal,
+
+    #[validate(min_value(0))]
+    pub stock: i32,
 }
 
-#[laravel::input(fills = Post)]
-#[validate(authorize(PostPolicy::update, route))]
-pub struct UpdatePost {
+#[laravel::input(fills = Product)]
+#[validate(authorize(ProductPolicy::update, route))]
+pub struct UpdateProduct {
     #[validate(required, max_length(255))]
-    pub title: String,
-
+    pub name: String,
     #[validate(required)]
-    pub body: String,
+    pub description: String,
+    #[validate(required, min_value(0))]
+    pub price: Decimal,
 }
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
-    Valid(form): Valid<StorePost>,
+    Valid(form): Valid<StoreProduct>,
 ) -> laravel::Result<Redirect> {
-    let post = create!(Post { user: &user, ..form }).await?;
+    user.authorize(ProductPolicy::manage, ()).await?;
 
-    Ok(redirect!(show, &post))
+    let product = create!(Product { user: &user, ..form }).await?;
+
+    Ok(redirect!(products::show, &product)
+        .with("status", "Produk berhasil ditambahkan."))
 }
 ```
-
-> **Catatan:** Aturan tipe seperti `string` atau `integer` tidak perlu ditulis karena tipe field Rust sudah menegakkannya. Gunakan argumen bertanda kurung pada `#[validate(...)]`, seperti `max_length(255)`, `min_value(1)`, `unique(Post::title)`, `exists(Post::id)`.
 
 ---
 
 ## 3. Query String dengan `#[laravel::query]` & `Query<T>`
 
-Gunakan `#[laravel::query]` dan `Query<T>` untuk filter, pencarian, dan pagination. Field yang memiliki fallback (`Option<T>`, `#[default]`, `#[default = value]`) bersifat *lenient*—nilai kosong atau tidak valid di URL akan jatuh ke nilai default alih-alih menggagalkan halaman.
+Gunakan `#[laravel::query]` dan `Query<T>` untuk filter, pencarian, dan pagination. Field dengan fallback (`Option<T>`, `#[default]`, `#[default = value]`) bersifat *lenient*—nilai kosong atau tidak valid di URL akan jatuh ke default tanpa menggagalkan halaman.
 
 ```rust
 #[laravel::query]
-pub struct PostFilters {
+pub struct ProductFilters {
     pub search: Option<String>,
+    pub category: Option<String>,
 
     #[default = 1]
     #[validate(min_value(1))]
     pub page: u32,
-}
-
-pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Page> {
-    // Gunakan filters.search dan filters.page...
-    todo!()
 }
 ```
 
@@ -105,7 +116,7 @@ pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Page> 
 - **Partial Update (`PATCH`):**
   - Gunakan `Sometimes<T>` ketika field yang tidak dikirim berarti *"pertahankan nilai saat ini"*.
   - Gunakan `Sometimes<Option<T>>` ketika `null` yang dikirim berarti *"hapus/kosongkan nilainya"*.
-- **Nilai Uang & Desimal Eksak:** Selalu gunakan `laravel::numeric::Decimal` (jangan pernah memakai `f64`) untuk harga, saldo, atau perhitungan finansial.
+- **Nilai Uang & Desimal Eksak:** Selalu gunakan `laravel::numeric::Decimal` (jangan pernah memakai `f64`).
 
 ---
 
@@ -115,4 +126,4 @@ pub async fn index(Query(filters): Query<PostFilters>) -> laravel::Result<Page> 
 - Jika dipakai ulang di beberapa handler, letakkan di `src/rules.rs` atau `src/rules/`.
 
 ---
-[← Kembali ke 03: Database, Model, & Query](./03-database-model-query.md) | [Daftar Isi](./README.md) | [Lanjut ke 05: Auth, Session, Policy, & Middleware →](./05-auth-session-policy-middleware.md)
+[← Kembali ke 03: Database, Model, Seeder, & Query](./03-database-model-query.md) | [Daftar Isi](./README.md) | [Lanjut ke 05: Auth, Registrasi, Role Dashboard, & Middleware →](./05-auth-session-policy-middleware.md)

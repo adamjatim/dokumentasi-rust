@@ -11,6 +11,18 @@ Tujuannya adalah menjelaskan alasan bisnis, desain data, alur request, dan jebak
 - **Branch `draft`:** tempat pengembangan dokumentasi v0.5.x sebelum ditinjau dan dipromosikan.
 - API Laravel for Rust masih dapat berubah sebelum 1.0. Selalu cocokkan contoh dengan versi dependency yang benar-benar dipakai proyek.
 
+## Catatan perubahan v0.5.x
+
+Saat memperbarui proyek dari v0.4.x, baca [changelog resmi](https://github.com/laravel/rust-framework/blob/0.x/CHANGELOG.md) dan [upgrade guide](https://laravel.com/rust/docs/upgrade). Beberapa perubahan v0.5.0 yang perlu diingat:
+
+- Skeleton menambahkan `APP_LOCALE` dan `APP_FALLBACK_LOCALE`; keduanya sudah dicantumkan di Bab 1.
+- Hasil dispatch job unik dapat berupa `Option`; jangan mengasumsikan dispatch selalu menghasilkan job ID.
+- Penanganan koneksi database yang terputus berubah; helper `retry_on_lost_connection()` dihapus.
+- Perilaku `Auth::validate` diperbarui untuk route stateless ketika session guard terdaftar.
+- Laravel Rust masih beta dan minor release dapat mengubah API publik sebelum 1.0.
+
+Bab-bab tutorial ini tidak menggunakan semua fitur tersebut. Catatan ini disertakan agar perubahan versi yang tidak tampak langsung pada alur toko tetap tidak terlewat ketika dependency dinaikkan.
+
 ## 🏪 Kenapa Toko Grosir?
 
 Tema toko grosir memberi konteks nyata untuk fitur framework:

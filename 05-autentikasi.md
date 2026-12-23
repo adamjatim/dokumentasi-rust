@@ -48,6 +48,7 @@ Buat `src/http/handlers/register.rs`:
 use laravel::auth::Auth;
 use laravel::model::create;
 use laravel::prelude::*;
+use laravel::view::View;
 use laravel::hash::Password;
 
 use crate::models::User;

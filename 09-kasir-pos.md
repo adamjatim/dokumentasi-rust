@@ -117,6 +117,7 @@ Pertahankan deklarasi `Product` dan `User` yang sudah ada.
 Buat atau tambahkan ke `src/http/handlers/kasir.rs`:
 
 ~~~rust
+use laravel::auth::Auth;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;

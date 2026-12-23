@@ -56,7 +56,7 @@ pub order_type: String,
 pub order_number: Option<String>,
 pub address: Option<String>,
 pub phone: Option<String>,
-pub courier_id: Option<u64>,
+pub courier_id: Option<i64>,
 pub shipping_at: Option<Timestamp>,
 pub delivered_at: Option<Timestamp>,
 ```
@@ -289,7 +289,7 @@ pub async fn store_order(
         }
 
         let order = create!(Order {
-            user_id: user.id,
+            user_id: user.id as i64,
             order_type: "online",
             status: "pending",
             total,
@@ -324,7 +324,7 @@ pub async fn store_order(
                 from_location: Some("etalase".into()),
                 to_location: None::<String>,
                 note: Some(format!("Online order {}", order.id)),
-                user_id: Some(user.id),
+                user_id: Some(user.id as i64),
                 created_at: laravel::now(),
             })
             .await?;
@@ -360,8 +360,8 @@ pub async fn show(
 
     let allowed = match user.role.as_str() {
         "admin" => true,
-        "member" => order.user_id == user.id,
-        "kurir" => order.courier_id == Some(user.id),
+        "member" => order.user_id == user.id as i64,
+        "kurir" => order.courier_id == Some(user.id as i64),
         _ => false,
     };
 
@@ -430,7 +430,7 @@ pub async fn assign(
             laravel::abort!(422, "Hanya order online pending yang dapat ditugaskan.");
         }
 
-        update!(current { courier_id: Some(courier.id) }).await?;
+        update!(current { courier_id: Some(courier.id as i64) }).await?;
         Ok(())
     })
     .await?;
@@ -463,7 +463,7 @@ pub async fn mark_shipping(
             laravel::abort!(404);
         };
 
-        if current.courier_id != Some(user.id) && user.role != "admin" {
+        if current.courier_id != Some(user.id as i64) && user.role != "admin" {
             laravel::abort!(403);
         }
         if current.status != "pending" {

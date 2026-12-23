@@ -138,7 +138,7 @@ pub async fn cancel_order(
         laravel::abort!(403);
     }
 
-    laravel::db::transaction(async |_tx| {
+    laravel::db::transaction_with_attempts(3, async |_tx| {
         // Lock order agar dua request cancel/return untuk order yang sama
         // tidak memproses status yang sama secara bersamaan.
         let Some(mut current) = Order::query()
@@ -253,7 +253,7 @@ pub async fn store_return(
         laravel::abort!(403);
     }
 
-    laravel::db::transaction(async |_tx| {
+    laravel::db::transaction_with_attempts(3, async |_tx| {
         let Some(order) = Order::query()
             .filter(Order::id.eq(input.order_id))
             .lock_for_update()
@@ -329,7 +329,7 @@ pub async fn store_return(
 
 ## 🔒 Transaksi Database
 
-Kedua handler di atas menggunakan `laravel::db::transaction(async |_tx| { ... }).await?`. Laravel melakukan commit ketika closure mengembalikan `Ok` dan rollback ketika error dipropagasikan dengan `?` atau dikembalikan oleh macro validasi. Query model yang memakai koneksi default ikut bergabung dengan transaksi aktif. `lock_for_update` mengunci baris order dan produk yang dibaca selama transaksi berlangsung.
+Kedua handler di atas menggunakan `laravel::db::transaction_with_attempts(3, async |_tx| { ... }).await?`. Laravel melakukan commit ketika closure mengembalikan `Ok` dan rollback ketika error dipropagasikan dengan `?` atau dikembalikan oleh macro validasi. Query model yang memakai koneksi default ikut bergabung dengan transaksi aktif. `lock_for_update` mengunci baris order dan produk yang dibaca selama transaksi berlangsung.
 
 ## 🧭 Route dan Modul
 

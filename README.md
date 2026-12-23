@@ -1,6 +1,6 @@
 # 📘 Dokumentasi Rust — Toko Grosir
 
-Ini adalah catatan pribadi untuk membangun aplikasi web **toko grosir** menggunakan **Laravel for Rust** (`laravel-rust` v0.4), **MiniJinja**, dan **Tailwind CSS v4**.
+Ini adalah catatan pribadi untuk membangun aplikasi web **toko grosir** menggunakan **Laravel for Rust** (`laravel-rust` v0.4.0), **MiniJinja**, dan **Tailwind CSS v4**.
 
 Tujuannya bukan membuat framework baru, bukan juga menyalin dokumentasi resmi. Tujuannya adalah **mencatat perjalanan membangun satu aplikasi nyata dari nol sampai bisa dipakai**, supaya ketika suatu saat ada bagian yang lupa, atau ada error yang sudah pernah dipecahkan, semuanya bisa ditemukan lagi di sini.
 
@@ -46,7 +46,7 @@ Dokumentasi ini terdiri dari **10 file Markdown**. Enam file pertama adalah **fo
 | # | File | Isi | Jenis |
 |---|---|---|---|
 | 1 | [`01-setup-instalasi.md`](01-setup-instalasi.md) | Prasyarat, `laravel new`, `.env`, `Cargo.toml` minimal, struktur direktori, `src/lib.rs` minimal, menjalankan server pertama kali | ✅ Base |
-| 2 | [`02-routing-handler-view.md`](02-routing-handler-view.md) | Router, aturan satu handler satu URI, `route.redirect`, handler pertama, MiniJinja, Tailwind, `data!` | ✅ Base |
+| 2 | [`02-routing-handler-view.md`](02-routing-handler-view.md) | Router, handler, URL berbasis handler, redirect route, MiniJinja, Tailwind, `data!` | ✅ Base |
 | 3 | [`03-model-database-seeder.md`](03-model-database-seeder.md) | Model `Product` dan `User`, migration, `#[model]`, seeder barang contoh, query dasar | ✅ Base |
 | 4 | [`04-query-filter-validasi.md`](04-query-filter-validasi.md) | `Query<ProductFilters>`, `#[derive(Serialize)]`, validasi `Valid`, filter pencarian & kategori, pagination | ✅ Base |
 | 5 | [`05-autentikasi.md`](05-autentikasi.md) | Register, login, logout, session, throttling, `RedirectIfAuthenticated`, `Authenticate` | ✅ Base |
@@ -70,11 +70,11 @@ Enam bab pertama sengaja **tidak menyentuh** action, event, listener, queue, ata
 
 Jika nanti suatu handler sudah terlalu besar dan logikanya dipakai di lebih dari satu tempat, **barulah** action dibuat — dan itu dicatat sebagai bab atau lampiran tersendiri, bukan diselipkan ke bab base.
 
-### 2. Satu handler, satu URI
+### 2. URL route berbasis handler
 
-Router Laravel for Rust memakai handler sebagai identitas route. Jika satu handler dipasang ke dua URI, helper `route('nama::handler')` di template menjadi ambigu, dan error baru muncul **saat view dirender** — bukan saat kompilasi. Karena itu aturan ini dinyatakan sejak Bab 2, sebelum handler kedua ditulis.
+Laravel for Rust mengidentifikasi route melalui fungsi handler. Di template, helper `route(...)` menerima path handler seperti yang ditampilkan oleh `laravel route:list`. Jika beberapa handler memiliki suffix yang sama, gunakan path modul yang lebih lengkap agar tidak ambigu.
 
-Untuk URI alias, gunakan `route.redirect`.
+Untuk URI lama yang perlu dialihkan, gunakan `route.redirect` (302) atau `route.permanent_redirect` (301).
 
 ### 3. Setiap error yang pernah muncul dicatat
 

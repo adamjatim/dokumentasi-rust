@@ -130,9 +130,9 @@ pacman -Syu
 pacman -S --needed base-devel mingw-w64-ucrt-x86_64-toolchain
 ~~~
 
-Direktori binari default adalah `C:\\msys64\\ucrt64\\bin`. Untuk VS Code C/C++, arahkan `compilerPath` ke `C:\\msys64\\ucrt64\\bin\\g++.exe` dan pastikan direktori tersebut tersedia di PATH bila compiler dipanggil dari terminal Windows.
+Direktori binari default adalah `C:\msys64\\ucrt64\\bin`. Untuk VS Code C/C++, arahkan `compilerPath` ke `C:\msys64\\ucrt64\\bin\\g++.exe` dan pastikan direktori tersebut tersedia di PATH bila compiler dipanggil dari terminal Windows.
 
-**Penting untuk Rust:** toolchain GCC dari MSYS2 tidak menggantikan linker dan library Visual C++ yang dibutuhkan target Rust Windows MSVC (default rustup). Gunakan Visual Studio Build Tools untuk target MSVC. MSYS2/MinGW-w64 relevan jika kamu memang memilih target Rust GNU, misalnya `x86_64-pc-windows-gnu`; jangan mencampur kedua ABI dalam satu build.
+**Penting untuk Rust:** toolchain GCC dari MSYS2 tidak menggantikan linker dan library Visual C++ yang dibutuhkan target Rust Windows MSVC (default rustup). Gunakan Visual Studio Build Tools untuk target MSVC. MSYS2/MinGW-w64 relevan jika kamu memang memilih target Rust GNU, misalnya `x86_64-pc-windows-gnu` (pasang dengan `rustup target add x86_64-pc-windows-gnu`, lalu build menggunakan `cargo build --target x86_64-pc-windows-gnu`); jangan mencampur kedua ABI dalam satu build.
 
 ### Laravel CLI
 

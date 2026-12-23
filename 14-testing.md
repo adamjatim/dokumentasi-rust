@@ -131,7 +131,13 @@ Transisi `delivered` → `shipping` atau pengambilan order yang sudah dibatalkan
 Untuk menjalankan migration sebelum integration test, pastikan `src/testing.rs` memakai `refresh_database()`. Bentuk konfigurasi test skeleton v0.5.0:
 
 ```rust
+use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
+
+/// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
+pub fn create() -> Application {
+    configure().create()
+}
 
 pub fn configure() -> ApplicationBuilder {
     crate::configure()
@@ -139,15 +145,24 @@ pub fn configure() -> ApplicationBuilder {
         .with_envs([
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
+            ("BCRYPT_ROUNDS", "4"),
+            ("BROADCAST_CONNECTION", "discard"),
             ("CACHE_STORE", "memory"),
+            ("FEATURE_STORE", "memory"),
+            ("INERTIA_SSR", "false"),
+            ("MAIL_MAILER", "log"),
+            ("OTEL_SDK_DISABLED", "true"),
             ("QUEUE_CONNECTION", "sync"),
+            ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
+            ("SMS_SENDER", "log"),
+            ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()
 }
 ```
 
-Pertahankan override lain yang dihasilkan skeleton; jangan mengganti seluruh `src/testing.rs` hanya dengan contoh ringkas ini. `DATABASE_URL` harus menunjuk ke database khusus test. Jangan arahkan konfigurasi ini ke database development atau produksi.
+Pertahankan override lain yang dihasilkan skeleton; jangan mengganti seluruh `src/testing.rs` hanya dengan contoh ringkas ini. Buat `.env.testing` dan atur `DATABASE_URL` ke database khusus test (misalnya `sqlite://storage/app/testing.sqlite?mode=rwc`). Jangan arahkan konfigurasi ini ke database development atau produksi. Pastikan direktori penyimpanan dapat ditulis.
 
 Jika mengubah konfigurasi test database:
 

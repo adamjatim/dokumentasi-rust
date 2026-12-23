@@ -42,50 +42,87 @@ Dashboard dapat menampilkan metrik berikut:
 
 ## 🧮 Query Agregasi
 
-Agregasi laporan sebaiknya dikerjakan di database, bukan dengan mengambil seluruh order dan menjumlahkannya di memori aplikasi. Contoh SQL berikut menjelaskan hasil yang dibutuhkan; implementasikan melalui query builder atau raw-query API yang benar-benar tersedia pada versi dependency proyek.
+Agregasi dilakukan di database menggunakan query builder Laravel Rust. Contoh berikut dapat ditempatkan pada handler atau service laporan. Parameter `start_at` dan `end_at` harus sudah divalidasi dan berupa `laravel::time::Timestamp`.
 
-Total transaksi POS yang selesai pada rentang waktu:
+### Pendapatan dan jumlah order
 
-```sql
-SELECT COALESCE(SUM(total), 0) AS revenue,
-       COUNT(*) AS order_count
-FROM orders
-WHERE order_type = 'pos'
-  AND status = 'completed'
-  AND created_at >= :start_at
-  AND created_at < :end_at;
+```rust
+use laravel::db::{self, col};
+use laravel::time::Timestamp;
+
+pub async fn sales_totals(
+    start_at: Timestamp,
+    end_at: Timestamp,
+) -> laravel::Result<(Option<i64>, u64, Option<i64>, u64)> {
+    let pos = db::table("orders")
+        .filter(
+            col("order_type").eq("pos")
+                & col("status").eq("completed")
+                & col("created_at").ge(start_at.clone())
+                & col("created_at").lt(end_at.clone()),
+        );
+
+    let pos_revenue: Option<i64> = pos.sum("total").await?;
+    let pos_count: u64 = pos.count().await?;
+
+    let online = db::table("orders")
+        .filter(
+            col("order_type").eq("online")
+                & col("status").eq("delivered")
+                & col("created_at").ge(start_at)
+                & col("created_at").lt(end_at),
+        );
+
+    let online_revenue: Option<i64> = online.sum("total").await?;
+    let online_count: u64 = online.count().await?;
+
+    Ok((pos_revenue, pos_count, online_revenue, online_count))
+}
 ```
 
-Pendapatan online yang sudah diterima:
+Query builder dapat menjalankan agregat `sum` dan `count` tanpa mengambil seluruh baris ke memori. `sum` mengembalikan `Option<i64>`; gunakan `unwrap_or(0)` hanya ketika menampilkan angka nol untuk periode tanpa transaksi.
 
-```sql
-SELECT COALESCE(SUM(total), 0) AS revenue,
-       COUNT(*) AS order_count
-FROM orders
-WHERE order_type = 'online'
-  AND status = 'delivered'
-  AND created_at >= :start_at
-  AND created_at < :end_at;
+Contoh ini menetapkan pendapatan POS pada status `completed` dan pendapatan online pada status `delivered`, dengan asumsi COD dibayarkan ketika barang diterima. Jika metode pembayaran lain ditambahkan, gunakan kolom/status pembayaran tersendiri dan ubah definisi laporan.
+
+### Produk terlaris
+
+```rust
+use laravel::db::{self, col};
+
+#[derive(db::FromRow)]
+struct ProductSales {
+    product_id: i64,
+    product_name: String,
+    quantity_sold: i64,
+    gross_sales: i64,
+}
+
+pub async fn top_products(
+    start_at: laravel::time::Timestamp,
+    end_at: laravel::time::Timestamp,
+) -> laravel::Result<Vec<ProductSales>> {
+    db::table("order_items as oi")
+        .join("orders as o", col("o.id").eq(col("oi.order_id")))
+        .select((
+            "oi.product_id",
+            "oi.product_name",
+            col("oi.quantity").sum().alias("quantity_sold"),
+            col("oi.subtotal").sum().alias("gross_sales"),
+        ))
+        .filter(
+            (col("o.status").eq("completed") | col("o.status").eq("delivered"))
+                & col("o.created_at").ge(start_at)
+                & col("o.created_at").lt(end_at),
+        )
+        .group_by(["oi.product_id", "oi.product_name"])
+        .order_by(col("quantity_sold").desc())
+        .limit(10)
+        .get()
+        .await
+}
 ```
 
-Produk terlaris:
-
-```sql
-SELECT oi.product_id,
-       oi.product_name,
-       SUM(oi.quantity) AS quantity_sold,
-       SUM(oi.subtotal) AS gross_sales
-FROM order_items AS oi
-JOIN orders AS o ON o.id = oi.order_id
-WHERE o.status IN ('completed', 'delivered')
-  AND o.created_at >= :start_at
-  AND o.created_at < :end_at
-GROUP BY oi.product_id, oi.product_name
-ORDER BY quantity_sold DESC
-LIMIT :limit;
-```
-
-Pastikan definisi pendapatan konsisten dengan proses bisnis. Jika status `delivered` belum berarti pembayaran diterima, tambahkan status pembayaran terpisah daripada menganggap pengiriman sama dengan pembayaran.
+Field `order_type` pada tabel `orders` dibuat di Bab 9. Query produk terlaris menggabungkan `order_items` dengan `orders`, lalu mengelompokkan berdasarkan produk dan mengurutkan jumlah terjual.
 
 ## 🕒 Rentang Waktu dan Timestamp
 
@@ -95,7 +132,7 @@ Jangan membandingkan kolom `Timestamp` dengan string tanggal seperti `"2026-12-2
 - `end_at`: awal hari setelah tanggal/periode berakhir.
 - Filter: `created_at >= start_at AND created_at < end_at`.
 
-Konversikan input tanggal yang telah divalidasi menjadi tipe `Timestamp` yang digunakan model. Gunakan zona waktu bisnis yang ditetapkan aplikasi, lalu konversikan secara konsisten ke penyimpanan database. Jangan menambahkan dependency `chrono` atau memanggil `Timestamp::format/year/month` sebelum memeriksa API dan dependency yang benar-benar dipakai oleh skeleton.
+Konversikan input tanggal yang telah divalidasi menjadi tipe `Timestamp` yang digunakan model. Gunakan zona waktu bisnis yang ditetapkan aplikasi, lalu konversikan secara konsisten ke penyimpanan database. Jangan menambahkan dependency `chrono` atau memanggil method tanggal yang belum diverifikasi pada versi dependency yang dipakai skeleton.
 
 ## 📦 Laporan Stok
 
@@ -135,4 +172,4 @@ Kirim hanya data yang diperlukan template. Terapkan pagination atau batas hasil 
 
 Dashboard manajer menyajikan pendapatan, jumlah order, produk terlaris, dan kondisi stok. Agregasi dilakukan sedekat mungkin dengan database, rentang waktu menggunakan tipe timestamp yang benar, dan definisi pendapatan harus konsisten dengan status pembayaran/transaksi.
 
-> **Catatan implementasi:** SQL di bab ini adalah spesifikasi hasil query, bukan klaim tentang nama API raw-query Laravel Rust. Hubungkan SQL tersebut ke query API resmi yang tersedia pada dependency proyek, lalu verifikasi dengan `cargo check` dan data uji.
+

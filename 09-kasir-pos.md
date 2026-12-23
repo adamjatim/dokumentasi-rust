@@ -26,6 +26,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
         .create("orders", |table| {
             table.id();
             table.foreign_id("user_id").constrained();
+            table.string("order_type").default("pos");
             table.string("status").default("completed");
             table.integer("total");
             table.timestamps();
@@ -73,6 +74,7 @@ use laravel::time::Timestamp;
 pub struct Order {
     pub id: i64,
     pub user_id: u64,
+    pub order_type: String,
     pub status: String,
     pub total: i64,
     pub created_at: Timestamp,
@@ -223,7 +225,7 @@ pub async fn update_quantity(
 
 pub async fn remove_from_cart(
     session: Session,
-    product_id: i64,
+    Params(product_id): Params<i64>,
 ) -> Redirect {
     let mut cart = cart_from(&session);
     cart.retain(|item| item.product_id != product_id);
@@ -292,7 +294,7 @@ pub async fn store_order(
         return Ok(Redirect::to("/kasir"));
     }
 
-    let order_id = laravel::laravel::db::transaction(async |tx| {
+    let order_id = laravel::db::transaction(async |_tx| {
         let mut lines = Vec::new();
         let mut total = 0_i64;
 
@@ -312,6 +314,7 @@ pub async fn store_order(
 
         let order = create!(Order {
             user_id: user.id,
+            order_type: "pos",
             status: "completed",
             total,
         })

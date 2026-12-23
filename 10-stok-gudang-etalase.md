@@ -197,7 +197,7 @@ pub async fn send_to_etalase(
         laravel::abort!(401);
     };
 
-    db::transaction(async |_tx| {
+    laravel::db::transaction(async |tx| {
         let Some(mut product) = Product::find(input.product_id).await? else {
             laravel::abort!(404);
         };
@@ -231,7 +231,7 @@ pub async fn send_to_etalase(
 }
 ~~~
 
-`receive` menambah stok gudang. `send_to_etalase` memindahkan stok dari gudang ke etalase. Kedua operasi memakai `db::transaction` agar perubahan stok dan catatan ledger berhasil atau gagal bersama-sama.
+`receive` menambah stok gudang. `send_to_etalase` memindahkan stok dari gudang ke etalase. Kedua operasi memakai `laravel::db::transaction` agar perubahan stok dan catatan ledger berhasil atau gagal bersama-sama.
 
 ## 📦 Handler Penyesuaian Etalase
 

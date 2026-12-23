@@ -141,12 +141,13 @@ pub async fn show(session: Session) -> laravel::Result<View> {
             continue;
         }
 
-        let subtotal = product.price * item.quantity;
+        let price = product.member_price.unwrap_or(product.price);
+        let subtotal = price * item.quantity;
         total += subtotal;
         rows.push(OnlineCartRow {
             product_id: product.id,
             name: product.name,
-            price: product.price,
+            price,
             quantity: item.quantity,
             subtotal,
         });
@@ -283,9 +284,10 @@ pub async fn store_order(
                 laravel::abort!(422, "Produk tidak tersedia atau stok tidak cukup.");
             }
 
-            let subtotal = product.price * item.quantity;
+            let price = product.member_price.unwrap_or(product.price);
+            let subtotal = price * item.quantity;
             total += subtotal;
-            lines.push((item.clone(), product, subtotal));
+            lines.push((item.clone(), product, price, subtotal));
         }
 
         let order = create!(Order {
@@ -301,12 +303,12 @@ pub async fn store_order(
         })
         .await?;
 
-        for (item, mut product, subtotal) in lines {
+        for (item, mut product, price, subtotal) in lines {
             create!(OrderItem {
                 order_id: order.id,
                 product_id: product.id,
                 product_name: &product.name,
-                price: product.price,
+                price,
                 quantity: item.quantity,
                 subtotal,
             })

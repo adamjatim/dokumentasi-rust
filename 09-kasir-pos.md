@@ -293,7 +293,7 @@ pub async fn store_order(
         return Ok(Redirect::to("/kasir"));
     }
 
-    let order_id = db::transaction(async |_tx| {
+    let order_id = laravel::db::transaction(async |tx| {
         let mut lines = Vec::new();
         let mut total = 0_i64;
 
@@ -302,7 +302,7 @@ pub async fn store_order(
                 laravel::abort!(404, "Produk tidak ditemukan.");
             };
 
-            if product.published_at.is_none() || product.stock < item.quantity {
+            if product.published_at.is_none() || product.stock_etalase < item.quantity {
                 laravel::abort!(422, "Produk tidak tersedia atau stok tidak cukup.");
             }
 
@@ -330,7 +330,7 @@ pub async fn store_order(
             .await?;
 
             let mut product = product;
-            update!(product { stock: product.stock - item.quantity }).await?;
+            update!(product { stock_etalase: product.stock_etalase - item.quantity }).await?;
         }
 
         Ok(order.id)

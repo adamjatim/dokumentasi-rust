@@ -69,6 +69,19 @@ Field ini perlu disertakan dalam setiap ekspresi `create!` untuk produk baru. Se
 
 Untuk mengisi data yang sudah ada, gunakan SQL/update terkontrol atau seeder yang melakukan update/upsert. Jangan menghapus data produksi hanya untuk memperbarui contoh.
 
+## 🔎 Sembunyikan Produk Draft dari Katalog Publik
+
+Handler katalog dari Bab 4 harus menampilkan produk yang sudah dipublikasikan saja. Tambahkan kondisi ini pada query di §products::index§ sebelum filter pencarian dan kategori:
+
+~~~rust
+let mut query = Product::query()
+    .filter(Product::published_at.is_not_null())
+    .order_by(Product::name.asc())
+    .order_by(Product::id.asc());
+~~~
+
+Dengan kondisi ini, produk baru yang dibuat oleh admin dengan §published_at: None§ tidak muncul pada katalog publik sampai dipublikasikan. Halaman admin tetap dapat mengambil seluruh produk melalui query terpisah.
+
 ## 🛍️ Harga di Katalog
 
 Middleware `share_context` dari Bab 6 sudah membagikan `user` ke view. Pada kartu produk, gunakan kondisi berikut:

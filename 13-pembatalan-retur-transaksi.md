@@ -19,9 +19,9 @@ Aturan terpenting: satu aksi bisnis tidak boleh meninggalkan setengah perubahan.
 Migration Laravel Rust bersifat forward-only. Tambahkan kolom tanpa membuat trait `Migration`, method `up()`, atau `down()`:
 
 ```rust
-use laravel::db::Transaction;
+use laravel::db::AnyTransaction;
 
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("orders", |table| {
             table.timestamp("cancelled_at").nullable();
@@ -45,9 +45,9 @@ Pastikan model juga mempertahankan field yang sudah ditambahkan pada Bab 9 dan B
 Satu record retur mewakili satu produk yang dikembalikan dari satu order:
 
 ```rust
-use laravel::db::Transaction;
+use laravel::db::AnyTransaction;
 
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("returns", |table| {
             table.id();
@@ -190,7 +190,7 @@ Rincian pola testing ada di [Bab 14](./14-testing.md).
 ## 🧯 Catatan Jebakan
 
 - **Masih ada `.save()`** — ganti dengan macro `create!` atau `update!` sesuai operasi.
-- **Migration memakai `impl Migration`** — gunakan fungsi `migrate(tx: &mut Transaction<'_>)`.
+- **Migration memakai `impl Migration`** — gunakan fungsi `migrate(tx: &mut AnyTransaction<'_>)`.
 - **Transaksi tidak membungkus semua perubahan** — order, items, stok, dan ledger harus satu unit atomik.
 - **Stok bertambah dua kali** — pastikan cancel idempoten dan memvalidasi status terkini.
 - **Retur melebihi pembelian** — hitung quantity retur kumulatif, bukan hanya quantity request saat ini.

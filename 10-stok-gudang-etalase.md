@@ -103,7 +103,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("stock_movements", |table| {
             table.id();
-            table.foreign_id("product_id").constrained().cascade_on_delete();
+            table.foreign_id("product_id").constrained().restrict_on_delete();
             table.string("type");
             table.integer("quantity");
             table.string("from_location").nullable();
@@ -116,7 +116,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ~~~
 
-Kolom `product_id` dan `user_id` memakai foreign key. Jika produk dihapus, riwayat pergerakan produk ikut terhapus karena `cascade_on_delete` pada contoh ini. Untuk sistem audit produksi, pertimbangkan kebijakan penghapusan yang lebih ketat—misalnya soft delete atau restrict—agar ledger historis tidak hilang.
+Kolom `product_id` dan `user_id` memakai foreign key. Produk yang memiliki riwayat pergerakan tidak dapat dihapus secara fisik. Unpublish produk yang sudah pernah digunakan dalam transaksi agar ledger historis tetap utuh.
 
 ## 📥 Handler Gudang
 

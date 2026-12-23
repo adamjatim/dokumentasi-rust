@@ -87,7 +87,7 @@ Dengan kondisi ini, produk baru yang dibuat oleh admin dengan `published_at: Non
 Middleware `share_context` dari Bab 6 sudah membagikan `user` ke view. Pada kartu produk, gunakan kondisi berikut:
 
 ~~~html
-{% if user and product.member_price %}
+{% if user and user.role == "member" and product.member_price %}
     <p class="font-semibold">Rp {{ product.member_price }}</p>
     <p class="text-sm line-through text-slate-400">Rp {{ product.price }}</p>
     <span>Harga Member</span>
@@ -143,7 +143,7 @@ Buat `resources/views/products/show.html`:
 <h1 class="text-2xl font-bold">{{ product.name }}</h1>
 <p>{{ product.sku }} · {{ product.category or "Tanpa Kategori" }}</p>
 
-{% if user and product.member_price %}
+{% if user and user.role == "member" and product.member_price %}
     <p class="text-3xl font-bold">Rp {{ product.member_price }}</p>
     <p class="line-through">Rp {{ product.price }}</p>
     <p>Harga Member</p>

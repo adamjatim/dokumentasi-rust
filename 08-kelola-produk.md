@@ -19,6 +19,7 @@ Di file handler, definisikan input:
 ~~~rust
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::validation::invalid;
 use laravel::view::View;
 
 use crate::models::Product;
@@ -123,7 +124,7 @@ pub async fn update(
         .await?;
 
     if duplicate {
-        laravel::validation::invalid!(sku => "SKU sudah digunakan produk lain.");
+        invalid!(sku => "SKU sudah digunakan produk lain.");
     }
 
     update!(product { ..input }).await?;

@@ -345,7 +345,7 @@ pub async fn store_order(
 
 Transaksi memastikan pembuatan order, item order, dan pengurangan stok berhasil bersama-sama atau di-rollback bersama-sama. Harga dihitung dari model database yang dibaca di dalam transaksi, bukan dari input browser atau data lama di keranjang.
 
-> **Catatan integrasi:** setelah tabel §order_items§ dibuat, foreign key produk memakai §restrict_on_delete§. Produk yang sudah pernah terjual tidak dapat dihapus secara fisik selama item order masih merujuk kepadanya. Untuk produk dengan riwayat transaksi, gunakan unpublish agar tidak muncul lagi di katalog; pertahankan data historisnya.
+> **Catatan integrasi:** setelah tabel `order_items` dibuat, foreign key produk memakai `restrict_on_delete`. Produk yang sudah pernah terjual tidak dapat dihapus secara fisik selama item order masih merujuk kepadanya. Untuk produk dengan riwayat transaksi, gunakan unpublish agar tidak muncul lagi di katalog; pertahankan data historisnya.
 
 ## 🧾 Struk
 

@@ -64,7 +64,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 Tabel ini tidak membutuhkan `updated_at` jika record retur diperlakukan sebagai catatan audit yang tidak diedit. Foreign key default membatasi penghapusan record yang masih dirujuk; pertahankan kebijakan ini agar data historis transaksi tidak hilang.
 
-Buat model `src/models/return.rs` dengan field `id: i64`, `order_id: i64`, `product_id: i64`, `quantity: i64`, `reason: String`, `user_id: Option<u64>`, dan `created_at: Timestamp`. Re-export model tersebut dari `src/models/mod.rs`. Buat `src/models/returns.rs`:
+Buat model `src/models/returns.rs`:
 
 ```rust
 use laravel::model::model;
@@ -84,7 +84,7 @@ pub struct Return {
 
 Daftarkan `pub mod returns;` dan `pub use returns::Return;` pada `src/models/mod.rs`. Field `created_at` diisi saat insert karena tabel retur tidak memiliki `updated_at` atau default timestamp.
 
-Model `Return` harus mengikuti nama tabel dan kolom yang dipilih. Jika nama model atau tabel berbeda, konsistenkan migration, model, handler, seeder, dan test. Jangan menggunakan nama `OrderReturn` pada satu file dan `Return` pada file lain tanpa pemetaan yang jelas.
+Nama model `Return` mengikuti tabel `returns`. Pastikan migration, model, handler, dan test menggunakan nama serta tipe kolom yang sama.
 
 ## 🔁 Aturan Pembatalan
 
@@ -154,8 +154,9 @@ pub async fn cancel_order(
             laravel::abort!(422, "Order tidak dapat dibatalkan.");
         }
 
-        let items = OrderItem::query()
+        let mut items = OrderItem::query()
             .filter(OrderItem::order_id.eq(current.id))
+            .order_by(OrderItem::product_id.asc())
             .get()
             .await?;
 
@@ -201,24 +202,11 @@ pub async fn cancel_order(
 
 Order dikunci dengan `lock_for_update` di dalam transaksi. Dengan demikian, permintaan kedua menunggu transaksi pertama selesai, lalu membaca status terbaru dan tidak mengembalikan stok dua kali. Pada SQLite, row-level lock tidak tersedia; SQLite hanya mengizinkan satu writer pada satu waktu. Gunakan retry transaksi untuk menangani lock contention jika diperlukan.
 
-Contoh pola update model (letakkan di dalam closure transaksi setelah order dibaca ulang):
-
-```rust
-update!(order {
-    status: "cancelled",
-    cancelled_at: Some(laravel::now()),
-    cancel_reason: Some(reason),
-})
-.await?;
-```
-
-Jangan hanya mengubah status di luar transaksi lalu mengembalikan stok sesudahnya. Kedua operasi tersebut harus berhasil atau gagal bersama-sama.
-
 ### Idempotensi
 
 Permintaan cancel dapat terkirim dua kali karena double-click, retry jaringan, atau refresh. Pastikan hanya transisi dari `pending` ke `cancelled` yang mengembalikan stok. Jika status sudah `cancelled`, request berikutnya harus ditolak atau mengembalikan hasil idempoten tanpa menambah stok lagi.
 
-Validasi status sebelum transaksi saja belum cukup untuk menghadapi dua request bersamaan. Periksa kembali status di dalam transaksi dan gunakan mekanisme locking/conditional update yang didukung database bila aplikasi menangani checkout/cancel secara konkuren.
+Handler menggunakan row lock pada order dan produk. Pada SQLite, row-level lock tidak tersedia; untuk aplikasi dengan transaksi tulis bersamaan, gunakan `db::transaction_with_attempts` agar transaksi yang mengalami lock timeout dapat dicoba ulang.
 
 ## 📦 Aturan Retur
 
@@ -342,6 +330,39 @@ pub async fn store_return(
 ## 🔒 Transaksi Database
 
 Kedua handler di atas menggunakan `laravel::db::transaction(async |_tx| { ... }).await?`. Laravel melakukan commit ketika closure mengembalikan `Ok` dan rollback ketika error dipropagasikan dengan `?` atau dikembalikan oleh macro validasi. Query model yang memakai koneksi default ikut bergabung dengan transaksi aktif. `lock_for_update` mengunci baris order dan produk yang dibaca selama transaksi berlangsung.
+
+## 🧭 Route dan Modul
+
+Daftarkan handler dan route setelah membuat file modul:
+
+- `src/http/handlers/order_actions.rs` — `cancel_order`.
+- `src/http/handlers/returns.rs` — `store_return`.
+- `src/models/returns.rs` — model `Return`.
+
+Pada `src/http/handlers/mod.rs`, tambahkan `pub mod order_actions;` dan `pub mod returns;`. Pada `src/models/mod.rs`, tambahkan `pub mod returns;` serta `pub use returns::Return;`.
+
+Tambahkan route pada `src/routes/web.rs`:
+
+```rust
+use laravel::auth::Authenticate;
+use laravel::prelude::*;
+
+use crate::http::handlers::{order_actions, returns};
+use crate::http::middleware::require_role;
+
+route.middleware(Authenticate).group(|route| {
+    route.post("/pesanan/{order}/cancel", order_actions::cancel_order);
+
+    route
+        .prefix("/admin")
+        .middleware(require_role(&["admin", "kasir"]))
+        .group(|route| {
+            route.post("/returns", returns::store_return);
+        });
+});
+```
+
+Form pembatalan dan retur wajib menyertakan CSRF token. Handler tetap memeriksa status, kepemilikan, role, dan jumlah retur; middleware route bukan satu-satunya lapisan otorisasi.
 
 ## 🛒 Refactor Checkout POS dan Online
 

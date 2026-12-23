@@ -124,12 +124,15 @@ pub async fn store_order(
         laravel::abort!(401);
     };
 
-    let cart = read_cart(&session);
+    let mut cart = read_cart(&session);
     if cart.is_empty() {
         return Ok(Redirect::to("/keranjang"));
     }
 
-    let order_id = laravel::db::transaction(async |_tx| {
+    // Gunakan urutan lock produk yang konsisten untuk mengurangi deadlock.
+    cart.sort_by_key(|item| item.product_id);
+
+    let order_id = laravel::db::transaction_with_attempts(3, async |_tx| {
         let mut lines = Vec::new();
         let mut total = 0_i64;
 

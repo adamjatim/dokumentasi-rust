@@ -70,6 +70,8 @@ Keranjang online harus terpisah dari keranjang kasir. Gunakan key session berbed
 Contoh struktur data keranjang:
 
 ```rust
+use laravel::prelude::*;
+use laravel::view::View;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -98,12 +100,6 @@ Simpan hanya ID produk dan quantity. Harga, nama, status publikasi, dan ketersed
 Tambahkan input dan handler berikut ke `src/http/handlers/online_cart.rs`. Session hanya menyimpan ID produk dan jumlah; data harga ditampilkan dari database.
 
 ```rust
-use laravel::prelude::*;
-use laravel::view::View;
-use serde::Serialize;
-
-use crate::models::Product;
-
 #[derive(Serialize)]
 pub struct OnlineCartRow {
     pub product_id: i64,
@@ -240,6 +236,7 @@ Implementasi berikut menggunakan model dan ledger dari Bab 9–10. Pastikan migr
 use laravel::auth::Auth;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::view::View;
 
 use crate::http::handlers::online_cart::{read_cart, write_cart, CartItem};
 use crate::models::{Order, OrderItem, Product, StockMovement, User};
@@ -351,12 +348,6 @@ Jika satu produk tidak tersedia atau satu insert/update gagal, error keluar dari
 Tambahkan handler detail pada `src/http/handlers/orders.rs`. Handler memeriksa kepemilikan sebelum mengirim order dan item ke template:
 
 ```rust
-use laravel::auth::Auth;
-use laravel::prelude::*;
-use laravel::view::View;
-
-use crate::models::{Order, OrderItem, User};
-
 pub async fn show(
     auth: Auth<User>,
     order: Order,
@@ -535,7 +526,7 @@ Gunakan role konsisten yang diperkenalkan pada Bab 6:
 - `kurir` untuk petugas pengiriman.
 - `admin` untuk pengawasan dan penugasan kurir.
 
-Daftarkan modul `online_cart`, `orders`, dan `courier_orders` pada `src/http/handlers/mod.rs`. Tambahkan route ke `src/routes/web.rs`:
+Daftarkan `pub mod online_cart;`, `pub mod orders;`, dan `pub mod courier_orders;` pada `src/http/handlers/mod.rs`. Tempatkan helper session dan handler keranjang pada `online_cart.rs`, handler checkout/detail pada `orders.rs`, dan penugasan/status kurir pada `courier_orders.rs`. Tambahkan route ke `src/routes/web.rs`:
 
 ```rust
 use laravel::auth::Authenticate;
@@ -571,6 +562,7 @@ route
             .group(|route| {
                 route.post("/pesanan/{order}/shipping", courier_orders::mark_shipping);
                 route.post("/pesanan/{order}/delivered", courier_orders::mark_delivered);
+                route.get("/pesanan/{order}", orders::show);
             });
 
         route
@@ -578,6 +570,7 @@ route
             .middleware(require_role(&["admin"]))
             .group(|route| {
                 route.post("/pesanan/{order}/kurir", courier_orders::assign);
+                route.get("/pesanan/{order}", orders::show);
             });
     });
 ```

@@ -1,503 +1,486 @@
 # Bab 01 — Setup & Instalasi
+
 ###### [← Kembali ke Daftar Isi](./README.md) | [Lanjut ke 02: Routing, Handler, & View →](./02-routing-handler-view.md)
 
 ---
 
-## 🎯 Konteks
+## 🎯 Tujuan Bab
 
-Sebelum ada katalog, sebelum ada login, sebelum ada kasir — ada satu hal yang harus beres dulu: **proyek yang bisa dijalankan**. Bab ini adalah tentang membuat fondasi itu, tanpa menyentuh fitur apa pun.
+Sebelum membangun katalog, login, kasir, atau pengelolaan stok, kita perlu memastikan proyek Laravel for Rust dapat dibuat dan dijalankan dengan benar.
 
-Target di akhir bab ini sederhana: **`cargo check` lolos, `cargo run` berhasil, dan server hidup di `http://localhost:8000`**. Tidak ada model, tidak ada auth, tidak ada role, bahkan belum ada handler. Semua itu menyusul di bab berikutnya. Yang penting di sini adalah semua prasyarat terpasang, struktur direktori benar, `.env` terisi, dan tidak ada modul yang disiapkan sebelum waktunya.
+Bab ini menggunakan **Laravel for Rust v0.4.0** sebagai baseline. Seluruh contoh harus dibaca dengan versi tersebut, bukan otomatis mengikuti API versi terbaru. Laravel for Rust masih berada dalam tahap beta, sehingga perubahan antarversi dapat memengaruhi API maupun konfigurasi.
 
-> **Catatan penting:** Bab ini sengaja **tidak** membuat folder `actions/`, `events/`, `listeners/`, `jobs/`, atau `workflows/`. Folder-folder itu baru dibuat ketika fiturnya benar-benar dipakai, karena folder kosong hanya menjadi kode mati yang membingungkan saat dibaca ulang.
+Di akhir bab, target kita:
 
-> **Catatan pembaca:** Semua perintah shell di bab ini ditulis untuk **Git Bash** (Linux/macOS) atau **PowerShell** (Windows). Jika memakai CMD, gunakan `copy` sebagai ganti `cp`, dan `mkdir` tanpa `-p`. Alternatif PowerShell disertakan di bagian yang relevan.
+- Laravel CLI terpasang dan dapat dikenali oleh terminal.
+- Proyek **toko-grosir** dibuat dari skeleton resmi Laravel for Rust.
+- Framework menggunakan SQLite.
+- Dependensi frontend terpasang.
+- Migrasi bawaan berhasil dijalankan.
+- Aplikasi dapat dijalankan dan halaman awal dapat diakses di **http://127.0.0.1:8000**.
+
+> **Prinsip penting:** mulai dari skeleton resmi. Jangan membuat ulang **src/main.rs**, **src/app.rs**, konfigurasi database, atau struktur direktori secara manual sebelum memahami isi yang sudah disediakan generator. Skeleton adalah bagian dari kontrak versi framework yang sedang kita gunakan.
 
 ---
 
 ## 🔧 Prasyarat
 
-Pastikan semua ini sudah terpasang sebelum mulai. Bab ini memuat perintah untuk Linux dan Windows sekaligus — pilih sesuai sistem operasi yang dipakai.
+Pastikan perangkat pengembangan sudah memiliki komponen berikut.
 
 ### Git
 
-Dibutuhkan untuk Git Bash di Windows dan untuk mengelola riwayat proyek.
+Git digunakan untuk mengambil skeleton proyek dan mengelola riwayat perubahan.
 
-- **Linux:**
-  ```bash
-  sudo apt update && sudo apt install git
-  git config --global user.name "Your Name"
-  git config --global user.email "you@example.com"
-  ```
-- **Windows:** Unduh dan pasang melalui [Git for Windows](https://git-scm.com/install/windows).
+- **Debian / Ubuntu:**
 
-### Rust (stable)
+  ~~~bash
+  sudo apt update
+  sudo apt install git
+  ~~~
+
+- **Windows:** pasang melalui [Git for Windows](https://git-scm.com/install/windows).
+- **macOS:** pasang melalui Xcode Command Line Tools atau installer Git.
+
+Atur identitas Git jika belum pernah dilakukan:
+
+~~~
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+~~~
+
+### Rust 1.99 atau lebih baru
+
+Laravel for Rust v0.4.0 membutuhkan Rust **1.99 atau lebih baru**. Gunakan rustup agar toolchain dapat dikelola dan diperbarui.
 
 - **Linux / macOS:**
-  ```bash
+
+  ~~~bash
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
   source "$HOME/.cargo/env"
-  ```
-- **Windows:** unduh installer dari [rustup.rs](https://rustup.rs), lalu pastikan `%USERPROFILE%\.cargo\bin` ada di `Path` sistem.
+  ~~~
 
-Verifikasi setelah pemasangan:
+- **Windows:** unduh dan jalankan installer dari [rustup.rs](https://rustup.rs).
 
-```bash
-cargo --version
+Jika Rust sudah terpasang, perbarui toolchain stable:
+
+~~~
+rustup update stable
+rustup default stable
+~~~
+
+Verifikasi:
+
+~~~
 rustc --version
-rustup update
-```
+cargo --version
+~~~
 
-### C compiler
+Pastikan versi rustc yang tampil tidak lebih rendah dari 1.99. Jika terminal masih menemukan versi lama, periksa toolchain aktif dengan:
 
-Dibutuhkan beberapa dependensi native.
+~~~
+rustup show
+~~~
 
-- **Linux:** `sudo apt update && sudo apt install build-essential`
-- **macOS:** `xcode-select --install`
-- **Windows:** pasang `gcc` melalui [MSYS2](https://www.msys2.org/):
-  ```bash
-  pacman -S mingw-w64-ucrt-x86_64-gcc
-  ```
-  Lalu tambahkan `C:\msys64\ucrt64\bin` ke `Path` sistem.
+### C Compiler dan linker
 
-### Node.js (versi LTS)
+Sebagian dependensi Rust dapat membutuhkan compiler native dan linker. Pilih toolchain yang sesuai dengan target sistem operasi.
 
-Dibutuhkan untuk Tailwind CSS v4 via Vite.
+- **Debian / Ubuntu:**
 
-- **Linux (via nvm):**
-  ```bash
-  curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
-  source ~/.bashrc
-  nvm install --lts
-  ```
-- **Windows:** unduh installer `.msi` dari [Node.js](https://nodejs.org/en/download).
+  ~~~bash
+  sudo apt install build-essential
+  ~~~
 
-### Laravel CLI untuk Rust
+- **macOS:**
 
-Instalasi melalui Cargo:
+  ~~~bash
+  xcode-select --install
+  ~~~
 
-```bash
-cargo install laravel-cli
-```
+- **Windows:** untuk target MSVC, pasang **Visual Studio Build Tools** dengan workload *Desktop development with C++*. Ikuti kebutuhan target Rust yang digunakan. MSYS2/GCC hanya diperlukan jika memang menggunakan target GNU; jangan mencampur toolchain MSVC dan GNU tanpa alasan.
 
-Pastikan `%USERPROFILE%\.cargo\bin` (Windows) atau `~/.cargo/bin` (Linux/macOS) sudah ada di `Path`. Jika CLI `laravel` belum terpasang, perintah aplikasi tetap dapat dijalankan melalui `cargo run -- <command>`.
+### Node.js
 
-> **Catatan:** `curl ... https://laravel.com/install.sh` adalah installer Laravel **PHP**, bukan Rust. Jangan dipakai di proyek ini.
+Node.js digunakan untuk memasang dan membangun aset frontend melalui Vite. Skeleton Laravel Rust v0.4.0 mendeklarasikan rentang Node berikut di package.json:
 
-### Database
+- Node.js 22.18.x atau lebih baru pada major 22.
+- Node.js 24.11.x atau lebih baru pada major 24.
+- Node.js 26 atau lebih baru.
 
-- **SQLite** — cukup untuk memulai, tidak perlu server database terpisah. **Ini yang dipakai di bab ini.**
-- **PostgreSQL** — jika ingin mendekati produksi. Bagian cara pakainya disertakan di akhir bab.
+Gunakan versi LTS yang memenuhi rentang tersebut. Unduh dari [nodejs.org](https://nodejs.org/en/download).
 
-Kalau salah satu prasyarat belum ada, pasang dulu sebelum lanjut. Error `linker not found` atau `cannot find npm` biasanya berasal dari prasyarat yang terlewat, bukan dari kode.
+Verifikasi:
+
+~~~
+node --version
+npm --version
+~~~
+
+### Laravel CLI
+
+Laravel CLI adalah alat resmi untuk membuat proyek Laravel dan menjalankan perintah aplikasi. CLI ini berbeda dari Laravel Installer lama yang biasa digunakan pada proyek PHP.
+
+- **Linux / macOS:**
+
+  ~~~bash
+  curl -fsSL https://laravel.com/install.sh | sh
+  ~~~
+
+- **Windows PowerShell:**
+
+  ~~~powershell
+  powershell -ExecutionPolicy Bypass -c "irm https://laravel.com/install.ps1 | iex"
+  ~~~
+
+Installer menempatkan executable Laravel CLI di **~/.laravel/bin** pada Linux/macOS atau direktori **%USERPROFILE%\\.laravel\\bin** pada Windows, lalu menambahkan lokasi tersebut ke PATH. Buka terminal baru setelah instalasi.
+
+Verifikasi:
+
+~~~
+laravel --version
+~~~
+
+Pastikan output menunjukkan **Laravel CLI**, bukan Laravel Installer versi Composer atau executable lain yang kebetulan bernama laravel.
+
+Jika ada konflik PATH:
+
+- Linux/macOS: periksa semua executable dengan **which -a laravel**.
+- Windows PowerShell: periksa dengan **Get-Command laravel -All**.
+
+Atur urutan PATH agar Laravel CLI yang baru terpasang ditemukan lebih dahulu.
+
+> **Catatan:** https://laravel.com/install.sh dan https://laravel.com/install.ps1 adalah installer Laravel CLI resmi. Keduanya bukan installer khusus Laravel PHP. CLI tersebut dapat digunakan untuk membuat aplikasi Laravel dalam bahasa yang didukung, termasuk Rust.
 
 ---
 
 ## 🆕 Membuat Proyek
 
-Dari direktori kerja, jalankan:
+Buat proyek dari direktori kerja:
 
-```bash
+~~~
 laravel new toko-grosir --rust
 cd toko-grosir
-```
+~~~
 
-> Jika flag `--rust` tidak dikenali oleh versi CLI yang terpasang, periksa `laravel --help`. Beberapa versi CLI memakai perintah terpisah `laravel-rust new toko-grosir`.
+Flag **--rust** memilih Laravel for Rust tanpa perlu menjawab pilihan bahasa secara interaktif.
 
-Perintah ini membuat struktur proyek dasar Laravel for Rust: `Cargo.toml`, `src/`, `resources/`, `.env.example`, dan beberapa file konfigurasi lain.
+Generator akan mengambil skeleton aplikasi Laravel for Rust, membuat konfigurasi awal termasuk .env dan APP_KEY, memasang dependensi frontend, serta melakukan kompilasi awal. Proses pertama dapat memerlukan waktu karena dependensi Rust perlu diunduh dan dikompilasi.
 
-Setelah proyek dibuat, **jangan langsung menambahkan dependensi**. Kita mulai dari yang paling minimal dulu.
+Periksa versi framework pada Cargo.toml. Untuk tutorial ini, dependensi utama harus berada pada seri **0.4**:
 
----
+~~~toml
+laravel-rust = { version = "0.4", features = ["database-postgres", "redis", "sqs"] }
+~~~
 
-## 🎨 Setup Tailwind CSS v4 dengan Vite untuk MiniJinja
+Contoh di atas menggambarkan konfigurasi awal skeleton v0.4.0. Kita akan mengganti driver database pada bagian SQLite berikutnya. Jangan mengganti versi framework menjadi 0.5 atau main selama mengikuti tutorial ini.
 
-1. Pastikan file `resources/css/app.css` menggunakan Tailwind CSS v4:
+### Mengapa menggunakan skeleton resmi?
 
-   ```css
-   @import "tailwindcss";
-   ```
-
-   Konfigurasi tema kustom cukup ditulis di `resources/css/app.css` memakai `@theme` — tidak perlu membuat `tailwind.config.js`.
-
-2. Daftarkan `resources/css/app.css` di `input` pada `vite.config.ts` agar helper `{{ vite("resources/css/app.css") }}` dapat dimuat langsung oleh layout MiniJinja:
-
-   ```ts
-   // vite.config.ts
-   input: ['resources/css/app.css', 'resources/js/app.tsx'],
-   ```
-
-> **Catatan Fitur Cargo:** Rendering template MiniJinja (`laravel::view::View` & fungsi `view(...)`) sudah tersedia pada `laravel-rust` v0.4. Untuk driver database/queue/storage opsional (`database-postgres`, `database-sqlite`, `database-mysql`, `redis`, `sqs`, `s3`, `ses`, `reverb`, `search`, `opentelemetry`), selalu cek `Cargo.toml`.
+Skeleton bukan sekadar kumpulan folder kosong. Di dalamnya sudah ada pola bootstrap aplikasi, konfigurasi, route awal, migration, dan integrasi frontend yang disesuaikan dengan framework. Mengganti file inti dengan contoh dari versi lain dapat menyebabkan API tidak cocok atau aplikasi gagal dikompilasi.
 
 ---
 
-## 📦 `Cargo.toml` Minimal
+## 🗂️ Mengenali Struktur Proyek
 
-Untuk base, dependensi yang benar-benar dipakai hanya ini:
+Setelah generator selesai, periksa struktur proyek yang benar-benar dibuat. Skeleton v0.4.0 menyediakan beberapa bagian utama berikut:
 
-```toml
-[dependencies]
-laravel-rust = { version = "0.4", features = ["database-sqlite"] }
-```
-
-Ganti dengan `database-postgres` jika menggunakan PostgreSQL:
-
-```toml
-[dependencies]
-laravel-rust = { version = "0.4", features = ["database-postgres"] }
-```
-
-Yang **belum** dimasukkan di sini — dan memang belum perlu:
-
-- `redis` dan `sqs` — fitur queue. Baru relevan saat Bab 6 kalau memang ada proses async.
-- `thiserror` — baru dipakai kalau ada error domain kustom. Di base, error cukup ditangani dengan `laravel::abort!`.
-- Crate upload gambar — baru relevan di Bab 8.
-
-Menambahkan dependensi yang belum dipakai hanya memperlambat kompilasi dan menambah error `unused dependency` yang tidak perlu. Prinsipnya: **tambahkan saat fiturnya benar-benar dipakai**, bukan sebelum.
-
----
-
-## ⚙️ Konfigurasi `.env`
-
-Salin `.env.example` menjadi `.env`:
-
-- **Git Bash / Linux / macOS:**
-  ```bash
-  cp .env.example .env
-  ```
-- **PowerShell (Windows):**
-  ```powershell
-  Copy-Item .env.example .env
-  ```
-
-Isi minimal yang wajib ada di `.env`:
-
-```env
-APP_NAME="Toko Grosir"
-APP_URL=http://localhost:8000
-APP_KEY=
-DB_CONNECTION=sqlite
-DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc
-```
-
-### `APP_NAME` dan `APP_URL`
-
-`APP_NAME` dipakai di layout `resources/views/layouts/app.html` sebagai `{{ app_name }}`. Kalau kosong, template akan menampilkan string kosong atau gagal render. `APP_URL` dipakai saat membuat URL absolut.
-
-### `APP_KEY`
-
-`APP_KEY` dipakai untuk session dan CSRF. **Tidak boleh kosong.** Kalau proyek dibuat lewat `laravel new`, biasanya sudah terisi otomatis. Kalau belum, generate dengan:
-
-```bash
-laravel key:generate
-```
-
-Kalau `APP_KEY` kosong, gejalanya bukan error kompilasi, melainkan error saat runtime ketika session mulai dipakai (biasanya di Bab 5 saat login). Jadi lebih baik bereskan sekarang.
-
-### `DATABASE_URL`
-
-Untuk SQLite, arahkan ke file **`storage/app/database.sqlite`** — ini konvensi Laravel dan sudah dipakai oleh `laravel new`. Pastikan folder dan file-nya ada:
-
-- **Git Bash / Linux / macOS:**
-  ```bash
-  mkdir -p storage/app
-  touch storage/app/database.sqlite
-  ```
-- **PowerShell (Windows):**
-  ```powershell
-  New-Item -ItemType Directory -Force storage/app
-  New-Item -ItemType File storage/app/database.sqlite
-  ```
-
-> **Penting:** path database harus konsisten di `.env`, perintah `mkdir`/`touch`, dan struktur direktori. Jangan campur `database/database.sqlite` dengan `storage/app/database.sqlite` — itu akan memicu error `unable to open database file` saat runtime.
-
-### Jika memakai PostgreSQL
-
-Ganti dua baris database di `.env` menjadi:
-
-```env
-DB_CONNECTION=postgres
-DATABASE_URL=postgres://user:password@localhost:5432/toko_grosir
-```
-
-Hanya **satu** `DATABASE_URL`. Jangan menyalin baris default `laravel new` dan menambahkannya lagi di bawah — env parser akan mengambil salah satunya secara tak terduga.
-
----
-
-## 🧩 `src/config/mod.rs` dan `src/config/database.rs`
-
-Agar `DB_CONNECTION` dan `DATABASE_URL` dibaca oleh framework, buat modul config:
-
-### `src/config/mod.rs`
-
-```rust
-pub mod database;
-```
-
-### `src/config/database.rs`
-
-```rust
-use laravel::config::database::{ConnectionConfig, Database};
-use laravel::config::{self, Env};
-
-#[config::section]
-fn database(env: &Env) -> Database {
-    let mut database = Database::from_env(env);
-
-    database
-        .add_connection(
-            env.require::<String>("DB_CONNECTION"),
-            ConnectionConfig::new(env.require::<String>("DATABASE_URL")),
-        )
-        .apply_env(env);
-
-    database
-}
-```
-
-Modul `config` harus dideklarasikan di `src/lib.rs` (lihat bagian berikut) supaya file ini benar-benar dikompilasi. Tanpa deklarasi itu, `#[config::section]` tidak akan pernah dijalankan meskipun filenya ada di disk.
-
----
-
-## 📁 Struktur Direktori Base
-
-Struktur yang benar-benar dipakai di base hanya ini:
-
-```
+~~~text
 toko-grosir/
-├── src/
-│   ├── config/
-│   │   ├── mod.rs
-│   │   └── database.rs
-│   ├── models/
-│   │   └── mod.rs
-│   ├── http/
-│   │   ├── handlers/
-│   │   │   └── mod.rs
-│   │   └── middleware/
-│   │       └── mod.rs
-│   ├── routes/
-│   │   ├── mod.rs
-│   │   └── web.rs
-│   ├── lib.rs
-│   └── main.rs
+├── .cargo/
+├── .env
+├── .env.example
+├── Cargo.toml
+├── package.json
+├── vite.config.ts
 ├── resources/
 │   ├── css/
-│   │   └── app.css
+│   ├── js/
 │   └── views/
-│       └── layouts/
-│           └── app.html
-├── storage/
-│   └── app/
-│       └── database.sqlite
-├── .env
-├── Cargo.toml
-└── vite.config.ts
-```
+├── database/
+│   ├── migrations/
+│   └── schema/
+└── src/
+    ├── app.rs
+    ├── config/
+    ├── console/
+    ├── events/
+    ├── http/
+    │   ├── handlers/
+    │   └── middleware/
+    ├── listeners/
+    ├── models/
+    ├── routes/
+    ├── lib.rs
+    └── main.rs
+~~~
 
-> `resources/views/layouts/app.html` dan `resources/views/products/index.html` akan dibuat di Bab 2. Di akhir Bab 1, folder `resources/views/` masih kosong.
+Daftar di atas adalah gambaran direktori penting, bukan daftar lengkap seluruh file. File tambahan seperti Cargo.lock, src/testing.rs, dan konfigurasi lain dapat dibuat oleh generator.
 
-Perhatikan yang **tidak ada** di daftar ini:
+Beberapa file yang perlu dikenali:
 
-- `actions/` — belum ada, karena logika masih ditulis langsung di handler.
-- `events/` dan `listeners/` — belum ada, karena belum ada event yang di-dispatch.
-- `jobs/` dan `workflows/` — belum ada, karena belum ada proses async.
-- `console/` — belum ada, karena belum ada command kustom.
+| File / direktori | Tanggung jawab |
+|---|---|
+| Cargo.toml | Metadata paket, versi Rust, dependensi, dan fitur Cargo |
+| src/main.rs | Entry point executable |
+| src/lib.rs | Deklarasi modul library aplikasi |
+| src/app.rs | Perakitan aplikasi: routing, middleware, migration, dan konfigurasi |
+| src/routes/ | Definisi route aplikasi |
+| src/http/handlers/ | Handler untuk menangani request |
+| src/http/middleware/ | Middleware HTTP |
+| src/models/ | Model dan representasi domain |
+| src/config/ | Konfigurasi aplikasi |
+| database/migrations/ | Definisi perubahan skema database |
+| resources/views/ | Template server-rendered |
+| resources/css/ dan resources/js/ | Aset frontend |
+| vite.config.ts | Konfigurasi Vite dan plugin frontend |
 
-Folder-folder itu **akan** muncul di bab lanjutan, tetapi bukan sekarang. Kalau kamu membuatnya sekarang dalam keadaan kosong, hanya akan ada folder tanpa isi yang membingungkan ketika membaca ulang proyek.
-
----
-
-## 📚 `src/lib.rs` Versi Base
-
-Ini adalah daftar modul final yang dipakai di base:
-
-```rust
-pub mod config;
-pub mod models;
-pub mod http;
-pub mod routes;
-
-// Modul yang sengaja BELUM ada di base:
-// pub mod actions;
-// pub mod events;
-// pub mod listeners;
-// pub mod jobs;
-// pub mod workflows;
-// pub mod console;
-```
-
-Komentar tentang modul yang belum ada itu penting. Tanpa itu, ketika suatu saat kamu mencari `crate::events::ProductPublished` dan tidak menemukannya, kamu akan bertanya-tanya apakah modulnya lupa didaftarkan atau memang belum dibuat. Dengan komentar itu, jawabannya langsung terbaca: **memang belum dibuat**.
-
-`src/lib.rs` adalah tempat modul tingkat atas dideklarasikan. Kalau sebuah modul tidak disebut di sini, modul itu tidak akan dikompilasi — meskipun file-nya ada di disk. Ini penyebab paling umum dari error `no X in Y`.
+> **Jangan menghapus direktori bawaan hanya karena belum digunakan pada Bab 1.** Beberapa direktori dan modul sudah menjadi bagian dari struktur skeleton resmi. Kita akan menambah atau mengubah isinya secara bertahap ketika fitur terkait dibahas.
 
 ---
 
-## 🚀 `src/main.rs` — Entry Point
+## 🧱 Mengenali Bootstrap Aplikasi
 
-File ini adalah titik masuk aplikasi. Tanpa ini, proyek tidak punya `main` dan tidak bisa dijalankan.
+Ada tiga file yang perlu dibedakan.
 
-```rust
-use laravel::prelude::*;
+### src/main.rs
 
-#[tokio::main]
-async fn main() {
-    laravel::app()
-        .routes(crate::routes::web::routes)
-        .run()
-        .await;
+Pada skeleton v0.4.0, entry point menjalankan konfigurasi aplikasi melalui library crate bernama app. Bentuk dasarnya:
+
+~~~rust
+fn main() -> std::process::ExitCode {
+    app::configure().run()
 }
-```
+~~~
 
-Perhatikan bahwa `routes` di sini adalah **fungsi** `routes` dari `src/routes/web.rs` — bukan string nama route. Fungsi itu akan dipanggil oleh framework saat boot untuk mendaftarkan semua route.
+Jangan mengganti entry point tersebut dengan pola inisialisasi dari contoh Laravel Rust versi lain. Skeleton resmi juga dapat memuat allocator global dan konfigurasi tambahan; pertahankan isi hasil generator.
 
----
+### src/lib.rs
 
-## 🧩 `src/http/mod.rs`
+File ini mendeklarasikan modul aplikasi dan mengekspor fungsi konfigurasi dari src/app.rs. Skeleton memberi nama library crate sebagai app melalui bagian [lib] di Cargo.toml.
 
-Karena `http` punya submodul, file `src/http/mod.rs` perlu mendeklarasikannya:
+Karena itu, jangan mengasumsikan bahwa crate:: di main.rs merujuk ke library crate. Binary dan library adalah crate yang berbeda.
 
-```rust
-pub mod handlers;
-pub mod middleware;
+### src/app.rs
 
-// pub mod requests;
-```
+File ini merupakan tempat utama aplikasi dirakit. Skeleton v0.4.0 menggunakannya untuk menghubungkan route, middleware, migration, dan konfigurasi aplikasi.
 
-Modul `handlers` dan `middleware` sengaja dipisah karena tanggung jawabnya berbeda: handler menangani request dan mengembalikan view/response, sedangkan middleware menyisipkan pemeriksaan sebelum handler dijalankan.
+Dengan demikian, kita **tidak** membuat bootstrap kedua di main.rs atau membuat konfigurasi route terpisah yang tidak pernah dipanggil aplikasi. Ketika Bab 2 membahas routing, kita akan mengubah route yang memang terhubung melalui konfigurasi aplikasi ini.
 
 ---
 
-## 🧩 `src/http/handlers/mod.rs`
+## 🗄️ Menggunakan SQLite
 
-Untuk base, isinya **kosong**:
+Skeleton awal Laravel Rust v0.4.0 menggunakan PostgreSQL. Untuk tutorial Toko Grosir, kita memilih SQLite agar pengembangan awal tidak membutuhkan server database terpisah.
 
-```rust
-// Handler pertama (products) ditambahkan di Bab 2 bersamaan dengan route-nya.
-```
+### 1. Mengubah fitur database di Cargo.toml
 
-Tidak ada `pub mod products;` di sini, karena `src/http/handlers/products.rs` belum ada. Mendeklarasikan modul tanpa file akan langsung gagal kompilasi. Handler dan route ditambahkan **bersamaan** di Bab 2 supaya tidak pernah ada stub yang gagal saat runtime.
+Cari dependensi laravel-rust yang dihasilkan generator. Ganti fitur PostgreSQL dengan SQLite:
 
----
+~~~toml
+laravel-rust = { version = "0.4", features = ["database-sqlite", "redis", "sqs"] }
+~~~
 
-## 🧩 `src/http/middleware/mod.rs`
+Pada tahap awal, fitur redis dan sqs boleh dihilangkan jika aplikasi belum menggunakannya. Jangan menghapus atau mengganti dependensi lain secara membabi buta; pertahankan dependensi yang memang dibutuhkan file skeleton.
 
-Untuk base, isinya juga **kosong**:
+Jika ingin memulai dengan fitur database saja, konfigurasi dependensinya dapat disederhanakan menjadi:
 
-```rust
-// Middleware pertama (require_role) ditambahkan di Bab 6.
-```
+~~~toml
+laravel-rust = { version = "0.4", features = ["database-sqlite"] }
+~~~
 
-Sama seperti handler, middleware didaftarkan bersamaan dengan babnya.
+Pastikan pilihan fitur tersebut konsisten dengan fitur lain yang digunakan aplikasi. Jika nanti mengaktifkan queue, cache, atau layanan lain, tambahkan driver yang dibutuhkan pada saat fitur tersebut diperkenalkan.
 
----
+### 2. Mengubah konfigurasi .env
 
-## 🧩 `src/models/mod.rs`
+Buka .env, lalu ubah konfigurasi database menjadi:
 
-Untuk base, isinya **kosong**:
+~~~env
+DB_CONNECTION=sqlite
+DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc
+~~~
 
-```rust
-// Model pertama (Product) ditambahkan di Bab 3.
-```
+Pastikan tidak ada definisi DB_CONNECTION atau DATABASE_URL lain yang bertentangan di file yang sama.
 
-Model `Product` baru muncul di Bab 3, bersama migration dan seeder-nya.
+Parameter mode=rwc meminta SQLite membuka database untuk membaca dan menulis, serta membuat file database apabila belum tersedia. Direktori induknya tetap harus dapat diakses oleh proses aplikasi.
 
----
+> **Penting:** jangan menambahkan konfigurasi database manual ke src/config/database.rs sebelum memeriksa konfigurasi yang sudah dihasilkan skeleton. Konfigurasi bawaan framework membaca environment dan menghubungkan driver berdasarkan fitur Cargo yang diaktifkan. Hindari mendaftarkan koneksi yang sama dua kali.
 
-## 🧩 `src/routes/mod.rs` dan `src/routes/web.rs`
+### 3. Menjalankan migrasi
 
-### `src/routes/mod.rs`
+Setelah driver SQLite dan .env disesuaikan, jalankan migrasi bawaan:
 
-```rust
-pub mod web;
-```
+~~~
+laravel migrate
+~~~
 
-### `src/routes/web.rs`
+Perintah ini menggunakan console command milik aplikasi. Pastikan proses migrasi selesai tanpa error.
 
-Untuk base, isinya **kosong**:
+Jika terjadi error driver database, periksa tiga hal berikut:
 
-```rust
-use laravel::prelude::*;
-
-pub fn routes(_route: &mut Router) {
-    // Route pertama ditambahkan di Bab 2 bersama handler-nya.
-}
-```
-
-Fungsi `routes` ini dipanggil oleh `src/main.rs` lewat `.routes(crate::routes::web::routes)`. Badannya kosong di Bab 1 — tidak ada route yang didaftarkan sama sekali. Ini disengaja: route `/katalog` ke `products::index` baru didaftarkan di Bab 2 **bersamaan** dengan pembuatan handler `products::index`. Dengan begitu tidak pernah ada momen di mana route menunjuk ke handler yang belum ada.
-
-> **Aturan yang akan berlaku sejak Bab 2:** setiap handler hanya dipasang ke satu URI. Kalau ingin dua URI menampilkan halaman yang sama, gunakan `route.redirect`. Aturan ini dijelaskan lengkap di Bab 2.
+1. Fitur database-sqlite sudah diaktifkan di Cargo.toml.
+2. DB_CONNECTION bernilai sqlite.
+3. DATABASE_URL menunjuk ke lokasi database yang benar dan direktori induknya dapat ditulis.
 
 ---
 
-## 🚀 Menjalankan Server Pertama Kali
+## 🎨 Frontend: Tailwind CSS dan Vite
 
-Setelah semua file di atas ada, jalankan:
+Skeleton resmi v0.4.0 sudah membawa integrasi frontend berbasis Vite, Tailwind CSS v4, Inertia, React, dan TypeScript.
 
-```bash
-cargo check
-```
+Namun, dokumentasi Toko Grosir menggunakan **MiniJinja untuk server-rendered view** sebagai pendekatan tampilan utama. Kedua pendekatan tersebut perlu dibedakan:
 
-Kalau lolos, lanjut:
+- **MiniJinja** merender template HTML di sisi server.
+- **Tailwind CSS** menyediakan utility class untuk styling.
+- **Vite** memproses aset frontend, termasuk CSS.
 
-```bash
+Laravel Rust v0.4.0 menyediakan dukungan MiniJinja. Kita tidak perlu membuat ulang integrasi framework hanya untuk mengaktifkan template. Pada bab berikutnya, kita akan membangun view dan memastikan cara memuat aset CSS sesuai konfigurasi Vite yang ada.
+
+Untuk saat ini:
+
+1. Pertahankan vite.config.ts hasil generator.
+2. Pertahankan konfigurasi Tailwind CSS v4 dan plugin Vite bawaan.
+3. Jangan menyalin konfigurasi Vite dari tutorial Tailwind versi lama.
+4. Jangan menghapus paket Inertia/React dari skeleton sebelum kita memastikan tidak ada konfigurasi atau script yang masih bergantung padanya.
+
+Jika dependensi frontend perlu dipasang ulang, jalankan dari direktori proyek:
+
+~~~
+npm install
+~~~
+
+Untuk tahap ini kita tidak perlu membuat ulang vite.config.ts atau menambahkan konfigurasi Vite kedua.
+
+---
+
+## 🔐 Memahami .env dan APP_KEY
+
+File .env menyimpan konfigurasi lokal seperti nama aplikasi, URL, database, dan kredensial layanan.
+
+Beberapa variabel penting:
+
+| Variabel | Kegunaan |
+|---|---|
+| APP_NAME | Nama aplikasi |
+| APP_ENV | Lingkungan aplikasi, misalnya local |
+| APP_KEY | Kunci enkripsi aplikasi |
+| APP_DEBUG | Mengaktifkan detail debug |
+| APP_URL | URL dasar aplikasi |
+| DB_CONNECTION | Driver database |
+| DATABASE_URL | Alamat koneksi database |
+
+Generator Laravel CLI membuat file .env dan menghasilkan APP_KEY secara otomatis. Jangan mengosongkan atau membagikan nilai tersebut. Jangan commit .env ke repository karena file ini dapat berisi rahasia.
+
+Untuk pengembangan lokal, konfigurasi APP_DEBUG=true dapat membantu diagnosis. Sebelum deployment, ubah konfigurasi lingkungan ke mode produksi dan nonaktifkan debug.
+
+---
+
+## 🚀 Menjalankan Aplikasi
+
+Sebelum menjalankan server, pastikan migrasi database telah berhasil:
+
+~~~
+laravel migrate
+~~~
+
+Kemudian jalankan seluruh proses pengembangan:
+
+~~~
+laravel dev
+~~~
+
+Perintah tersebut menjalankan aplikasi, queue worker, dan Vite secara bersamaan sesuai script yang disediakan skeleton.
+
+Buka alamat berikut di browser:
+
+~~~text
+http://127.0.0.1:8000
+~~~
+
+Jika ingin menjalankan server Rust saja tanpa watcher dan proses frontend:
+
+~~~
 cargo run
-```
+~~~
 
-Kalau kompilasi berhasil, server akan hidup di `http://localhost:8000`. Buka di browser — halaman akan mengembalikan **404** karena belum ada route yang terdaftar. Itu wajar dan memang yang diharapkan: Bab 1 hanya menyiapkan fondasi, route dan handler pertama ditulis di Bab 2.
+Perlu diingat, cargo run tidak menggantikan seluruh proses yang dijalankan laravel dev. Untuk pengembangan tampilan dengan hot reload, gunakan laravel dev.
 
-Yang penting di tahap ini adalah:
+### Memeriksa route
 
-- `cargo check` **lolos tanpa error**.
-- `cargo run` **menghidupkan server** di port 8000.
-- Tidak ada error `modul tidak ditemukan`, `file tidak ada`, atau `unable to open database file`.
+Untuk melihat route yang telah didaftarkan:
 
-Kalau tiga hal itu sudah tercapai, Bab 1 selesai.
+~~~
+laravel route:list
+~~~
+
+Skeleton resmi memiliki route awal, sehingga jangan mengharapkan hasil 404 kosong seperti proyek yang belum mendaftarkan route sama sekali.
 
 ---
 
-## 🗓️ Perintah Harian
+## 🧪 Pemeriksaan Dasar
 
-Perintah yang benar-benar dipakai di base:
+Gunakan perintah berikut untuk memeriksa proyek:
 
-```bash
-cargo run              # jalankan server
-cargo check            # cek kompilasi tanpa menjalankan
-laravel route:list     # lihat daftar route yang terdaftar (masih kosong di Bab 1)
-```
+~~~
+cargo check
+cargo fmt --check
+cargo test
+npm run check
+~~~
 
-Perintah yang **belum perlu** di base:
+Keterangan:
 
-- `laravel queue:work` — belum ada queue.
-- `laravel schedule:run` — belum ada scheduler.
-- `laravel migrate` — belum ada migration (baru ada di Bab 3).
+- cargo check memeriksa kompilasi Rust tanpa menghasilkan executable final.
+- cargo fmt --check memeriksa format kode Rust.
+- cargo test menjalankan pengujian Rust.
+- npm run check menjalankan pemeriksaan frontend sesuai script skeleton.
 
-Kalau suatu saat kamu melihat perintah itu di dokumentasi resmi dan bertanya-tanya apakah perlu dijalankan sekarang, jawabannya: **belum**.
+Tidak semua pemeriksaan harus menghasilkan output yang panjang. Yang penting, proses selesai dengan status sukses dan tidak ada error.
+
+---
+
+## 🧯 Masalah yang Sering Ditemui
+
+### Perintah laravel tidak ditemukan
+
+Buka terminal baru setelah instalasi CLI. Periksa PATH dan pastikan direktori ~/.laravel/bin atau %USERPROFILE%\.laravel\bin sudah masuk.
+
+### laravel --version menunjukkan Laravel Installer
+
+Ada executable lain bernama laravel yang ditemukan lebih dahulu. Periksa dengan which -a laravel atau Get-Command laravel -All, kemudian atur urutan PATH.
+
+### Error linker atau C compiler
+
+Pastikan compiler dan linker yang sesuai dengan target Rust sudah terpasang. Pada Windows, pastikan workload C++ untuk MSVC tersedia jika menggunakan target MSVC.
+
+### Error database SQLite
+
+Pastikan fitur Cargo dan konfigurasi .env sama-sama menunjuk ke SQLite. Periksa juga izin tulis direktori storage/app.
+
+### Aset frontend tidak ditemukan
+
+Jalankan npm install dari direktori proyek dan periksa output Vite. Jangan membuat ulang konfigurasi Vite sebelum memastikan file konfigurasi bawaan tidak sekadar belum dijalankan.
 
 ---
 
 ## ✅ Ringkasan Bab 1
 
-Di akhir bab ini, proyek sudah:
+Pada akhir bab ini, proyek Toko Grosir seharusnya:
 
-- Bisa dikompilasi (`cargo check` lolos).
-- Bisa dijalankan (`cargo run` menghidupkan server di port 8000).
-- Punya struktur direktori base yang benar: `config/`, `models/`, `http/handlers/`, `http/middleware/`, `routes/`, `lib.rs`, `main.rs`.
-- Punya `.env` dengan `APP_NAME`, `APP_URL`, `APP_KEY`, `DB_CONNECTION`, `DATABASE_URL` yang terisi.
-- Punya `src/lib.rs` yang hanya mendeklarasikan modul yang benar-benar ada.
-- Punya `src/main.rs` yang memanggil `routes::web::routes`.
-- Punya `src/routes/web.rs` dengan fungsi `routes` kosong — belum ada route yang didaftarkan.
-- Punya `src/config/database.rs` yang membaca `DB_CONNECTION` dan `DATABASE_URL`.
-- Semua modul leaf (`models`, `handlers`, `middleware`) masih kosong, dengan komentar yang menjelaskan di bab mana isinya akan muncul.
+- Menggunakan Laravel for Rust seri **0.4**.
+- Dibuat dari skeleton resmi dengan laravel new toko-grosir --rust.
+- Memiliki Rust 1.99 atau lebih baru dan Node.js yang memenuhi rentang versi skeleton.
+- Menggunakan Laravel CLI resmi.
+- Menggunakan SQLite melalui fitur database-sqlite.
+- Memiliki .env dengan APP_KEY yang dihasilkan CLI.
+- Mempertahankan bootstrap resmi di src/main.rs, src/lib.rs, dan src/app.rs.
+- Berhasil menjalankan migrasi.
+- Dapat dijalankan melalui laravel dev.
+- Dapat diperiksa melalui cargo check, cargo test, dan npm run check.
 
-Yang **belum** ada di bab ini — dan memang bukan urusannya:
+Bab ini sengaja belum membangun katalog produk, model, autentikasi, role, kasir, atau stok. Kita akan menambahkan fitur tersebut secara bertahap pada bab berikutnya.
 
-- Model dan migration (Bab 3).
-- Route dan handler pertama (Bab 2).
-- Auth, login, role (Bab 5–6).
-- Fitur toko: kasir, gudang, kurir (Bab 9–10).
-
-Bab berikutnya, [`02-routing-handler-view.md`](./02-routing-handler-view.md), mulai mengisi route dan handler pertama sekaligus, sehingga halaman katalog benar-benar bisa dibuka.
+Bab selanjutnya, [02-routing-handler-view.md](./02-routing-handler-view.md), mulai membahas routing, handler, dan view MiniJinja berdasarkan API Laravel Rust v0.4.0.
 
 ---
+
 ###### [← Kembali ke Daftar Isi](./README.md) | [Lanjut ke 02: Routing, Handler, & View →](./02-routing-handler-view.md)

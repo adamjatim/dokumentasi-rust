@@ -238,6 +238,7 @@ pub async fn send_to_etalase(
 Buat `src/http/handlers/etalase.rs`:
 
 ~~~rust
+use laravel::auth::Auth;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;

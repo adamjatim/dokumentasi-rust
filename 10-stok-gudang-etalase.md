@@ -344,7 +344,7 @@ Product {
     member_price: Some(60_000),
     stock_gudang: 0,
     stock_etalase: 50,
-    published_at: Some(laravel::now()),
+    published_at: Some(laravel::now().timestamp()),
 }
 ~~~
 

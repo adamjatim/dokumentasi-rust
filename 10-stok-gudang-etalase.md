@@ -1,6 +1,6 @@
 # Bab 10 — Stok Gudang & Etalase
 
-###### [← Sebelumnya: 09 — Kasir POS](./09-kasir-pos.md) | [Daftar Isi](./README.md) | [Kembali ke Daftar Isi](./README.md)
+###### [← Sebelumnya: 09 — Kasir POS](./09-kasir-pos.md) | [Daftar Isi](./README.md)
 
 ---
 
@@ -46,7 +46,6 @@ pub struct Product {
     pub category: Option<String>,
     pub price: i64,
     pub member_price: Option<i64>,
-    #[default]
     #[default]
     pub stock_gudang: i64,
     pub stock_etalase: i64,

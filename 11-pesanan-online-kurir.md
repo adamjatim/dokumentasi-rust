@@ -82,11 +82,11 @@ pub struct CartItem {
 Handler menerima `Session` sebagai extractor dan memakai method `get` serta `put`:
 
 ```rust
-fn read_cart(session: &Session) -> Vec<CartItem> {
+pub(crate) fn read_cart(session: &Session) -> Vec<CartItem> {
     session.get("online_cart").unwrap_or_default()
 }
 
-fn write_cart(session: &Session, cart: Vec<CartItem>) {
+pub(crate) fn write_cart(session: &Session, cart: Vec<CartItem>) {
     session.put("online_cart", cart);
 }
 ```
@@ -100,6 +100,7 @@ Tambahkan input dan handler berikut ke `src/http/handlers/online_cart.rs`. Sessi
 ```rust
 use laravel::prelude::*;
 use laravel::view::View;
+use serde::Serialize;
 
 use crate::models::Product;
 
@@ -240,6 +241,7 @@ use laravel::auth::Auth;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 
+use crate::http::handlers::online_cart::{read_cart, write_cart, CartItem};
 use crate::models::{Order, OrderItem, Product, StockMovement, User};
 
 pub async fn store_order(
@@ -343,6 +345,51 @@ pub async fn store_order(
 Jika satu produk tidak tersedia atau satu insert/update gagal, error keluar dari closure dan seluruh perubahan database di-rollback. Keranjang tetap ada karena baru dikosongkan setelah transaksi sukses. Query model dan macro model di dalam closure bergabung dengan transaksi aktif pada koneksi default.
 
 **Catatan:** nilai total di atas menggunakan integer rupiah. Untuk sistem dengan batas nilai transaksi besar, tambahkan validasi batas kuantitas dan total sebelum operasi perkalian/penjumlahan agar tidak terjadi overflow integer.
+
+### Handler detail order
+
+Tambahkan handler detail pada `src/http/handlers/orders.rs`. Handler memeriksa kepemilikan sebelum mengirim order dan item ke template:
+
+```rust
+use laravel::auth::Auth;
+use laravel::prelude::*;
+use laravel::view::View;
+
+use crate::models::{Order, OrderItem, User};
+
+pub async fn show(
+    auth: Auth<User>,
+    order: Order,
+) -> laravel::Result<View> {
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
+
+    let allowed = match user.role.as_str() {
+        "admin" => true,
+        "member" => order.user_id == user.id,
+        "kurir" => order.courier_id == Some(user.id),
+        _ => false,
+    };
+
+    if !allowed {
+        laravel::abort!(403);
+    }
+
+    let items = OrderItem::query()
+        .filter(OrderItem::order_id.eq(order.id))
+        .get()
+        .await?;
+
+    Ok(view("orders.show", data! {
+        title => "Detail Pesanan",
+        order,
+        items,
+    }))
+}
+```
+
+Buat view `resources/views/orders/show.html` untuk menampilkan alamat, status, total, dan snapshot item. Jangan menampilkan field sensitif internal atau mengizinkan perubahan harga dari halaman detail.
 
 ## 🚚 Status Pengiriman
 
@@ -488,7 +535,7 @@ Gunakan role konsisten yang diperkenalkan pada Bab 6:
 - `kurir` untuk petugas pengiriman.
 - `admin` untuk pengawasan dan penugasan kurir.
 
-Daftarkan modul `online_cart` dan `courier_orders` pada `src/http/handlers/mod.rs`. Tambahkan route ke `src/routes/web.rs`:
+Daftarkan modul `online_cart`, `orders`, dan `courier_orders` pada `src/http/handlers/mod.rs`. Tambahkan route ke `src/routes/web.rs`:
 
 ```rust
 use laravel::auth::Authenticate;
@@ -537,7 +584,7 @@ route
 
 Handler `orders::show` harus memeriksa kepemilikan order sebelum menampilkan data: member hanya dapat membaca order dengan `order.user_id == user.id`; kurir hanya dapat membaca order dengan `order.courier_id == Some(user.id)`; admin dapat membaca semua order. Jangan hanya menyembunyikan link di template.
 
-Setiap form POST/PATCH/DELETE pada route web wajib menyertakan CSRF token. Jika proyek belum membuat handler detail `orders::show`, implementasikan dengan route model binding dan pemeriksaan kepemilikan sebelum route diaktifkan.
+Setiap form POST/PATCH/DELETE pada route web wajib menyertakan CSRF token. Handler `orders::show` di atas menggunakan route model binding dan pemeriksaan kepemilikan sebelum data dikirim ke view.
 
 ## 🧯 Catatan Jebakan
 

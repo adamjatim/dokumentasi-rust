@@ -58,9 +58,9 @@ laravel make:migration create_products_table
 Isi file yang dibuat di `database/migrations/` dengan fungsi `migrate`:
 
 ~~~rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("products", |table| {
             table.id();
@@ -81,7 +81,7 @@ Hal penting:
 - Migration v0.5.0 adalah fungsi publik bernama `migrate`, bukan struct yang mengimplementasikan trait `Migration`.
 - `tx.schema().create(...)` membuat tabel; gunakan `alter(...)` untuk mengubah tabel yang sudah ada.
 - `table.timestamps()` menambahkan `created_at` dan `updated_at`.
-- Migration menerima `&mut AnyTransaction<'_>` sehingga perubahan skema berjalan di dalam transaksi.
+- Migration menerima `&mut Transaction<'_>` sehingga perubahan skema berjalan di dalam transaksi.
 - Migration bersifat **forward-only**. Tidak ada method `down()` dan tidak ada perintah rollback. Perubahan skema berikutnya dibuat sebagai migration baru.
 
 ## 🌱 Seeder — Data Produk Contoh

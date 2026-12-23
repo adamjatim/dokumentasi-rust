@@ -19,9 +19,9 @@ laravel make:migration create_orders_table
 ~~~
 
 ~~~rust
-use laravel::db::Transaction;
+use laravel::db::AnyTransaction;
 
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("orders", |table| {
             table.id();
@@ -41,9 +41,9 @@ laravel make:migration create_order_items_table
 ~~~
 
 ~~~rust
-use laravel::db::Transaction;
+use laravel::db::AnyTransaction;
 
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("order_items", |table| {
             table.id();

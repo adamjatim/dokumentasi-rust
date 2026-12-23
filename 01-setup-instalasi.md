@@ -414,10 +414,10 @@ laravel migrate
 Kemudian jalankan seluruh proses pengembangan:
 
 ~~~
-laravel dev
+npm run dev
 ~~~
 
-Script pengembangan pada skeleton v0.5.0 menjalankan server aplikasi, queue worker, dan Vite Plus sesuai konfigurasi package.json.
+Script `dev` pada `package.json` skeleton v0.5.0 menjalankan server aplikasi (`cargo run`), queue worker, dan Vite Plus (`vp dev`) secara bersamaan.
 
 Buka alamat berikut di browser:
 
@@ -431,7 +431,7 @@ Jika ingin menjalankan server Rust saja tanpa watcher dan proses frontend:
 cargo run
 ~~~
 
-Perlu diingat, cargo run tidak menggantikan seluruh proses yang dijalankan laravel dev. Untuk pengembangan tampilan dengan hot reload, gunakan laravel dev.
+Perlu diingat, cargo run tidak menggantikan seluruh proses yang dijalankan npm run dev. Untuk pengembangan tampilan dengan hot reload, gunakan npm run dev.
 
 ### Memeriksa route
 
@@ -503,7 +503,7 @@ Pada akhir bab ini, proyek Toko Grosir seharusnya:
 - Memiliki .env dengan APP_KEY yang dihasilkan CLI.
 - Mempertahankan bootstrap resmi di src/main.rs, src/lib.rs, dan src/app.rs.
 - Berhasil menjalankan migrasi.
-- Dapat dijalankan melalui laravel dev.
+- Dapat dijalankan melalui npm run dev.
 - Dapat diperiksa melalui cargo check, cargo test, dan npm run check.
 
 Bab ini sengaja belum membangun katalog produk, model, autentikasi, role, kasir, atau stok. Kita akan menambahkan fitur tersebut secara bertahap pada bab berikutnya.

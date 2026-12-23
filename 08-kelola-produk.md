@@ -154,7 +154,7 @@ use laravel::prelude::*;
 use crate::models::Product;
 
 pub async fn store(mut product: Product) -> laravel::Result<Redirect> {
-    update!(product { published_at: Some(laravel::now().timestamp()) }).await?;
+    update!(product { published_at: Some(laravel::now()) }).await?;
     Ok(Redirect::back())
 }
 

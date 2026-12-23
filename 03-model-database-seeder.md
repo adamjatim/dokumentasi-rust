@@ -103,7 +103,7 @@ pub async fn products() -> laravel::Result<()> {
             category: Some("Sembako".into()),
             price: 65_000,
             stock: 50,
-            published_at: Some(laravel::now().timestamp()),
+            published_at: Some(laravel::now()),
         },
         Product {
             sku: "MYK-2L",
@@ -111,7 +111,7 @@ pub async fn products() -> laravel::Result<()> {
             category: Some("Sembako".into()),
             price: 32_000,
             stock: 30,
-            published_at: Some(laravel::now().timestamp()),
+            published_at: Some(laravel::now()),
         },
         Product {
             sku: "GLA-1KG",
@@ -119,7 +119,7 @@ pub async fn products() -> laravel::Result<()> {
             category: Some("Sembako".into()),
             price: 18_000,
             stock: 40,
-            published_at: Some(laravel::now().timestamp()),
+            published_at: Some(laravel::now()),
         },
         Product {
             sku: "TPG-1KG",
@@ -127,7 +127,7 @@ pub async fn products() -> laravel::Result<()> {
             category: Some("Sembako".into()),
             price: 12_000,
             stock: 25,
-            published_at: Some(laravel::now().timestamp()),
+            published_at: Some(laravel::now()),
         },
     ])
     .await?;

@@ -7,7 +7,7 @@ Tujuannya adalah menjelaskan alasan bisnis, desain data, alur request, dan jebak
 ## Versi dan status
 
 - **Target dokumentasi:** Laravel for Rust **v0.5.0** (dependency dipin ke `=0.5.0`).
-- **Referensi API:** source framework pada commit [`2b825621c61a6118256dcc3186a084f18ef2da4b`](https://github.com/laravel/rust-framework/commit/2b825621c61a6118256dcc3186a084f18ef2da4b); branch `0.x` dipakai untuk navigasi, bukan sebagai pin yang tidak berubah.
+- **Referensi API:** source framework pada commit [`2b825621c61a6118256dcc3186a084f18ef2da4b`](https://github.com/laravel/rust/commit/2b825621c61a6118256dcc3186a084f18ef2da4b); branch `0.x` dipakai untuk navigasi, bukan sebagai pin yang tidak berubah.
 - **Branch `main`:** snapshot dokumentasi v0.4.x yang dipertahankan sebagai pembanding; belum boleh dianggap sebagai rilis aplikasi yang telah diuji runtime.
 - **Branch `draft`:** tempat pengembangan dokumentasi v0.5.x sebelum ditinjau dan dipromosikan.
 - API Laravel for Rust masih dapat berubah sebelum 1.0. Selalu cocokkan contoh dengan versi dependency yang benar-benar dipakai proyek dan pertahankan `Cargo.lock` pada aplikasi.

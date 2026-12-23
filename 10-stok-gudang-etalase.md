@@ -161,12 +161,17 @@ pub async fn receive(
     };
 
     laravel::db::transaction(async |tx| {
-        let Some(mut product) = Product::find(input.product_id).await? else {
+        let Some(mut product) = Product::query()
+            .filter(Product::id.eq(input.product_id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
             laravel::abort!(404);
         };
 
         update!(product {
-            stock_gudang: product.stock_gudang + input.quantity,
+            stock_gudang += input.quantity,
         })
         .await?;
 
@@ -207,8 +212,8 @@ pub async fn send_to_etalase(
         }
 
         update!(product {
-            stock_gudang: product.stock_gudang - input.quantity,
-            stock_etalase: product.stock_etalase + input.quantity,
+            stock_gudang -= input.quantity,
+            stock_etalase += input.quantity,
         })
         .await?;
 
@@ -278,7 +283,7 @@ pub async fn adjust(
         }
 
         update!(product {
-            stock_etalase: product.stock_etalase - input.quantity,
+            stock_etalase -= input.quantity,
         })
         .await?;
 
@@ -314,7 +319,7 @@ if product.stock_etalase < item.quantity {
 }
 
 update!(product {
-    stock_etalase: product.stock_etalase - item.quantity,
+    stock_etalase -= item.quantity,
 })
 .await?;
 

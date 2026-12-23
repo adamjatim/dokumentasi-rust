@@ -134,7 +134,7 @@ use crate::models::{Product, StockMovement, User};
 #[laravel::input]
 #[validate(authenticated)]
 pub struct StockInput {
-    #[validate(required)]
+    #[validate(required, min_value(1))]
     pub product_id: i64,
     #[validate(required, min_value(1))]
     pub quantity: i64,

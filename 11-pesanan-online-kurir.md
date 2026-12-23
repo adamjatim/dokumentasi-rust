@@ -139,7 +139,12 @@ pub async fn store_order(
                 laravel::abort!(422, "Jumlah produk tidak valid.");
             }
 
-            let Some(product) = Product::find(item.product_id).await? else {
+            let Some(product) = Product::query()
+                .filter(Product::id.eq(item.product_id))
+                .lock_for_update()
+                .first()
+                .await?
+            else {
                 laravel::abort!(404, "Produk tidak ditemukan.");
             };
 
@@ -177,7 +182,7 @@ pub async fn store_order(
             .await?;
 
             update!(product {
-                stock_etalase: product.stock_etalase - item.quantity,
+                stock_etalase -= item.quantity,
             })
             .await?;
 

@@ -77,7 +77,7 @@ pub struct Return {
     pub product_id: i64,
     pub quantity: i64,
     pub reason: String,
-    pub user_id: Option<u64>,
+    pub user_id: Option<i64>,
     pub created_at: Timestamp,
 }
 ```
@@ -134,7 +134,7 @@ pub async fn cancel_order(
         laravel::abort!(401);
     };
 
-    if order.user_id != user.id && user.role != "admin" {
+    if order.user_id != user.id as i64 && user.role != "admin" {
         laravel::abort!(403);
     }
 
@@ -186,7 +186,7 @@ pub async fn cancel_order(
                 from_location: Some("order".into()),
                 to_location: Some("etalase".into()),
                 note: Some(format!("Pembatalan order {}", current.id)),
-                user_id: Some(user.id),
+                user_id: Some(user.id as i64),
                 created_at: laravel::now(),
             })
             .await?;
@@ -300,7 +300,7 @@ pub async fn store_return(
             product_id: product.id,
             quantity: input.quantity,
             reason: &input.reason,
-            user_id: Some(user.id),
+            user_id: Some(user.id as i64),
             created_at: laravel::now(),
         })
         .await?;
@@ -314,7 +314,7 @@ pub async fn store_return(
             from_location: Some("customer".into()),
             to_location: Some("gudang".into()),
             note: Some(format!("Retur order {}", order.id)),
-            user_id: Some(user.id),
+            user_id: Some(user.id as i64),
             created_at: laravel::now(),
         })
         .await?;

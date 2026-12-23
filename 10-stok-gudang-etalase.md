@@ -74,7 +74,7 @@ pub struct StockMovement {
     pub from_location: Option<String>,
     pub to_location: Option<String>,
     pub note: Option<String>,
-    pub user_id: Option<u64>,
+    pub user_id: Option<i64>,
     pub created_at: Timestamp,
 }
 ~~~
@@ -182,7 +182,7 @@ pub async fn receive(
             from_location: None::<String>,
             to_location: Some("gudang".into()),
             note: input.note.clone(),
-            user_id: Some(user.id),
+            user_id: Some(user.id as i64),
             created_at: laravel::now(),
         })
         .await?;
@@ -224,7 +224,7 @@ pub async fn send_to_etalase(
             from_location: Some("gudang".into()),
             to_location: Some("etalase".into()),
             note: input.note.clone(),
-            user_id: Some(user.id),
+            user_id: Some(user.id as i64),
             created_at: laravel::now(),
         })
         .await?;
@@ -294,7 +294,7 @@ pub async fn adjust(
             from_location: Some("etalase".into()),
             to_location: None::<String>,
             note: input.note.clone(),
-            user_id: Some(user.id),
+            user_id: Some(user.id as i64),
             created_at: laravel::now(),
         })
         .await?;
@@ -330,7 +330,7 @@ create!(StockMovement {
     from_location: Some("etalase".into()),
     to_location: None::<String>,
     note: Some(format!("Order {}", order.id)),
-    user_id: Some(user.id),
+    user_id: Some(user.id as i64),
             created_at: laravel::now(),
 })
 .await?;

@@ -7,7 +7,7 @@ Tujuannya adalah menjelaskan alasan bisnis, desain data, alur request, dan jebak
 ## Versi dan status
 
 - **Target dokumentasi:** Laravel for Rust **v0.5.x**.
-- **Branch `main`:** baseline rilis terdahulu (v0.4.x), dipertahankan agar riwayat versi stabil tetap tersedia.
+- **Branch `main`:** snapshot dokumentasi v0.4.x yang dipertahankan sebagai pembanding; belum boleh dianggap sebagai rilis aplikasi yang telah diuji runtime.
 - **Branch `draft`:** tempat pengembangan dokumentasi v0.5.x sebelum ditinjau dan dipromosikan.
 - API Laravel for Rust masih dapat berubah sebelum 1.0. Selalu cocokkan contoh dengan versi dependency yang benar-benar dipakai proyek.
 

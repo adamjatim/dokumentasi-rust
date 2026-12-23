@@ -36,7 +36,7 @@ pub struct User {
 }
 ~~~
 
-Pertahankan model bawaan tersebut. `Authenticatable` menghubungkan model ke sistem autentikasi. `PasswordHash` menyimpan hash, bukan password mentah. `RememberToken` dipakai oleh fitur remember-me. Kedua field sensitif diberi `#[serde(skip)]` agar tidak ikut terserialisasi.
+Pertahankan model bawaan tersebut. Skeleton juga dapat menyertakan `UserFactory` dan implementasi factory di bawah struct; jangan menghapus bagian itu ketika menambahkan atau memeriksa model. `Authenticatable` menghubungkan model ke sistem autentikasi. `PasswordHash` menyimpan hash, bukan password mentah. `RememberToken` dipakai oleh fitur remember-me. Kedua field sensitif diberi `#[serde(skip)]` agar tidak ikut terserialisasi.
 
 Migration bawaan skeleton juga sudah membuat tabel `users` beserta `email_verified_at`, `password`, `remember_token`, dan timestamps. Tidak perlu membuat migration `create_users_table` lagi.
 

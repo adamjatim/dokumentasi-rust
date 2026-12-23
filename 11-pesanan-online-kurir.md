@@ -94,23 +94,26 @@ Simpan hanya ID produk dan quantity. Harga, nama, status publikasi, dan ketersed
 
 Checkout adalah operasi paling kritis pada bab ini. Seluruh perubahan database harus berada dalam satu transaksi:
 
-```rust
-let order_id = laravel::db::transaction(async |tx| {
-    // 1. Baca ulang setiap Product berdasarkan product_id.
-    // 2. Pastikan produk masih published.
-    // 3. Pastikan stock_etalase >= quantity untuk SEMUA item.
-    // 4. Hitung harga dan total dari data database.
-    // 5. Buat Order menggunakan create!(...).
-    // 6. Buat setiap OrderItem menggunakan create!(...).
-    // 7. Kurangi stock_etalase menggunakan update!(...).
-    // 8. Catat StockMovement menggunakan create!(...).
-    //
-    // Jika salah satu langkah gagal, kembalikan Err agar transaksi rollback.
-    // Kembalikan ID order setelah seluruh langkah berhasil.
-    todo!("Lengkapi dengan field dan model final aplikasi")
-})
-.await?;
+API transaksi yang dipakai adalah `laravel::db::transaction(async |tx| { ... }).await?`. Pseudocode alur bisnis di dalam closure:
+
+```text
+BEGIN TRANSACTION
+  baca ulang seluruh produk
+  validasi published dan stock_etalase untuk semua item
+  hitung harga dan total dari database
+  INSERT order
+  INSERT order_items
+  UPDATE stock_etalase
+  INSERT stock_movements
+  jika ada kegagalan: RETURN ERROR (ROLLBACK)
+  kembalikan order_id
+COMMIT
+
+setelah commit berhasil:
+  kosongkan session cart
 ```
+
+Jangan menyalin pseudocode sebagai Rust. Bentuk field model, parameter transaksi, dan query harus mengikuti schema final aplikasi.
 
 Blok di atas adalah **kerangka alur**, bukan fungsi siap kompilasi: field model dan bentuk error harus mengikuti definisi final proyek. Bagian pentingnya adalah urutan validasi dan batas transaksi.
 

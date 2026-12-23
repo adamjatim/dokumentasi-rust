@@ -64,7 +64,27 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 Tabel ini tidak membutuhkan `updated_at` jika record retur diperlakukan sebagai catatan audit yang tidak diedit. Foreign key default membatasi penghapusan record yang masih dirujuk; pertahankan kebijakan ini agar data historis transaksi tidak hilang.
 
-Buat model `src/models/return.rs` dengan field `id: i64`, `order_id: i64`, `product_id: i64`, `quantity: i64`, `reason: String`, `user_id: Option<u64>`, dan `created_at: Timestamp`. Re-export model tersebut dari `src/models/mod.rs`. Model `Return` harus mengikuti nama tabel dan kolom yang dipilih. Jika nama model atau tabel berbeda, konsistenkan migration, model, handler, seeder, dan test. Jangan menggunakan nama `OrderReturn` pada satu file dan `Return` pada file lain tanpa pemetaan yang jelas.
+Buat model `src/models/return.rs` dengan field `id: i64`, `order_id: i64`, `product_id: i64`, `quantity: i64`, `reason: String`, `user_id: Option<u64>`, dan `created_at: Timestamp`. Re-export model tersebut dari `src/models/mod.rs`. Buat `src/models/returns.rs`:
+
+```rust
+use laravel::model::model;
+use laravel::time::Timestamp;
+
+#[model]
+pub struct Return {
+    pub id: i64,
+    pub order_id: i64,
+    pub product_id: i64,
+    pub quantity: i64,
+    pub reason: String,
+    pub user_id: Option<u64>,
+    pub created_at: Timestamp,
+}
+```
+
+Daftarkan `pub mod returns;` dan `pub use returns::Return;` pada `src/models/mod.rs`. Field `created_at` diisi saat insert karena tabel retur tidak memiliki `updated_at` atau default timestamp.
+
+Model `Return` harus mengikuti nama tabel dan kolom yang dipilih. Jika nama model atau tabel berbeda, konsistenkan migration, model, handler, seeder, dan test. Jangan menggunakan nama `OrderReturn` pada satu file dan `Return` pada file lain tanpa pemetaan yang jelas.
 
 ## 🔁 Aturan Pembatalan
 
@@ -86,6 +106,100 @@ Di dalam transaksi:
 5. Catat stock movement dengan tipe pembatalan.
 
 Gunakan `update!` untuk memperbarui model dan `create!` untuk membuat ledger. Jangan gunakan method `.save()`.
+
+### Handler pembatalan
+
+Tambahkan input dan handler berikut pada modul `order_actions`. Route harus berada di grup yang memerlukan autentikasi. Route model binding memasok `Order`; kepemilikan diperiksa di server, bukan dari ID user yang dikirim browser.
+
+```rust
+use laravel::auth::Auth;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+
+use crate::models::{Order, OrderItem, Product, StockMovement, User};
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct CancelOrderInput {
+    #[validate(required, max_length(500))]
+    pub reason: String,
+}
+
+pub async fn cancel_order(
+    auth: Auth<User>,
+    order: Order,
+    Valid(input): Valid<CancelOrderInput>,
+) -> laravel::Result<Redirect> {
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
+
+    if order.user_id != user.id && user.role != "admin" {
+        laravel::abort!(403);
+    }
+
+    laravel::db::transaction(async |_tx| {
+        // Lock order agar dua request cancel/return untuk order yang sama
+        // tidak memproses status yang sama secara bersamaan.
+        let Some(mut current) = Order::query()
+            .filter(Order::id.eq(order.id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            laravel::abort!(404);
+        };
+
+        if current.order_type != "online" || current.status != "pending" {
+            laravel::abort!(422, "Order tidak dapat dibatalkan.");
+        }
+
+        let items = OrderItem::query()
+            .filter(OrderItem::order_id.eq(current.id))
+            .get()
+            .await?;
+
+        update!(current {
+            status: "cancelled",
+            cancelled_at: Some(laravel::now()),
+            cancel_reason: Some(input.reason.clone()),
+        })
+        .await?;
+
+        for item in items {
+            let Some(mut product) = Product::query()
+                .filter(Product::id.eq(item.product_id))
+                .lock_for_update()
+                .first()
+                .await?
+            else {
+                laravel::abort!(404, "Produk order tidak ditemukan.");
+            };
+
+            update!(product { stock_etalase += item.quantity }).await?;
+
+            create!(StockMovement {
+                product_id: product.id,
+                r#type: "cancel",
+                quantity: item.quantity,
+                from_location: Some("order".into()),
+                to_location: Some("etalase".into()),
+                note: Some(format!("Pembatalan order {}", current.id)),
+                user_id: Some(user.id),
+                created_at: laravel::now(),
+            })
+            .await?;
+        }
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(Redirect::back())
+}
+```
+
+Order dikunci dengan `lock_for_update` di dalam transaksi. Dengan demikian, permintaan kedua menunggu transaksi pertama selesai, lalu membaca status terbaru dan tidak mengembalikan stok dua kali. Pada SQLite, row-level lock tidak tersedia; SQLite hanya mengizinkan satu writer pada satu waktu. Gunakan retry transaksi untuk menangani lock contention jika diperlukan.
 
 Contoh pola update model (letakkan di dalam closure transaksi setelah order dibaca ulang):
 
@@ -109,48 +223,125 @@ Validasi status sebelum transaksi saja belum cukup untuk menghadapi dua request 
 ## 📦 Aturan Retur
 
 Retur berbeda dari pembatalan:
-
 - Pembatalan mengembalikan stok etalase karena barang belum dikirim.
 - Retur terjadi setelah barang diterima atau transaksi POS selesai.
 - Barang retur masuk ke gudang untuk diperiksa; jangan langsung menambah stok etalase.
 
-Sebelum mencatat retur:
+Input retur hanya berisi ID order, ID produk, jumlah, dan alasan. Harga tidak diubah oleh proses retur ini:
 
-1. Pastikan user memiliki role `admin` atau `kasir` sesuai kebijakan toko.
-2. Pastikan order berstatus `completed` (POS) atau `delivered` (online).
-3. Pastikan produk memang tercatat pada order tersebut.
-4. Pastikan quantity retur lebih besar dari nol.
-5. Pastikan jumlah retur kumulatif tidak melebihi jumlah yang dibeli.
+```rust
+#[laravel::input]
+#[validate(authenticated)]
+pub struct StoreReturnInput {
+    #[validate(required, min_value(1))]
+    pub order_id: i64,
+    #[validate(required, min_value(1))]
+    pub product_id: i64,
+    #[validate(required, min_value(1))]
+    pub quantity: i64,
+    #[validate(required, max_length(500))]
+    pub reason: String,
+}
+```
 
-Di dalam satu transaksi:
+Handler berikut mengunci order agar dua retur paralel untuk order yang sama tidak dapat melampaui quantity pembelian:
 
-1. Buat record pada tabel `returns`.
-2. Tambahkan quantity ke `stock_gudang`.
-3. Buat `StockMovement` dengan tipe `return` dan tujuan `gudang`.
+```rust
+use laravel::auth::Auth;
+use laravel::model::{create, update};
+use laravel::prelude::*;
 
-Jangan hanya membandingkan quantity retur baru dengan quantity pembelian. Hitung juga retur sebelumnya untuk produk dan order yang sama agar beberapa retur parsial tidak melampaui jumlah yang dibeli.
+use crate::models::{Order, OrderItem, Product, Return, StockMovement, User};
+
+pub async fn store_return(
+    auth: Auth<User>,
+    Valid(input): Valid<StoreReturnInput>,
+) -> laravel::Result<Redirect> {
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
+
+    if user.role != "admin" && user.role != "kasir" {
+        laravel::abort!(403);
+    }
+
+    laravel::db::transaction(async |_tx| {
+        let Some(order) = Order::query()
+            .filter(Order::id.eq(input.order_id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            laravel::abort!(404);
+        };
+
+        if order.status != "completed" && order.status != "delivered" {
+            laravel::abort!(422, "Order belum memenuhi syarat retur.");
+        }
+
+        let Some(order_item) = OrderItem::query()
+            .filter(OrderItem::order_id.eq(order.id))
+            .filter(OrderItem::product_id.eq(input.product_id))
+            .first()
+            .await?
+        else {
+            laravel::abort!(422, "Produk tidak tercatat pada order.");
+        };
+
+        let already_returned: Option<i64> = Return::query()
+            .filter(Return::order_id.eq(order.id))
+            .filter(Return::product_id.eq(input.product_id))
+            .sum(Return::quantity)
+            .await?;
+
+        if already_returned.unwrap_or(0) + input.quantity > order_item.quantity {
+            laravel::abort!(422, "Jumlah retur melebihi jumlah pembelian.");
+        }
+
+        let Some(mut product) = Product::query()
+            .filter(Product::id.eq(input.product_id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            laravel::abort!(404, "Produk tidak ditemukan.");
+        };
+
+        create!(Return {
+            order_id: order.id,
+            product_id: product.id,
+            quantity: input.quantity,
+            reason: &input.reason,
+            user_id: Some(user.id),
+            created_at: laravel::now(),
+        })
+        .await?;
+
+        update!(product { stock_gudang += input.quantity }).await?;
+
+        create!(StockMovement {
+            product_id: product.id,
+            r#type: "return",
+            quantity: input.quantity,
+            from_location: Some("customer".into()),
+            to_location: Some("gudang".into()),
+            note: Some(format!("Retur order {}", order.id)),
+            user_id: Some(user.id),
+            created_at: laravel::now(),
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(Redirect::back())
+}
+```
 
 ## 🔒 Transaksi Database
 
-Gunakan API transaksi resmi Laravel Rust:
-
-```rust
-laravel::db::transaction(async |tx| {
-    // Letakkan semua operasi database yang membentuk satu aksi bisnis
-    // di dalam closure ini.
-    //
-    // Gunakan create!(...) untuk insert dan update!(...) untuk update.
-    // Propagasikan error dengan ? agar transaksi dibatalkan.
-    // Query model dan macro create!/update! di dalam closure ini
-    // bergabung dengan transaksi aktif pada koneksi default.
-    Ok(())
-})
-.await?;
-```
-
-Transaksi menerima closure async dengan parameter transaksi. Query model seperti `Order::find`, `OrderItem::query`, dan macro `create!`/`update!` pada koneksi default otomatis bergabung dengan transaksi aktif; parameter `_tx` tetap tersedia untuk query SQL yang secara eksplisit memakai transaksi. Jangan membuat helper dengan API spekulatif seperti `DB::transaction`.
-
-Transaksi harus membungkus operasi database saja. Operasi session, redirect, pengiriman email, atau pemanggilan API eksternal dilakukan setelah commit atau melalui pola outbox/queue yang dirancang khusus.
+Kedua handler di atas menggunakan `laravel::db::transaction(async |_tx| { ... }).await?`. Laravel melakukan commit ketika closure mengembalikan `Ok` dan rollback ketika error dipropagasikan dengan `?` atau dikembalikan oleh macro validasi. Query model yang memakai koneksi default ikut bergabung dengan transaksi aktif. `lock_for_update` mengunci baris order dan produk yang dibaca selama transaksi berlangsung.
 
 ## 🛒 Refactor Checkout POS dan Online
 
@@ -201,4 +392,4 @@ Rincian pola testing ada di [Bab 14](./14-testing.md).
 
 Pembatalan, retur, dan checkout multi-item adalah operasi yang membutuhkan transaksi. Gunakan migration forward-only, macro `create!`/`update!`, validasi kepemilikan dan status, serta test untuk rollback dan idempotensi.
 
- > **Batas implementasi:** bab ini belum menyediakan handler pembatalan dan retur end-to-end yang dapat langsung dikompilasi. Contoh update di atas hanya potongan operasi model; sebelum fitur dipakai, implementasikan handler lengkap, validasi kepemilikan, akumulasi retur, dan proteksi konkurensi sesuai database driver, lalu jalankan test integrasi Bab 14. Jangan menganggap daftar langkah bisnis sebagai source code siap produksi.
+ 

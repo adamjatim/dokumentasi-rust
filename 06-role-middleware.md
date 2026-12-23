@@ -39,6 +39,11 @@ Migration v0.4.0 menggunakan `alter` untuk mengubah tabel yang sudah ada. Migrat
 Tambahkan field role pada `src/models/user.rs`. Pertahankan semua field bawaan, terutama `Authenticatable`, `PasswordHash`, dan `RememberToken`:
 
 ~~~rust
+use laravel::auth::{Authenticatable, RememberToken};
+use laravel::hash::PasswordHash;
+use laravel::model::model;
+use laravel::time::Timestamp;
+
 #[model]
 #[derive(Authenticatable)]
 pub struct User {

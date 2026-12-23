@@ -189,6 +189,7 @@ pub async fn store_order(
                 to_location: None::<String>,
                 note: Some(format!("Online order {}", order.id)),
                 user_id: Some(user.id),
+                created_at: laravel::now(),
             })
             .await?;
         }

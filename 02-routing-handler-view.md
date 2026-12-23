@@ -235,7 +235,7 @@ Setiap halaman katalog akan menggunakan layout yang sama. Buat file `resources/v
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title }} — {{ app_name }}</title>
-    {{ vite(["resources/css/app.css"]) }}
+    {{ vite("resources/css/app.css") }}
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900">
     <nav class="border-b bg-white">
@@ -303,10 +303,10 @@ Pertahankan plugin dan konfigurasi lain dari skeleton. Jangan mengganti seluruh 
 Kemudian layout memanggil:
 
 ~~~html
-{{ vite(["resources/css/app.css"]) }}
+{{ vite("resources/css/app.css") }}
 ~~~
 
-Argumen helper Vite berbentuk daftar entry point. Pastikan nama entry point di template sama persis dengan yang didaftarkan pada konfigurasi Vite.
+Helper Vite menerima path entry point sebagai string. Pastikan path di template sama persis dengan salah satu entry point yang didaftarkan pada konfigurasi Vite.
 
 ### 4. Mengapa tidak memanggil `vite("resources/css/app.css")`?
 
@@ -490,7 +490,7 @@ Jika satu handler dipasang pada beberapa URI berbeda, helper URL tidak dapat men
 Periksa tiga hal:
 
 1. `vite.config.ts` mendaftarkan `resources/css/app.css` sebagai input Vite.
-2. Layout memanggil `vite(["resources/css/app.css"])`.
+2. Layout memanggil `vite("resources/css/app.css")`.
 3. Vite sedang berjalan melalui `npm run dev` atau aset sudah dibuat dengan `npm run build`.
 
 Jangan hanya memeriksa apakah file CSS ada. File tersebut juga harus diproses dan terdaftar sebagai entry point Vite.

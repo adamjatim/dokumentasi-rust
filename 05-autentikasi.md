@@ -8,11 +8,11 @@
 
 Katalog sudah dapat dilihat siapa saja. Sekarang kita membedakan pengunjung yang belum login dengan pelanggan yang memiliki akun.
 
-Laravel Rust v0.4.0 sudah menyediakan model `User`, migration tabel `users`, dan session guard pada skeleton. Jadi, **jangan membuat tabel users kedua**. Kita akan memakai fondasi tersebut untuk menambahkan halaman register, login, dan logout.
+Laravel Rust v0.5.0 sudah menyediakan model `User`, migration tabel `users`, dan session guard pada skeleton. Jadi, **jangan membuat tabel users kedua**. Kita akan memakai fondasi tersebut untuk menambahkan halaman register, login, dan logout.
 
 ## 🧱 Model User Bawaan
 
-Periksa `src/models/user.rs`. Skeleton v0.4.0 sudah menyediakan model dengan pola berikut:
+Periksa `src/models/user.rs`. Skeleton v0.5.0 sudah menyediakan model dengan pola berikut:
 
 ~~~rust
 use laravel::auth::{Authenticatable, RememberToken};
@@ -244,7 +244,7 @@ Coba alur berikut:
 
 ## 🧯 Catatan Jebakan
 
-- **Jangan membuat tabel users kedua.** Skeleton v0.4.0 sudah menyediakannya.
+- **Jangan membuat tabel users kedua.** Skeleton v0.5.0 sudah menyediakannya.
 - **Jangan menyimpan password sebagai String biasa.** Gunakan `Password` untuk input dan `PasswordHash` pada model.
 - **Jangan memakai `hash::make` dan `hash::check` sebagai alur login utama.** `Auth::attempt` adalah jalur autentikasi bawaan.
 - **Form POST gagal CSRF** — tambahkan `{{ csrf_field() }}`.

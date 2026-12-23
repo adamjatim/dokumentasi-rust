@@ -187,7 +187,7 @@ Generator akan mengambil skeleton aplikasi Laravel for Rust, membuat konfigurasi
 Periksa versi framework pada Cargo.toml. Untuk tutorial ini, dependensi utama harus berada pada seri **0.5**:
 
 ~~~toml
-laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs"] }
+laravel-rust = { version = "=0.5.0", features = ["database-postgres", "redis", "sqs"] }
 ~~~
 
 Contoh di atas menggambarkan konfigurasi awal skeleton v0.5.0. Kita akan mengganti driver database pada bagian SQLite berikutnya. Jangan mengganti versi framework ke branch `main` tanpa meninjau perubahan API.
@@ -295,7 +295,7 @@ Skeleton awal Laravel Rust v0.5.0 menggunakan PostgreSQL. Untuk tutorial Toko Gr
 Cari dependensi laravel-rust yang dihasilkan generator. Ganti fitur PostgreSQL dengan SQLite:
 
 ~~~toml
-laravel-rust = { version = "0.5", features = ["database-sqlite", "redis", "sqs"] }
+laravel-rust = { version = "=0.5.0", features = ["database-sqlite", "redis", "sqs"] }
 ~~~
 
 Pada tahap awal, fitur redis dan sqs boleh dihilangkan jika aplikasi belum menggunakannya. Jangan menghapus atau mengganti dependensi lain secara membabi buta; pertahankan dependensi yang memang dibutuhkan file skeleton.
@@ -303,7 +303,7 @@ Pada tahap awal, fitur redis dan sqs boleh dihilangkan jika aplikasi belum mengg
 Jika ingin memulai dengan fitur database saja, konfigurasi dependensinya dapat disederhanakan menjadi:
 
 ~~~toml
-laravel-rust = { version = "0.5", features = ["database-sqlite"] }
+laravel-rust = { version = "=0.5.0", features = ["database-sqlite"] }
 ~~~
 
 Pastikan pilihan fitur tersebut konsisten dengan fitur lain yang digunakan aplikasi. Jika nanti mengaktifkan queue, cache, atau layanan lain, tambahkan driver yang dibutuhkan pada saat fitur tersebut diperkenalkan.

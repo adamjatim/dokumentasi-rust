@@ -6,7 +6,7 @@
 
 ## 🎯 Konteks
 
-Skeleton Laravel for Rust v0.4.0 sudah memiliki route Welcome. Pada bab ini kita menambahkan halaman katalog produk dengan alur:
+Skeleton Laravel for Rust v0.5.0 sudah memiliki route Welcome. Pada bab ini kita menambahkan halaman katalog produk dengan alur:
 
 **request → route → handler → view MiniJinja → response HTML**
 
@@ -82,7 +82,7 @@ Jika file skeleton sudah memiliki route Welcome dan fallback tersebut, cukup tam
 
 ### Route didaftarkan melalui src/app.rs
 
-Laravel Rust v0.4.0 mendaftarkan route file melalui `Application::configure()` di `src/app.rs`, bukan melalui pemanggilan `.routes(...)` pada `src/main.rs`.
+Laravel Rust v0.5.0 mendaftarkan route file melalui `Application::configure()` di `src/app.rs`, bukan melalui pemanggilan `.routes(...)` pada `src/main.rs`.
 
 Skeleton resmi sudah memiliki pola:
 
@@ -171,7 +171,7 @@ Nama layout `layouts.app` menunjuk ke file `resources/views/layouts/app.html`.
 
 ### Memuat CSS melalui Vite
 
-Skeleton v0.4.0 memakai `resources/js/app.tsx` sebagai entry point Vite dan file tersebut mengimpor `resources/css/app.css`. Jika halaman MiniJinja memuat CSS secara langsung, daftarkan file CSS itu sebagai entry point tambahan pada `vite.config.ts`:
+Skeleton v0.5.0 memakai `resources/js/app.tsx` sebagai entry point Vite dan file tersebut mengimpor `resources/css/app.css`. Jika halaman MiniJinja memuat CSS secara langsung, daftarkan file CSS itu sebagai entry point tambahan pada `vite.config.ts`:
 
 ~~~ts
 laravel({

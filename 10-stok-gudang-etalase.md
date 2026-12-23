@@ -160,7 +160,7 @@ pub async fn receive(
         laravel::abort!(401);
     };
 
-    laravel::laravel::db::transaction(async |tx| {
+    laravel::db::transaction(async |tx| {
         let Some(mut product) = Product::find(input.product_id).await? else {
             laravel::abort!(404);
         };

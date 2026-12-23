@@ -62,9 +62,9 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ```
 
-Tabel ini tidak membutuhkan `updated_at` jika record retur diperlakukan sebagai catatan audit yang tidak diedit. Tentukan kebijakan penghapusan foreign key dengan hati-hati; data historis transaksi sebaiknya tidak hilang hanya karena produk atau user dihapus.
+Tabel ini tidak membutuhkan `updated_at` jika record retur diperlakukan sebagai catatan audit yang tidak diedit. Foreign key default membatasi penghapusan record yang masih dirujuk; pertahankan kebijakan ini agar data historis transaksi tidak hilang.
 
-Model `Return` harus mengikuti nama tabel dan kolom yang dipilih. Jika nama model atau tabel berbeda, konsistenkan migration, model, handler, seeder, dan test. Jangan menggunakan nama `OrderReturn` pada satu file dan `Return` pada file lain tanpa pemetaan yang jelas.
+Buat model `src/models/return.rs` dengan field `id: i64`, `order_id: i64`, `product_id: i64`, `quantity: i64`, `reason: String`, `user_id: Option<u64>`, dan `created_at: Timestamp`. Re-export model tersebut dari `src/models/mod.rs`. Model `Return` harus mengikuti nama tabel dan kolom yang dipilih. Jika nama model atau tabel berbeda, konsistenkan migration, model, handler, seeder, dan test. Jangan menggunakan nama `OrderReturn` pada satu file dan `Return` pada file lain tanpa pemetaan yang jelas.
 
 ## 🔁 Aturan Pembatalan
 
@@ -87,7 +87,7 @@ Di dalam transaksi:
 
 Gunakan `update!` untuk memperbarui model dan `create!` untuk membuat ledger. Jangan gunakan method `.save()`.
 
-Contoh pola update model:
+Contoh pola update model (letakkan di dalam closure transaksi setelah order dibaca ulang):
 
 ```rust
 update!(order {
@@ -141,14 +141,14 @@ laravel::db::transaction(async |tx| {
     //
     // Gunakan create!(...) untuk insert dan update!(...) untuk update.
     // Propagasikan error dengan ? agar transaksi dibatalkan.
-    let _ = tx;
-
+    // Query model dan macro create!/update! di dalam closure ini
+    // bergabung dengan transaksi aktif pada koneksi default.
     Ok(())
 })
 .await?;
 ```
 
-Transaksi menerima closure async dengan parameter transaksi. Jangan membuat helper yang memanggil API spekulatif seperti `laravel::database::transaction`, `DB::transaction`, atau closure tanpa argumen. Jangan menulis beberapa kemungkinan signature lalu meminta pembaca menebak mana yang benar.
+Transaksi menerima closure async dengan parameter transaksi. Query model seperti `Order::find`, `OrderItem::query`, dan macro `create!`/`update!` pada koneksi default otomatis bergabung dengan transaksi aktif; parameter `_tx` tetap tersedia untuk query SQL yang secara eksplisit memakai transaksi. Jangan membuat helper dengan API spekulatif seperti `DB::transaction`.
 
 Transaksi harus membungkus operasi database saja. Operasi session, redirect, pengiriman email, atau pemanggilan API eksternal dilakukan setelah commit atau melalui pola outbox/queue yang dirancang khusus.
 
@@ -201,4 +201,4 @@ Rincian pola testing ada di [Bab 14](./14-testing.md).
 
 Pembatalan, retur, dan checkout multi-item adalah operasi yang membutuhkan transaksi. Gunakan migration forward-only, macro `create!`/`update!`, validasi kepemilikan dan status, serta test untuk rollback dan idempotensi.
 
-> **Catatan implementasi:** contoh di bab ini menetapkan alur dan API framework yang dipakai. Lengkapi query, field model, dan mekanisme locking berdasarkan schema final aplikasi serta database driver yang dipilih. Jangan menganggap contoh skema dapat diterapkan tanpa menyesuaikan migration yang sudah berjalan.
+ > **Batas implementasi:** bab ini belum menyediakan handler pembatalan dan retur end-to-end yang dapat langsung dikompilasi. Contoh update di atas hanya potongan operasi model; sebelum fitur dipakai, implementasikan handler lengkap, validasi kepemilikan, akumulasi retur, dan proteksi konkurensi sesuai database driver, lalu jalankan test integrasi Bab 14. Jangan menganggap daftar langkah bisnis sebagai source code siap produksi.

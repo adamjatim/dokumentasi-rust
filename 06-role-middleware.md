@@ -254,7 +254,7 @@ pub async fn demo_users() -> laravel::Result<()> {
 }
 ~~~
 
-Daftarkan modul seeder di `database/seeders/mod.rs`, lalu jalankan:
+Tambahkan `pub mod demo_users;` ke `database/seeders/mod.rs` tanpa menghapus seeder bawaan `database`, lalu jalankan:
 
 ~~~bash
 laravel migrate

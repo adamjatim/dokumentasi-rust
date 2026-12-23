@@ -46,6 +46,7 @@ pub struct Product {
     pub category: Option<String>,
     pub price: i64,
     pub member_price: Option<i64>,
+    #[default]
     pub stock_gudang: i64,
     pub stock_etalase: i64,
     pub published_at: Option<Timestamp>,
@@ -122,6 +123,7 @@ Kolom `product_id` dan `user_id` memakai foreign key. Jika produk dihapus, riway
 Buat `src/http/handlers/gudang.rs`:
 
 ~~~rust
+use laravel::auth::Auth;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;

@@ -1,6 +1,6 @@
 # Bab 10 — Stok Gudang & Etalase
 
-###### [← Sebelumnya: 09 — Kasir POS](./09-kasir-pos.md) | [Daftar Isi](./README.md) | [Lanjut ke 11: Pesanan Online & Kurir →](./11-pesanan-online-kurir.md)
+###### [← Sebelumnya: 09 — Kasir POS](./09-kasir-pos.md) | [Daftar Isi](./README.md) | [Kembali ke Daftar Isi](./README.md)
 
 ---
 
@@ -46,6 +46,7 @@ pub struct Product {
     pub category: Option<String>,
     pub price: i64,
     pub member_price: Option<i64>,
+    #[default]
     #[default]
     pub stock_gudang: i64,
     pub stock_etalase: i64,
@@ -239,6 +240,7 @@ Buat `src/http/handlers/etalase.rs`:
 
 ~~~rust
 use laravel::auth::Auth;
+use laravel::auth::Auth;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -329,6 +331,25 @@ create!(StockMovement {
 ~~~
 
 Letakkan operasi ini di dalam transaksi yang sama dengan pembuatan order dan order items. Jangan mengurangi `stock_gudang` saat transaksi kasir. Jika stok etalase tidak cukup, tolak transaksi; jangan memaksa stok menjadi nol menggunakan `max(0)`.
+
+## 🌱 Update Seeder Produk
+
+Karena model §Product§ tidak lagi memiliki field §stock§, perbarui semua ekspresi §create!§ pada §database/seeders/product_seeder.rs§. Nilai stok awal yang sebelumnya disimpan pada §stock§ kini menjadi stok etalase:
+
+~~~rust
+Product {
+    sku: "BRS-5KG",
+    name: "Beras 5kg",
+    category: Some("Sembako".into()),
+    price: 65_000,
+    member_price: Some(60_000),
+    stock_gudang: 0,
+    stock_etalase: 50,
+    published_at: Some(laravel::now()),
+}
+~~~
+
+Terapkan perubahan yang sama pada produk contoh lainnya. Field §stock_gudang§ memiliki default database nol; ditulis eksplisit di sini agar pembagian stok awal terlihat jelas.
 
 ## 🧾 Update Form Admin Produk
 

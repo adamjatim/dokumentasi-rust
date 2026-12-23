@@ -250,12 +250,7 @@ pub async fn checkout(session: Session) -> laravel::Result<View> {
     let mut total = 0_i64;
 
     for item in cart {
-        let Some(product) = Product::query()
-                .filter(Product::id.eq(item.product_id))
-                .lock_for_update()
-                .first()
-                .await?
-            else {
+        let Some(product) = Product::find(item.product_id).await? else {
             continue;
         };
 
@@ -304,11 +299,16 @@ pub async fn store_order(
         let mut total = 0_i64;
 
         for item in &cart {
-            let Some(product) = Product::find(item.product_id).await? else {
+            let Some(product) = Product::query()
+                .filter(Product::id.eq(item.product_id))
+                .lock_for_update()
+                .first()
+                .await?
+            else {
                 laravel::abort!(404, "Produk tidak ditemukan.");
             };
 
-            if product.published_at.is_none() || product.stock_etalase < item.quantity {
+            if item.quantity <= 0 || product.published_at.is_none() || product.stock_etalase < item.quantity {
                 laravel::abort!(422, "Produk tidak tersedia atau stok tidak cukup.");
             }
 
@@ -336,8 +336,7 @@ pub async fn store_order(
             })
             .await?;
 
-            let mut product = product;
-            update!(product { stock_etalase: product.stock_etalase - item.quantity }).await?;
+            update!(product { stock_etalase -= item.quantity }).await?;
         }
 
         Ok(order.id)

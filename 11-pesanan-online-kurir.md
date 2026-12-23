@@ -500,7 +500,7 @@ pub async fn mark_delivered(
             laravel::abort!(404);
         };
 
-        if current.courier_id != Some(user.id) && user.role != "admin" {
+        if current.courier_id != Some(user.id as i64) && user.role != "admin" {
             laravel::abort!(403);
         }
         if current.status != "shipping" {
@@ -577,7 +577,7 @@ route
     });
 ```
 
-Handler `orders::show` harus memeriksa kepemilikan order sebelum menampilkan data: member hanya dapat membaca order dengan `order.user_id == user.id`; kurir hanya dapat membaca order dengan `order.courier_id == Some(user.id)`; admin dapat membaca semua order. Jangan hanya menyembunyikan link di template.
+Handler `orders::show` harus memeriksa kepemilikan order sebelum menampilkan data: member hanya dapat membaca order dengan `order.user_id == user.id as i64`; kurir hanya dapat membaca order dengan `order.courier_id == Some(user.id as i64)`; admin dapat membaca semua order. Jangan hanya menyembunyikan link di template.
 
 Setiap form POST/PATCH/DELETE pada route web wajib menyertakan CSRF token. Handler `orders::show` di atas menggunakan route model binding dan pemeriksaan kepemilikan sebelum data dikirim ke view.
 

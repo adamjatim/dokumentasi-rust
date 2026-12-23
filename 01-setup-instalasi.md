@@ -315,6 +315,8 @@ Buka .env, lalu ubah konfigurasi database menjadi:
 ~~~env
 DB_CONNECTION=sqlite
 DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
 ~~~
 
 Pastikan tidak ada definisi DB_CONNECTION atau DATABASE_URL lain yang bertentangan di file yang sama.
@@ -341,15 +343,15 @@ Jika terjadi error driver database, periksa tiga hal berikut:
 
 ---
 
-## 🎨 Frontend: Tailwind CSS dan Vite
+## 🎨 Frontend: Tailwind CSS dan Vite Plus
 
-Skeleton resmi v0.5.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. Pertahankan stack frontend yang dihasilkan generator; jangan menganggap seluruh pilihan frontend skeleton lama tetap sama.
+Skeleton resmi v0.5.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. File `.env.example` juga menyediakan `APP_LOCALE` dan `APP_FALLBACK_LOCALE`; salin/pertahankan konfigurasi tersebut saat menyiapkan `.env`. Pertahankan stack frontend yang dihasilkan generator; jangan menganggap seluruh pilihan frontend skeleton lama tetap sama.
 
 Namun, dokumentasi Toko Grosir menggunakan **MiniJinja untuk server-rendered view** sebagai pendekatan tampilan utama. Kedua pendekatan tersebut perlu dibedakan:
 
 - **MiniJinja** merender template HTML di sisi server.
 - **Tailwind CSS** menyediakan utility class untuk styling.
-- **Vite** memproses aset frontend, termasuk CSS.
+- **Vite Plus** menjalankan toolchain frontend yang disediakan skeleton; konfigurasi entry point tetap dikelola melalui `vite.config.ts`.
 
 Laravel Rust v0.5.0 menyediakan dukungan MiniJinja. Kita tidak perlu membuat ulang integrasi framework hanya untuk mengaktifkan template. Pada bab berikutnya, kita akan membangun view dan memastikan cara memuat aset CSS sesuai konfigurasi Vite yang ada.
 
@@ -485,7 +487,7 @@ Pastikan fitur Cargo dan konfigurasi .env sama-sama menunjuk ke SQLite. Periksa 
 
 ### Aset frontend tidak ditemukan
 
-Jalankan npm install dari direktori proyek dan periksa output Vite. Jangan membuat ulang konfigurasi Vite sebelum memastikan file konfigurasi bawaan tidak sekadar belum dijalankan.
+Jalankan `npm install` dari direktori proyek dan periksa output Vite Plus. Jangan membuat ulang konfigurasi Vite sebelum memastikan file konfigurasi bawaan tidak sekadar belum dijalankan.
 
 ---
 

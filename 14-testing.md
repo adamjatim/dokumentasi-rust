@@ -25,51 +25,52 @@ async fn the_application_returns_a_successful_response(app: Application) {
 
 `#[laravel::test]` menyiapkan konteks test framework. Parameter `Application` adalah aplikasi yang akan menerima request simulasi. Assertion dilakukan pada response yang dikembalikan oleh request.
 
-Untuk route yang menerima JSON, gunakan builder `.json(...)`:
+Untuk route yang menerima JSON, gunakan builder `.json(...)` dan assertion yang sesuai dengan kontrak endpoint. Contoh validation test resmi:
 
 ```rust
 use laravel::testing::prelude::*;
-use serde_json::json;
 
 #[laravel::test]
-async fn login_route_accepts_a_json_request(app: Application) {
-    let response = app
-        .post("/login")
-        .json(json!({
-            "email": "member@tokogrosir.test",
-            "password": "password"
-        }))
-        .await;
-
-    // Pilih assertion sesuai kontrak route login:
-    // redirect jika login berbasis form, atau status sukses jika endpoint JSON.
-    assert!(response.status().is_success() || response.status().is_redirection());
+async fn checkout_requires_a_valid_quantity(app: Application) {
+    app.post("/keranjang/checkout")
+        .json(json!({ "quantity": 0 }))
+        .await
+        .assert_status(422)
+        .assert_invalid(&["quantity"]);
 }
 ```
 
-Jangan mengasumsikan semua route harus mengembalikan status 200. Route form umumnya melakukan redirect setelah berhasil, sedangkan endpoint JSON dapat mengembalikan status sukses secara langsung.
+Assertion `assert_status` dan `assert_invalid` tersedia pada test response. Sesuaikan field dan route dengan endpoint aplikasi.
 
 ## 👤 Menguji route yang membutuhkan autentikasi
 
-Test harness mendukung autentikasi test melalui `.acting_as(&user)`. Gunakan object model user yang dibuat melalui fixture atau setup database test, bukan email/string yang ditebak oleh test client.
-
-Pola request terautentikasi:
+Test harness mendukung autentikasi melalui `.acting_as(&user)`. Buat user dengan macro `create!`, lalu kirim request sebagai user tersebut:
 
 ```rust
+use app::models::User;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn authenticated_user_can_open_dashboard(app: Application) {
-    let user = /* buat User fixture dengan role yang sesuai */;
+async fn authenticated_user_can_open_dashboard(app: Application) -> laravel::Result<()> {
+    let user = create!(User {
+        name: "Member Test",
+        email: "member-test@example.test",
+        password: "password",
+        role: "member",
+    })
+    .await?;
 
     app.get("/dashboard")
         .acting_as(&user)
         .await
         .assert_ok();
+
+    Ok(())
 }
 ```
 
-Baris pembuatan fixture di atas sengaja ditulis sebagai titik integrasi, bukan API framework. Implementasikan fixture memakai model, factory, atau seeder yang memang tersedia pada aplikasi. Jangan menyalin helper fiktif.
+Pada integration test, import model aplikasi melalui crate library aplikasi, misalnya `use app::models::User;`—bukan `crate::models`. Sesuaikan field wajib dengan model aktual. Jika role memiliki default database, field `role` dapat dihilangkan dari `create!` setelah dipastikan atribut model dan migration mendefinisikan default yang sama.
 
 ## 🛡️ Matriks pengujian otorisasi
 

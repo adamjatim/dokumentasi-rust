@@ -8,7 +8,7 @@
 
 Produk masih dimasukkan melalui seeder. Manajer dan editor membutuhkan halaman untuk menambah, mengubah, menghapus, serta memublikasikan produk.
 
-Bab ini memakai `#[laravel::input]`, `Valid<T>`, fill struct, `create!`, dan `update!` sesuai API Laravel Rust v0.4.0.
+Bab ini memakai `#[laravel::input]`, `Valid<T>`, fill struct, `create!`, dan `update!` sesuai API Laravel Rust v0.5.0.
 
 ## 🧾 Input Produk
 
@@ -243,7 +243,7 @@ Uji sebagai admin/editor dan pastikan guest maupun member biasa tidak dapat memb
 - **Validation type missing authorization** — tambahkan `#[validate(authenticated)]` atau kebijakan yang sesuai.
 - **Form POST ditolak CSRF** — tambahkan `csrf_field()`.
 - **Field yang tidak boleh diedit ikut terisi** — fill struct harus hanya memuat kolom yang boleh diubah.
-- **Method model tidak ditemukan** — gunakan `create!`, `update!`, dan `delete()` sesuai API model v0.4.0.
+- **Method model tidak ditemukan** — gunakan `create!`, `update!`, dan `delete()` sesuai API model v0.5.0.
 
 ## ✅ Ringkasan Bab 8
 

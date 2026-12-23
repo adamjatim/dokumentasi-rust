@@ -8,7 +8,7 @@
 
 Testing memastikan perubahan pada satu fitur tidak merusak fitur lain. Untuk Toko Grosir, bagian yang paling penting diuji adalah autentikasi, otorisasi, checkout, konsistensi stok, pembatalan, dan retur.
 
-Bab ini menggunakan **testing API Laravel Rust v0.5.x**. Jangan mencampur pola testing framework ini dengan `#[tokio::test]`, `TestClient::new()`, atau helper buatan sendiri yang tidak tercantum dalam dokumentasi resmi.
+Bab ini menggunakan **testing API Laravel Rust v0.5.0**. Jangan mencampur pola testing framework ini dengan `#[tokio::test]`, `TestClient::new()`, atau helper buatan sendiri yang tidak tercantum dalam dokumentasi resmi.
 
 ## 🧪 Testing API resmi
 

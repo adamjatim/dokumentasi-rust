@@ -70,11 +70,11 @@ Enam bab pertama sengaja **tidak menyentuh** action, event, listener, queue, ata
 
 Jika nanti suatu handler sudah terlalu besar dan logikanya dipakai di lebih dari satu tempat, **barulah** action dibuat — dan itu dicatat sebagai bab atau lampiran tersendiri, bukan diselipkan ke bab base.
 
-### 2. Satu handler, satu URI
+### 2. URL route berbasis handler
 
-Router Laravel for Rust memakai handler sebagai identitas route. Jika satu handler dipasang ke dua URI, helper `route('nama::handler')` di template menjadi ambigu, dan error baru muncul **saat view dirender** — bukan saat kompilasi. Karena itu aturan ini dinyatakan sejak Bab 2, sebelum handler kedua ditulis.
+Laravel for Rust mengidentifikasi route melalui fungsi handler. Di template, helper `route(...)` menerima path handler seperti yang ditampilkan oleh `laravel route:list`. Jika beberapa handler memiliki suffix yang sama, gunakan path modul yang lebih lengkap agar tidak ambigu.
 
-Untuk URI alias, gunakan `route.redirect`.
+Untuk URI lama yang perlu dialihkan, gunakan `route.redirect` (302) atau `route.permanent_redirect` (301).
 
 ### 3. Setiap error yang pernah muncul dicatat
 

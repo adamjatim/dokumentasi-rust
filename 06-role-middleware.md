@@ -198,11 +198,14 @@ Gabungkan route berikut dengan route yang sudah ada di `src/routes/web.rs`:
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, auth, dashboard, register};
+use crate::http::handlers::{admin, auth, dashboard, products, register, welcome};
 use crate::http::middleware::{require_role, share_context};
 
 pub fn routes(route: &mut Router) {
     route.middleware(share_context).group(|route| {
+        route.get("/", welcome::show);
+        route.get("/katalog", products::index);
+
         route.middleware(RedirectIfAuthenticated).group(|route| {
             route.get("/login", auth::show_login);
             route.post("/login", auth::login);
@@ -226,7 +229,7 @@ pub fn routes(route: &mut Router) {
 }
 ~~~
 
-Pastikan route publik katalog tetap didaftarkan di dalam grup global `share_context` jika template katalog membutuhkan variabel `user`.
+Fallback 404 bawaan skeleton tetap dipertahankan setelah grup ini. Jika route katalog sudah terdaftar sebelumnya, jangan mendaftarkannya dua kali; pindahkan deklarasinya ke dalam grup `share_context`.
 
 ## 🌱 Akun Uji
 

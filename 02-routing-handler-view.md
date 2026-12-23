@@ -1,23 +1,28 @@
 # Bab 02 — Routing, Handler, & View
+
 ###### [← Sebelumnya: 01 — Setup & Instalasi](./01-setup-instalasi.md) | [Daftar Isi](./README.md) | [Lanjut ke 03: Model, Database, & Seeder →](./03-model-database-seeder.md)
 
 ---
 
 ## 🎯 Konteks
 
-Di akhir Bab 1, proyek sudah bisa dikompilasi dan server sudah hidup — tapi belum ada satu pun halaman yang bisa dibuka. Semua request akan mengembalikan 404, karena belum ada route yang terdaftar.
+Pada Bab 1, proyek dibuat dari skeleton resmi Laravel for Rust v0.4.0. Skeleton tersebut sudah memiliki route awal untuk halaman Welcome. Sekarang kita akan menambahkan halaman katalog produk dengan alur:
 
-Bab ini mengisi fondasi itu: **satu route, satu handler, satu view**. Targetnya konkret — halaman `/katalog` bisa dibuka di browser dan menampilkan daftar barang. Datanya masih statis (hardcoded di handler), karena database baru masuk di Bab 3. Tapi halaman **benar-benar hidup**: request masuk, handler jalan, template dirender, HTML keluar.
+**request → route → handler → view MiniJinja → response HTML**
 
-Setelah bab ini selesai, kamu punya siklus lengkap `request → handler → view → response`. Bab-bab berikutnya tinggal mengganti sumber data dan menambah handler baru di atas pola yang sama.
+Data produk masih statis dan ditulis di handler. Kita belum menggunakan model maupun query database karena keduanya baru dibahas di Bab 3.
+
+Target akhir bab ini adalah halaman `/katalog` dapat dibuka dan menampilkan empat produk beserta harganya, dengan layout bersama dan styling Tailwind CSS v4.
+
+> **Catatan versi:** contoh pada bab ini mengikuti API crate `laravel-rust 0.4.0`. Jangan mengganti pola bootstrap, routing, atau helper template dengan contoh dari Laravel PHP maupun versi Laravel Rust yang berbeda.
 
 ---
 
 ## 🧩 Handler Pertama — `src/http/handlers/products.rs`
 
-Buat file baru di `src/http/handlers/products.rs`. Isinya:
+Buat file baru `src/http/handlers/products.rs`. Handler bertugas menyiapkan data yang dibutuhkan halaman, bukan menulis HTML secara langsung.
 
-```rust
+~~~rust
 use laravel::prelude::*;
 use laravel::view::View;
 use serde::Serialize;
@@ -28,7 +33,7 @@ struct ProductPreview {
     price: i64,
 }
 
-pub async fn index() -> laravel::Result<View> {
+pub async fn index() -> View {
     let products = vec![
         ProductPreview { name: "Beras 5kg".into(), price: 65_000 },
         ProductPreview { name: "Minyak Goreng 2L".into(), price: 32_000 },
@@ -36,171 +41,276 @@ pub async fn index() -> laravel::Result<View> {
         ProductPreview { name: "Tepung Terigu 1kg".into(), price: 12_000 },
     ];
 
-    Ok(view("products.index", data! {
+    view("products.index", data! {
         title => "Katalog Produk",
-        app_name => "Toko Grosir",
         products,
-    }))
+    })
 }
-```
-> **Catatan:** `app_name` dikirim dari handler supaya bisa dipakai di layout. Ini memang repetitif — setiap handler harus mengirimnya sendiri. Di Bab 6 kita akan share `app_name` secara global lewat middleware supaya tidak perlu dikirim berulang.
+~~~
 
-Beberapa hal penting yang perlu kamu perhatikan di sini:
+Handler ini mengembalikan `View`, yaitu objek yang akan dirender oleh framework menjadi response HTML. Karena tidak ada operasi yang dapat gagal di dalam handler ini, return type cukup `View`. Jika nanti handler melakukan operasi fallible seperti query database, kita dapat menggunakan `laravel::Result<View>` dan operator `?`.
 
-### 1. Return type adalah `laravel::Result<View>`
+### 1. Mengapa ada `Serialize`?
 
-Handler tidak mengembalikan `String` atau `Response` mentah. Ia mengembalikan **`View`** — objek yang mewakili template yang akan dirender. Framework yang akan mengubahnya menjadi `Response` HTTP.
+Data yang diberikan kepada `view(...)` harus dapat diserialisasi menjadi map data untuk template. Macro `data!` membantu menyusun pasangan nama dan nilai yang dikirim ke MiniJinja.
 
-`laravel::Result<T>` adalah alias generik seperti `Result<T, E>` di Rust standar. **Harus selalu diberi tipe `Ok`-nya.** Menulis `laravel::Result` tanpa parameter akan gagal kompilasi — ini salah satu error yang paling sering muncul saat pertama kali menulis handler.
+Struct `ProductPreview` adalah tipe buatan sendiri, sehingga perlu derive:
 
-### 2. `view(...)` menerima nama template
+~~~rust
+#[derive(Serialize)]
+struct ProductPreview {
+    name: String,
+    price: i64,
+}
+~~~
 
-`view("products.index", ...)` artinya framework akan mencari file di `resources/views/products/index.html`. Tanda titik adalah pemisah direktori. Ini konvensi yang sama seperti Laravel PHP, jadi kalau nanti ada `admin/products/create`, file-nya ada di `resources/views/admin/products/create.html`.
+Tipe umum seperti `String`, `i64`, `bool`, `Vec<T>`, dan `Option<T>` sudah memiliki implementasi serialisasi jika tipe di dalamnya juga mendukung `Serialize`.
 
-### 3. `data!` adalah makro untuk data template
+### 2. Nama view menggunakan dot notation
 
-Makro `data!` menerima pasangan `key => value`. Semua nilai yang dimasukkan ke sini **harus bisa di-serialize ke JSON**, karena MiniJinja menerima data dalam bentuk JSON. Itulah sebabnya `ProductPreview` perlu `#[derive(Serialize)]`.
+Pemanggilan:
 
-> **Aturan penting:** apa pun yang dikirim ke `data!` harus mengimplementasikan `serde::Serialize`. Struct kustom perlu `#[derive(Serialize)]`. Tipe primitif (`String`, `i64`, `bool`, `Vec<T>`, `Option<T>`) sudah otomatis punya `Serialize`.
+~~~rust
+view("products.index", data! { products })
+~~~
 
-### 4. Data masih statis
+akan mencari file:
 
-`products` di sini adalah `Vec<ProductPreview>` yang dibuat langsung di handler. Ini **disengaja** untuk Bab 2. Di Bab 3, setelah model `Product` ada dan database terisi, baris `let products = vec![...]` akan diganti dengan query:
+~~~text
+resources/views/products/index.html
+~~~
 
-```rust
-let products = Product::query().get().await?;
-```
+Nama view tidak menyertakan ekstensi file. Tanda titik digunakan sebagai pemisah direktori.
 
-Struktur handler-nya **tidak berubah** — hanya sumber datanya. Itu yang membuat siklus di Bab 2 penting untuk dikunci lebih dulu.
+### 3. Data yang dikirim ke view
+
+Pada contoh handler:
+
+~~~rust
+data! {
+    title => "Katalog Produk",
+    products,
+}
+~~~
+
+- `title => "Katalog Produk"` mengirim nilai dengan nama variabel template `title`.
+- `products` mengirim variabel lokal `products` dengan nama yang sama.
+
+Dengan demikian, template dapat membaca `{{ title }}` dan melakukan iterasi terhadap `products`.
+
+> **Catatan:** `app_name` tidak perlu dikirim berulang dari handler. MiniJinja Laravel for Rust sudah menyediakan global `app_name` dan `app_url` yang bersumber dari konfigurasi aplikasi `APP_NAME` dan `APP_URL`. Nilai yang dikirim sendiri oleh handler akan menimpa global dengan nama yang sama.
+
+### 4. Mengapa data masih hardcoded?
+
+Daftar produk sengaja dibuat langsung di handler agar bab ini fokus pada routing dan rendering view.
+
+Di Bab 3, data statis ini akan diganti dengan data dari model dan database. Struktur alur request → handler → view tetap sama; yang berubah adalah sumber datanya.
 
 ---
 
-## 🧩 Daftarkan Handler di `src/http/handlers/mod.rs`
+## 🧩 Daftarkan Handler — `src/http/handlers/mod.rs`
 
-File handler sudah ada, tapi belum dikompilasi sampai modulnya dideklarasikan. Ubah `src/http/handlers/mod.rs` dari kosong menjadi:
+Agar file `products.rs` menjadi bagian dari modul aplikasi, tambahkan deklarasi modul di `src/http/handlers/mod.rs`.
 
-```rust
+Skeleton resmi v0.4.0 sudah memiliki handler Welcome. **Jangan menghapus deklarasi yang sudah ada.** Ubah file tersebut menjadi:
+
+~~~rust
 pub mod products;
-```
+pub mod welcome;
+~~~
 
-Aturan yang berlaku: **`pub mod X;` hanya boleh ada jika `X.rs` atau `X/mod.rs` benar-benar ada**. Mendeklarasikan modul tanpa file akan gagal kompilasi. Ini sebabnya di Bab 1 file ini sengaja dibiarkan kosong — handler dan route ditambahkan bersamaan, bukan belakangan.
+Jika urutan modul di file skeleton berbeda, cukup tambahkan `pub mod products;` dan pertahankan deklarasi lainnya.
+
+Aturan Rust yang perlu diingat: deklarasi `pub mod products;` harus memiliki file `products.rs` atau `products/mod.rs` yang sesuai. Deklarasi modul tanpa file akan menyebabkan kompilasi gagal.
 
 ---
 
-## 🧩 Route Pertama — `src/routes/web.rs`
+## 🧩 Route Katalog — `src/routes/web.rs`
 
-Sekarang daftarkan handler ke route. Ubah `src/routes/web.rs` dari kosong menjadi:
+Sekarang hubungkan handler dengan URI. Buka `src/routes/web.rs`.
 
-```rust
+Skeleton v0.4.0 sudah memiliki route Welcome pada URI `/` dan fallback 404. Kita cukup menambahkan route katalog tanpa menghapus route bawaan tersebut:
+
+~~~rust
 use laravel::prelude::*;
 
-use crate::http::handlers::products;
+use crate::http::handlers::{products, welcome};
 
 pub fn routes(route: &mut Router) {
+    route.get("/", welcome::show);
     route.get("/katalog", products::index);
+
+    route.fallback(async || laravel::abort(404));
 }
-```
+~~~
 
-Perhatikan perubahan kecil dari Bab 1: parameter sekarang `route`, bukan `_route`. Underscore di Bab 1 dipakai karena parameter belum dipakai — tanpa itu, compiler akan memberi warning `unused_variables`. Sekarang parameter benar-benar dipakai, jadi underscore-nya dihapus.
+Jika file skeleton sudah berisi route Welcome dan fallback seperti di atas, cukup tambahkan import `products` dan baris `route.get("/katalog", products::index);`.
 
-### 1. Fungsi `routes` dipanggil dari `src/main.rs`
+### 1. Pastikan route file terdaftar di `src/app.rs`
 
-`src/main.rs` yang ditulis di Bab 1 memanggil:
+Pada Laravel Rust v0.4.0, route file didaftarkan melalui `Application::configure()` di `src/app.rs`, bukan melalui pemanggilan `.routes(...)` pada `src/main.rs`.
 
-```rust
-.routes(crate::routes::web::routes)
-```
+Skeleton resmi sudah memiliki konfigurasi sejenis:
 
-Framework akan memanggil fungsi ini saat boot untuk mendaftarkan semua route. Fungsi ini **dipanggil sekali**, bukan per request. Semua route yang ingin didaftarkan masuk ke dalam badan fungsi ini.
+~~~rust
+.with_routing(|routing, _| {
+    routing
+        .web(routes::web::routes)
+        .api(routes::api::routes)
+        .channels(routes::channels::routes)
+        .health("/up");
+})
+~~~
 
-### 2. Nama route terbentuk otomatis
+Untuk Bab 2, kita hanya mengubah isi `src/routes/web.rs`. Pastikan `routing.web(routes::web::routes)` tetap ada. Jangan mengganti seluruh `src/app.rs` dengan potongan contoh di atas karena file tersebut juga mengatur migration, autentikasi, middleware, dan bagian aplikasi lainnya.
 
-Route `route.get("/katalog", products::index)` otomatis mendapat nama **`products::index`** — gabungan modul (`products`) dan nama fungsi (`index`). Nama inilah yang dipakai di template lewat helper `{{ route('products::index') }}` untuk menghasilkan URL `/katalog`.
+Route yang didaftarkan melalui `web` menggunakan middleware group web, termasuk session, encrypted cookies, dan perlindungan CSRF.
 
-Ini penting untuk diingat: **mengubah nama fungsi akan mengubah nama route**, dan helper `route(...)` di template harus ikut disesuaikan. Kalau tidak, error baru muncul saat view dirender (bukan saat kompilasi) — jadi lebih baik konsisten sejak awal.
+### 2. Route dikenali melalui handler
 
-### 3. Aturan: satu handler, satu URI
+Laravel for Rust tidak menggunakan nama route terpisah seperti sistem named route pada beberapa framework lain. Identitas route terkait dengan fungsi handler yang didaftarkan.
 
-Setiap handler hanya boleh dipasang ke **satu URI**. Jika kamu menulis:
+Untuk handler `products::index`, route list akan menampilkan path handler lengkap, kurang lebih:
 
-```rust
-route.get("/", products::index);
-route.get("/katalog", products::index);   // ← salah
-```
+~~~text
+app::http::handlers::products::index
+~~~
 
-maka `route('products::index')` akan ambigu — ia tidak tahu harus mengembalikan `/` atau `/katalog`. Error baru muncul **saat view dirender**, bukan saat kompilasi. Pesan errornya kira-kira:
+Di template, helper `route(...)` menerima path handler dalam bentuk string. Bagian akhir path seperti `products::index` cukup digunakan selama tidak ada handler lain dengan akhiran yang sama.
 
-```
-invalid operation: `app::http::handlers::products::index` handles more than one route
-```
+Contoh:
 
-### 4. Solusi untuk URI alias: `route.redirect`
+~~~html
+<a href="{{ route("products::index") }}">Katalog</a>
+~~~
 
-Kalau ingin `/` juga menampilkan katalog, jangan daftarkan handler dua kali. Gunakan redirect:
+Helper tersebut menghasilkan URL untuk route yang ditangani oleh `products::index`. Jika URI diubah dari `/katalog` menjadi `/produk`, tautan yang menggunakan helper ini akan mengikuti perubahan route.
 
-```rust
+> **Penting:** string handler pada template diperiksa ketika template dirender, bukan oleh compiler Rust. Jika nama handler salah atau tidak dapat dikenali, halaman dapat gagal dirender. Periksa output `route:list` ketika mengalami masalah.
+
+### 3. Satu handler sebaiknya hanya menangani satu URI
+
+URL generator membutuhkan satu URI yang jelas untuk setiap handler. Jika fungsi handler yang sama dipasang ke dua URI berbeda:
+
+~~~rust
+route.get("/katalog", products::index);
+route.get("/produk", products::index);
+~~~
+
+registrasi route tersebut membuat URL handler menjadi tidak tunggal. Ketika helper `route("products::index")` mencoba membangun URL, framework tidak dapat menentukan URI mana yang dimaksud dan rendering dapat menghasilkan error 500.
+
+Karena itu, gunakan satu handler untuk satu URI yang menjadi alamat kanonisnya. Jika halaman yang sama perlu memiliki alamat alternatif, gunakan redirect route yang tidak memerlukan handler.
+
+### 4. Redirect route: `redirect` dan `permanent_redirect`
+
+Laravel Rust v0.4.0 menyediakan dua method redirect pada `Router`:
+
+~~~rust
 pub fn routes(route: &mut Router) {
-    route.redirect("/", "/katalog");
+    route.redirect("/", "/katalog"); // 302 Found
     route.get("/katalog", products::index);
 }
-```
+~~~
 
-`route.redirect` menghasilkan **301 Moved Permanently** secara default. Kalau ingin 302 (sementara), framework biasanya punya `route.temporary_redirect` atau method serupa. Di base, `route.redirect` sudah cukup.
+`route.redirect` mengirim status **302 Found** (redirect sementara). Untuk redirect permanen, gunakan:
 
-Sekarang `products::index` hanya terpasang ke satu URI, dan `route('products::index')` di template tidak ambigu lagi.
+~~~rust
+route.permanent_redirect("/", "/katalog"); // 301 Moved Permanently
+~~~
+
+Contoh redirect di atas menggantikan route Welcome pada `/`. Jadi, jika ingin memakai redirect tersebut, hapus `route.get("/", welcome::show);` beserta import `welcome`. Jangan mendaftarkan route `GET /` dua kali.
+
+Redirect route tidak memiliki handler, sehingga tidak dibuat URL-nya melalui helper route berdasarkan handler. Gunakan URI tujuan secara langsung bila perlu menautkannya.
 
 ---
 
 ## 🎨 Layout — `resources/views/layouts/app.html`
 
-Semua halaman akan berbagi layout dasar (navigasi, styling, footer). Buat file `resources/views/layouts/app.html`:
+Setiap halaman katalog akan menggunakan layout yang sama. Buat file `resources/views/layouts/app.html`:
 
-```html
+~~~html
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><title>{{ title }} — {{ app_name }}</title></title>
-    {{ vite("resources/css/app.css") }}
+    <title>{{ title }} — {{ app_name }}</title>
+    {{ vite(["resources/css/app.css"]) }}
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900">
     <nav class="border-b bg-white">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
             <div class="flex items-center gap-6">
-                <a href="{{ route('products::index') }}" class="text-lg font-bold text-slate-900">
+                <a href="{{ route("products::index") }}" class="text-lg font-bold text-slate-900">
                     {{ app_name }}
                 </a>
-                <a href="{{ route('products::index') }}" class="text-sm text-slate-600 hover:text-slate-900">
+                <a href="{{ route("products::index") }}" class="text-sm text-slate-600 hover:text-slate-900">
                     Katalog
                 </a>
             </div>
         </div>
     </nav>
+
     <main class="mx-auto max-w-6xl px-6 py-8">
         {% block content %}{% endblock %}
     </main>
 </body>
 </html>
-```
+~~~
 
-Beberapa hal yang perlu dijelaskan:
+### 1. Global `app_name` berasal dari `APP_NAME`
 
-### 1. `{{ app_name }}` berasal dari `.env`
+Laravel Rust menyediakan global `app_name` dan `app_url` pada MiniJinja. Nilainya diambil dari konfigurasi aplikasi, sehingga layout dapat langsung menggunakan:
 
-`APP_NAME` di `.env` yang diisi di Bab 1 (`APP_NAME="Toko Grosir"`) dibaca oleh framework dan tersedia di template sebagai `app_name`. Kalau kosong, judul halaman akan kosong atau menampilkan `APP_NAME` literal — jadi pastikan sudah terisi.
+~~~html
+{{ app_name }}
+~~~
 
-### 2. `{{ vite("resources/css/app.css") }}` memuat CSS
+Kita tidak perlu mengirim `app_name` dari setiap handler. Jika suatu view memang perlu nama aplikasi yang berbeda, handler dapat mengirim nilai sendiri dengan key `app_name`; nilai lokal tersebut akan menggantikan global pada view itu.
 
-Helper `vite(...)` menghasilkan tag `<link rel="stylesheet">` (atau `<script>` untuk JS) dengan URL yang benar, termasuk cache busting di produksi. Ini yang menghubungkan Tailwind CSS v4 yang sudah dikonfigurasi di Bab 1 ke halaman.
+### 2. Template inheritance memakai nama view
 
-### 3. `{{ route('products::index') }}` menghasilkan URL
+Perhatikan bahwa layout dipanggil sebagai:
 
-Helper `route(...)` menerima **nama route** (bukan path) dan mengembalikan URL-nya. Di sini hasilnya `/katalog`. Helper ini penting karena kalau suatu saat URL diubah (misal dari `/katalog` menjadi `/produk`), kamu hanya perlu mengubah satu baris di `routes/web.rs` — semua tautan di template ikut menyesuaikan otomatis.
+~~~html
+{% extends "layouts.app" %}
+~~~
 
-### 4. `{% block content %}{% endblock %}` adalah placeholder
+Bukan `layouts/app.html`. Seperti nama view di Rust, referensi template menggunakan dot notation dan tidak menyertakan ekstensi file.
 
-Ini sintaks MiniJinja untuk template inheritance. Halaman anak (seperti `products/index.html`) akan mengisi blok ini dengan kontennya sendiri.
+### 3. Memuat Tailwind dengan helper Vite
+
+Skeleton v0.4.0 menggunakan `resources/js/app.tsx` sebagai entry point Vite dan file tersebut mengimpor CSS:
+
+~~~tsx
+import '../css/app.css';
+~~~
+
+Untuk halaman MiniJinja pada tutorial ini, kita akan mendaftarkan file CSS sebagai entry point tersendiri. Dengan begitu, halaman katalog dapat memuat CSS tanpa harus menjalankan bootstrap React/Inertia.
+
+Ubah bagian `laravel({ ... })` di `vite.config.ts` agar input-nya mencakup kedua entry point:
+
+~~~ts
+laravel({
+    input: ['resources/js/app.tsx', 'resources/css/app.css'],
+    refresh: ['resources/views/**'],
+    detectTls: false,
+}),
+~~~
+
+Pertahankan plugin dan konfigurasi lain dari skeleton. Jangan mengganti seluruh `vite.config.ts` hanya untuk mengubah daftar input.
+
+Kemudian layout memanggil:
+
+~~~html
+{{ vite(["resources/css/app.css"]) }}
+~~~
+
+Argumen helper Vite berbentuk daftar entry point. Pastikan nama entry point di template sama persis dengan yang didaftarkan pada konfigurasi Vite.
+
+### 4. Mengapa tidak memanggil `vite("resources/css/app.css")`?
+
+Helper Vite menerima kumpulan entry point. Mengirim satu string secara langsung bukan bentuk contoh API yang digunakan dokumentasi framework. Gunakan daftar seperti `["resources/css/app.css"]` agar bentuk pemanggilannya eksplisit.
 
 ---
 
@@ -208,87 +318,196 @@ Ini sintaks MiniJinja untuk template inheritance. Halaman anak (seperti `product
 
 Buat file `resources/views/products/index.html`:
 
-```html
-{% extends "layouts/app.html" %}
+~~~html
+{% extends "layouts.app" %}
 
 {% block content %}
 <h1 class="mb-6 text-2xl font-bold">{{ title }}</h1>
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
     {% for product in products %}
-    <div class="rounded-lg border bg-white p-4">
+    <article class="rounded-lg border bg-white p-4">
         <h2 class="font-semibold">{{ product.name }}</h2>
         <p class="mt-1 text-slate-600">Rp {{ product.price }}</p>
-    </div>
+    </article>
     {% endfor %}
 </div>
 {% endblock %}
-```
+~~~
 
-Beberapa hal:
+### 1. `extends` dan `block`
 
-### 1. `{% extends "layouts/app.html" %}`
+Baris `{% extends "layouts.app" %}` menyatakan bahwa view katalog mewarisi layout. Isi blok `content` akan ditempatkan pada blok bernama sama di layout.
 
-Baris ini menyatakan bahwa template ini **mewarisi** layout `app.html`. Semua konten di dalam `{% block content %}` akan diisikan ke `{% block content %}` milik layout. Ini yang membuat navigasi dan styling konsisten di semua halaman tanpa duplikasi.
+Dengan pola ini, navigasi, metadata dasar, dan struktur halaman tidak perlu ditulis ulang di setiap view.
 
-### 2. `{{ title }}` dan `{{ products }}` berasal dari `data!`
+### 2. Variabel template berasal dari data view
 
-Semua yang dikirim lewat `data!` di handler tersedia di template dengan nama yang sama. `title` menjadi `{{ title }}`, `products` menjadi `{{ products }}`.
+Handler mengirim `title` dan `products` melalui `data!`. MiniJinja kemudian dapat mengaksesnya dengan nama yang sama:
 
-### 3. Iterasi `{% for product in products %}`
+- `{{ title }}` menampilkan judul katalog.
+- `products` menjadi kumpulan data yang dapat diiterasi.
+- `product.name` dan `product.price` mengakses field dari setiap produk.
 
-MiniJinja bisa mengiterasi `Vec` yang di-serialize menjadi array JSON. Setiap item adalah object dengan field `name` dan `price`, sesuai struct `ProductPreview`.
+### 3. Loop `for`
 
-### 4. Akses `product.name` dan `product.price`
+MiniJinja menggunakan sintaks Jinja untuk iterasi:
 
-Di template, akses field struct memakai titik (`.`) — sama seperti di Rust. Kalau struct-nya `ProductPreview { name, price }`, maka di template jadi `{{ product.name }}` dan `{{ product.price }}`.
+~~~html
+{% for product in products %}
+    <h2>{{ product.name }}</h2>
+{% endfor %}
+~~~
+
+Karena `products` merupakan `Vec<ProductPreview>` yang diserialisasi, setiap item tersedia sebagai object dengan field `name` dan `price`.
+
+### 4. Output template di-escape secara otomatis
+
+Nilai yang ditampilkan melalui `{{ ... }}` di-escape untuk HTML secara otomatis. Ini penting ketika data nantinya berasal dari input pengguna atau database.
+
+Jangan menggunakan output HTML mentah untuk data yang tidak dipercaya. Untuk kebutuhan menampilkan markup tepercaya, framework menyediakan mekanisme khusus seperti `Html::raw` dan `View::with_html`; itu bukan kebutuhan katalog statis pada bab ini.
 
 ---
 
 ## 🚀 Menjalankan dan Verifikasi
 
-Setelah semua file di atas ada, jalankan:
+Setelah handler, route, layout, dan view selesai dibuat, jalankan pemeriksaan kompilasi:
 
-```bash
+~~~bash
 cargo check
-```
+~~~
 
-Kalau lolos, lanjut:
+Lalu periksa daftar route:
 
-```bash
+~~~bash
+laravel route:list
+~~~
+
+Jika CLI global tidak tersedia, perintah aplikasi juga dapat dijalankan melalui Cargo:
+
+~~~bash
+cargo run -- route:list
+~~~
+
+Pastikan route `GET /katalog` mengarah ke handler `app::http::handlers::products::index`.
+
+Untuk menjalankan server dan Vite secara bersamaan, gunakan script pengembangan skeleton:
+
+~~~bash
+npm run dev
+~~~
+
+Script tersebut menjalankan proses server, queue worker, dan Vite sesuai konfigurasi `package.json`. Buka:
+
+~~~text
+http://127.0.0.1:8000/katalog
+~~~
+
+Jika hanya ingin menjalankan server Rust tanpa Vite:
+
+~~~bash
 cargo run
-```
+~~~
 
-Buka `http://localhost:8000/katalog` di browser. Yang seharusnya terlihat:
+Namun, untuk melihat perubahan CSS selama pengembangan, Vite harus berjalan. Karena itu, gunakan `npm run dev` ketika memverifikasi styling halaman.
 
-- Navigasi dengan nama toko (`Toko Grosir`) dan tautan `Katalog`.
-- Judul `Katalog Produk`.
-- Empat kartu produk: Beras 5kg, Minyak Goreng 2L, Gula Pasir 1kg, Tepung Terigu 1kg — masing-masing dengan harga.
-- Styling Tailwind aktif: kartu berwarna putih, sudut membulat, teks abu-abu, layout grid.
+### Hasil yang diharapkan
 
-Buka `http://localhost:8000/` — kalau kamu menambahkan `route.redirect("/", "/katalog")`, browser akan langsung diarahkan ke `/katalog`. Kalau tidak, akan mengembalikan 404. Keduanya valid.
+Halaman `/katalog` menampilkan:
 
-### Kalau halaman tidak tampil seperti yang diharapkan
+- Navigasi dengan nama toko dari `APP_NAME`.
+- Judul halaman **Katalog Produk**.
+- Empat produk: Beras 5kg, Minyak Goreng 2L, Gula Pasir 1kg, dan Tepung Terigu 1kg.
+- Harga masing-masing produk.
+- Kartu produk dengan styling Tailwind CSS.
 
-Beberapa gejala umum dan penyebabnya, langsung dari setup ini:
+Route `/` tetap menampilkan halaman Welcome bawaan skeleton, kecuali kamu memilih menggantinya dengan redirect 302 atau 301 seperti bagian sebelumnya.
 
-- **404 di `/katalog`** → route belum terdaftar. Cek `laravel route:list` apakah `GET /katalog → products::index` muncul.
-- **Template tidak ditemukan** → path `view("products.index", ...)` tidak cocok dengan lokasi file. Pastikan file ada di `resources/views/products/index.html`.
-- **`the trait bound ProductPreview: Serialize is not satisfied`** → lupa `#[derive(Serialize)]`. Ini terjadi pada **struct apa pun** yang dikirim ke `data!`, bukan hanya `ProductPreview`.
-- **CSS tidak aktif** → `{{ vite("resources/css/app.css") }}` belum dipakai di layout, atau `vite.config.ts` belum mendaftarkan `resources/css/app.css` di `input`. Cek ulang setup Tailwind di Bab 1.
-- **`handles more than one route`** → satu handler dipasang ke dua URI. Hapus salah satu, ganti dengan `route.redirect`.
+---
+
+## 🧯 Masalah yang Sering Ditemui
+
+### `unresolved import crate::http::handlers::products`
+
+Penyebab paling umum adalah file `products.rs` belum dibuat atau modul belum dideklarasikan.
+
+Periksa:
+
+- File `src/http/handlers/products.rs` tersedia.
+- `src/http/handlers/mod.rs` memiliki `pub mod products;`.
+- `src/http/mod.rs` tetap mendeklarasikan `pub mod handlers;`.
+
+### `the trait bound ProductPreview: Serialize is not satisfied`
+
+Struct yang dikirim melalui `data!` belum memiliki derive `Serialize` atau salah satu field di dalamnya tidak dapat diserialisasi.
+
+Pastikan ada:
+
+~~~rust
+use serde::Serialize;
+
+#[derive(Serialize)]
+struct ProductPreview {
+    name: String,
+    price: i64,
+}
+~~~
+
+### Halaman mengembalikan 404
+
+Periksa apakah `GET /katalog` sudah muncul pada:
+
+~~~bash
+laravel route:list
+~~~
+
+Pastikan route file web masih didaftarkan pada `src/app.rs` melalui `routing.web(routes::web::routes)`.
+
+### Template tidak ditemukan
+
+Nama view `products.index` harus cocok dengan file:
+
+~~~text
+resources/views/products/index.html
+~~~
+
+Untuk layout, gunakan nama `layouts.app` pada `extends`, bukan path file lengkap.
+
+### Halaman gagal dirender karena variabel tidak ditemukan
+
+MiniJinja akan melaporkan error jika template membaca variabel yang tidak diberikan. Pastikan handler mengirim semua variabel yang dipakai view, misalnya `title` dan `products`.
+
+`app_name` dan `app_url` merupakan global bawaan MiniJinja Laravel Rust, sehingga tidak perlu dikirim manual.
+
+### Link route gagal dirender
+
+Pastikan string handler pada template sesuai dengan path yang ditampilkan oleh `laravel route:list`. Untuk contoh ini, gunakan `products::index`.
+
+Jika satu handler dipasang pada beberapa URI berbeda, helper URL tidak dapat menentukan URI tunggal. Pertahankan satu URI kanonis untuk `products::index`.
+
+### CSS tidak muncul
+
+Periksa tiga hal:
+
+1. `vite.config.ts` mendaftarkan `resources/css/app.css` sebagai input Vite.
+2. Layout memanggil `vite(["resources/css/app.css"])`.
+3. Vite sedang berjalan melalui `npm run dev` atau aset sudah dibuat dengan `npm run build`.
+
+Jangan hanya memeriksa apakah file CSS ada. File tersebut juga harus diproses dan terdaftar sebagai entry point Vite.
 
 ---
 
 ## 🗓️ Perintah Harian (Bab 2)
 
-Selain perintah dari Bab 1:
+Perintah yang digunakan pada bab ini:
 
-```bash
-laravel route:list     # lihat semua route terdaftar (harusnya sudah ada /katalog)
-```
+~~~bash
+cargo check
+laravel route:list
+npm run dev
+~~~
 
-Perintah ini penting setiap kali menambah route baru — membantu memastikan route benar-benar terdaftar, tidak ambigu, dan nama handler sesuai dengan yang dipakai di template.
+Gunakan `laravel route:list` setiap kali menambah atau mengubah route. Perintah tersebut membantu memastikan URI dan handler yang didaftarkan sesuai dengan yang dipakai oleh template.
 
 ---
 
@@ -296,27 +515,32 @@ Perintah ini penting setiap kali menambah route baru — membantu memastikan rou
 
 Di akhir bab ini, proyek sudah:
 
-- Punya handler pertama `products::index` yang mengembalikan `View`.
-- Punya route `/katalog` yang mengarah ke handler tersebut.
-- Punya layout `layouts/app.html` yang dipakai bersama.
-- Punya view `products/index.html` dengan iterasi `{% for %}`.
-- Bisa diakses di browser di `http://localhost:8000/katalog` dengan data statis 4 produk.
+- Memiliki handler `products::index` yang menyiapkan data statis dan mengembalikan `View`.
+- Memiliki route `GET /katalog` yang terhubung ke handler tersebut.
+- Memiliki layout `layouts.app` dan view `products.index`.
+- Menggunakan MiniJinja untuk merender HTML.
+- Menggunakan helper `route(...)` untuk membuat tautan berdasarkan handler.
+- Menggunakan helper `vite(...)` untuk memuat entry point CSS.
+- Memiliki empat produk contoh yang tampil di halaman katalog.
 
-Aturan yang sudah berlaku dan akan terus dipakai:
+Aturan yang dipakai selanjutnya:
 
-- **Satu handler, satu URI.** URI alias memakai `route.redirect`.
-- **Semua nilai di `data!` harus `Serialize`.** Struct kustom perlu `#[derive(Serialize)]`.
-- **Nama route berasal dari `modul::fungsi`.** Mengubah nama fungsi berarti mengubah nama route di template.
-- **Return type handler adalah `laravel::Result<View>`** (atau `laravel::Result<Response>` untuk yang mengembalikan response mentah). Jangan pernah `laravel::Result` tanpa parameter.
+- **Satu handler, satu URI kanonis.** URL generator tidak dapat memilih jika handler yang sama menangani beberapa URI berbeda.
+- **Data view harus dapat diserialisasi.** Struct kustom yang dikirim melalui `data!` perlu derive `Serialize`.
+- **Nama view memakai dot notation.** Contoh `products.index` mengarah ke `resources/views/products/index.html`.
+- **Template memakai nama handler untuk URL.** Contoh `route("products::index")`.
+- **Redirect 302 dan 301 berbeda.** Gunakan `route.redirect` untuk 302 dan `route.permanent_redirect` untuk 301.
+- **MiniJinja menyediakan global `app_name` dan `app_url`.** Keduanya berasal dari konfigurasi aplikasi.
 
-Yang **belum** ada dan akan muncul di bab berikutnya:
+Yang belum dibahas:
 
-- Model `Product` dan database (Bab 3) — data statis di handler diganti dengan query.
-- `Query<ProductFilters>`, `#[derive(Serialize)]` pada struct query, validasi input (Bab 4).
-- Auth, login, session, role (Bab 5–6).
-- Handler untuk admin, member, kasir, gudang (Bab 7–10).
+- Model `Product` dan database (Bab 3).
+- Query database dan filter katalog (Bab 4).
+- Autentikasi, session, dan role (Bab 5–6).
+- Fitur kasir, gudang, dan pengelolaan toko (Bab 7–10).
 
-Bab berikutnya, [`03-model-database-seeder.md`](./03-model-database-seeder.md), mengganti data statis `ProductPreview` dengan model `Product` yang benar-benar tersimpan di database, lengkap dengan migration dan seeder barang contoh.
+Bab berikutnya, [`03-model-database-seeder.md`](./03-model-database-seeder.md), mengganti data statis `ProductPreview` dengan model `Product` yang tersimpan di database, lengkap dengan migration dan seeder.
 
 ---
+
 ###### [← Sebelumnya: 01 — Setup & Instalasi](./01-setup-instalasi.md) | [Daftar Isi](./README.md) | [Lanjut ke 03: Model, Database, & Seeder →](./03-model-database-seeder.md)

@@ -124,7 +124,6 @@ Buat `src/http/handlers/gudang.rs`:
 
 ~~~rust
 use laravel::auth::Auth;
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::view::View;
@@ -161,7 +160,7 @@ pub async fn receive(
         laravel::abort!(401);
     };
 
-    laravel::db::transaction(async |tx| {
+    laravel::laravel::db::transaction(async |tx| {
         let Some(mut product) = Product::find(input.product_id).await? else {
             laravel::abort!(404);
         };

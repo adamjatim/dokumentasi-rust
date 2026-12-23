@@ -73,7 +73,7 @@ use laravel::time::Timestamp;
 #[model]
 pub struct Order {
     pub id: i64,
-    pub user_id: u64,
+    pub user_id: i64,
     pub order_type: String,
     pub status: String,
     pub total: i64,
@@ -321,7 +321,7 @@ pub async fn store_order(
         }
 
         let order = create!(Order {
-            user_id: user.id,
+            user_id: user.id as i64,
             order_type: "pos",
             status: "completed",
             total,

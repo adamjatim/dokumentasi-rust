@@ -370,6 +370,15 @@ Beberapa variabel penting:
 
 Generator Laravel CLI membuat file .env dan menghasilkan APP_KEY secara otomatis. Jangan mengosongkan atau membagikan nilai tersebut. Jangan commit .env ke repository karena file ini dapat berisi rahasia.
 
+Untuk contoh aplikasi pada dokumentasi ini, atur setidaknya dua nilai berikut pada `.env`:
+
+~~~env
+APP_NAME="Toko Grosir"
+APP_URL=http://127.0.0.1:8000
+~~~
+
+Nilai `APP_NAME` digunakan global `app_name` pada template MiniJinja, sedangkan `APP_URL` menjadi URL dasar saat aplikasi membuat URL di luar request.
+
 Untuk pengembangan lokal, konfigurasi APP_DEBUG=true dapat membantu diagnosis. Sebelum deployment, ubah konfigurasi lingkungan ke mode produksi dan nonaktifkan debug.
 
 ---

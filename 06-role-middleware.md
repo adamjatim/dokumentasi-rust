@@ -147,6 +147,7 @@ Buat `src/http/handlers/dashboard.rs`:
 
 ~~~rust
 use laravel::prelude::*;
+use laravel::view::View;
 
 #[laravel::auth::page(home)]
 pub async fn show() -> View {

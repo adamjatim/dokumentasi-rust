@@ -56,7 +56,7 @@ pub struct Product {
 
 Pertahankan import `model` dan `Timestamp` serta semua field yang sudah ada. Hapus field `stock` karena kolomnya telah diubah namanya oleh migration.
 
-## 📜 Model StockMovement
+## 🧾 Model StockMovement
 
 Buat `src/models/stock_movement.rs`:
 
@@ -117,16 +117,15 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 Kolom `product_id` dan `user_id` memakai foreign key. Jika produk dihapus, riwayat pergerakan produk ikut terhapus karena `cascade_on_delete` pada contoh ini. Untuk sistem audit produksi, pertimbangkan kebijakan penghapusan yang lebih ketat—misalnya soft delete atau restrict—agar ledger historis tidak hilang.
 
-## 📥 Barang Masuk dan Pemindahan ke Etalase
+## 📥 Handler Gudang
 
-Buat `src/http/handlers/gudang.rs`. Dua operasi utama harus mengubah stok dan mencatat ledger dalam transaksi yang sama.
-
-Input:
+Buat `src/http/handlers/gudang.rs`:
 
 ~~~rust
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::view::View;
 
 use crate::models::{Product, StockMovement, User};
 
@@ -140,18 +139,35 @@ pub struct StockInput {
     pub note: Option<String>,
 }
 
+pub async fn index() -> laravel::Result<View> {
+    let products = Product::query()
+        .order_by(Product::name.asc())
+        .get()
+        .await?;
+
+    Ok(view("gudang.index", data! {
+        title => "Stok Gudang",
+        products,
+    }))
+}
+
 pub async fn receive(
     auth: Auth<User>,
     Valid(input): Valid<StockInput>,
 ) -> laravel::Result<Redirect> {
-    let user = auth.user().await?.ok_or_else(|| laravel::abort(401))?;
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
 
     db::transaction(async |_tx| {
         let Some(mut product) = Product::find(input.product_id).await? else {
             laravel::abort!(404);
         };
 
-        update!(product { stock_gudang: product.stock_gudang + input.quantity }).await?;
+        update!(product {
+            stock_gudang: product.stock_gudang + input.quantity,
+        })
+        .await?;
 
         create!(StockMovement {
             product_id: product.id,
@@ -170,39 +186,210 @@ pub async fn receive(
 
     Ok(Redirect::back())
 }
+
+pub async fn send_to_etalase(
+    auth: Auth<User>,
+    Valid(input): Valid<StockInput>,
+) -> laravel::Result<Redirect> {
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
+
+    db::transaction(async |_tx| {
+        let Some(mut product) = Product::find(input.product_id).await? else {
+            laravel::abort!(404);
+        };
+
+        if product.stock_gudang < input.quantity {
+            laravel::abort!(422, "Stok gudang tidak cukup.");
+        }
+
+        update!(product {
+            stock_gudang: product.stock_gudang - input.quantity,
+            stock_etalase: product.stock_etalase + input.quantity,
+        })
+        .await?;
+
+        create!(StockMovement {
+            product_id: product.id,
+            r#type: "move",
+            quantity: input.quantity,
+            from_location: Some("gudang".into()),
+            to_location: Some("etalase".into()),
+            note: input.note.clone(),
+            user_id: Some(user.id),
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(Redirect::back())
+}
 ~~~
 
-Untuk `send_to_etalase`, validasi stok gudang sebelum mengurangi gudang dan menambah etalase. Di dalam transaksi yang sama:
+`receive` menambah stok gudang. `send_to_etalase` memindahkan stok dari gudang ke etalase. Kedua operasi memakai `db::transaction` agar perubahan stok dan catatan ledger berhasil atau gagal bersama-sama.
+
+## 📦 Handler Penyesuaian Etalase
+
+Buat `src/http/handlers/etalase.rs`:
 
 ~~~rust
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::view::View;
+
+use crate::models::{Product, StockMovement, User};
+use crate::http::handlers::gudang::StockInput;
+
+pub async fn index() -> laravel::Result<View> {
+    let products = Product::query()
+        .order_by(Product::name.asc())
+        .get()
+        .await?;
+
+    Ok(view("etalase.index", data! {
+        title => "Stok Etalase",
+        products,
+    }))
+}
+
+pub async fn adjust(
+    auth: Auth<User>,
+    Valid(input): Valid<StockInput>,
+) -> laravel::Result<Redirect> {
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
+
+    db::transaction(async |_tx| {
+        let Some(mut product) = Product::find(input.product_id).await? else {
+            laravel::abort!(404);
+        };
+
+        if product.stock_etalase < input.quantity {
+            laravel::abort!(422, "Stok etalase tidak cukup.");
+        }
+
+        update!(product {
+            stock_etalase: product.stock_etalase - input.quantity,
+        })
+        .await?;
+
+        create!(StockMovement {
+            product_id: product.id,
+            r#type: "adjustment",
+            quantity: input.quantity,
+            from_location: Some("etalase".into()),
+            to_location: None::<String>,
+            note: input.note.clone(),
+            user_id: Some(user.id),
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(Redirect::back())
+}
+~~~
+
+Contoh ini mencatat penarikan stok dari etalase, misalnya barang rusak. Jika kelak perlu penyesuaian stok gudang, buat operasi terpisah dengan otorisasi dan lokasi yang eksplisit; jangan menerima nama kolom atau lokasi sembarang dari request.
+
+## 📉 Update Kasir — Kurangi Stok Etalase
+
+Di `kasir::store_order` dari Bab 9, ubah pemeriksaan stok menjadi `stock_etalase`. Pada loop item order, pola intinya:
+
+~~~rust
+if product.stock_etalase < item.quantity {
+    laravel::abort!(422, "Stok etalase tidak cukup.");
+}
+
 update!(product {
-    stock_gudang: product.stock_gudang - input.quantity,
-    stock_etalase: product.stock_etalase + input.quantity,
-}).await?;
+    stock_etalase: product.stock_etalase - item.quantity,
+})
+.await?;
 
 create!(StockMovement {
     product_id: product.id,
-    r#type: "move",
-    quantity: input.quantity,
-    from_location: Some("gudang".into()),
-    to_location: Some("etalase".into()),
-    note: input.note.clone(),
+    r#type: "sale",
+    quantity: item.quantity,
+    from_location: Some("etalase".into()),
+    to_location: None::<String>,
+    note: Some(format!("Order {}", order.id)),
     user_id: Some(user.id),
-}).await?;
+})
+.await?;
 ~~~
 
-Jangan menjalankan update stok dan insert ledger di luar transaksi yang sama. Jika salah satunya gagal, database harus membatalkan keduanya.
+Letakkan operasi ini di dalam transaksi yang sama dengan pembuatan order dan order items. Jangan mengurangi `stock_gudang` saat transaksi kasir. Jika stok etalase tidak cukup, tolak transaksi; jangan memaksa stok menjadi nol menggunakan `max(0)`.
 
-## 📉 Penjualan Mengurangi Stok Etalase
+## 🧾 Update Form Admin Produk
 
-Kembali ke handler `kasir::store_order` dari Bab 9. Ubah pemeriksaan dan pengurangan stok dari `stock` menjadi `stock_etalase`. Saat transaksi disimpan:
+Form CRUD Bab 8 sebelumnya mengelola field `stock`. Setelah perubahan model, ubah field input admin menjadi `stock_gudang`. Produk baru mulai dengan stok etalase nol:
 
-1. Periksa `product.stock_etalase >= item.quantity`.
-2. Kurangi `stock_etalase`.
-3. Buat `StockMovement` bertipe `sale` dengan `from_location = Some("etalase")`.
-4. Lakukan semuanya di dalam transaksi order yang sudah dibuat pada Bab 9.
+~~~rust
+#[laravel::input(fills = Product)]
+#[validate(authenticated)]
+pub struct StoreProduct {
+    // field SKU, nama, kategori, harga, dan harga member tetap sama
+    #[validate(required, min_value(0))]
+    pub stock_gudang: i64,
+}
+~~~
 
-Jangan mengurangi `stock_gudang` saat transaksi kasir. Jika stok etalase tidak cukup, kasir harus menolak transaksi; jangan memaksa stok menjadi nol menggunakan `max(0)`.
+Pada handler create, isi `stock_etalase` secara eksplisit dan gunakan fill struct untuk field yang diizinkan:
+
+~~~rust
+create!(Product {
+    stock_etalase: 0,
+    published_at: None,
+    ..input
+})
+.await?;
+~~~
+
+Untuk form edit, gunakan `stock_gudang`. Jangan izinkan form admin mengubah stok etalase karena itu dikelola oleh alur gudang/etalase.
+
+Pada view katalog dan detail produk, ganti tampilan `product.stock` menjadi `product.stock_etalase`.
+
+## 🧭 Route dan Role
+
+Tambahkan route ke `src/routes/web.rs`. Pastikan `Authenticate` dipasang sebelum middleware role:
+
+~~~rust
+route
+    .prefix("/gudang")
+    .middleware(Authenticate)
+    .middleware(require_role(&["gudang", "admin"]))
+    .group(|route| {
+        route.get("/", gudang::index);
+        route.post("/receive", gudang::receive);
+        route.post("/send-to-etalase", gudang::send_to_etalase);
+    });
+
+route
+    .prefix("/etalase")
+    .middleware(Authenticate)
+    .middleware(require_role(&["penata_barang", "admin"]))
+    .group(|route| {
+        route.get("/", etalase::index);
+        route.post("/adjust", etalase::adjust);
+    });
+
+route
+    .prefix("/stok")
+    .middleware(Authenticate)
+    .middleware(require_role(&["gudang", "penata_barang", "admin"]))
+    .group(|route| {
+        route.get("/riwayat", stock_history::index);
+    });
+~~~
+
+Tambahkan modul handler `gudang`, `etalase`, dan `stock_history` pada `src/http/handlers/mod.rs`. Pastikan nilai role yang dibuat oleh seeder sama persis dengan nilai yang diperiksa middleware.
 
 ## 🧾 Riwayat Pergerakan Stok
 
@@ -228,33 +415,7 @@ pub async fn index() -> laravel::Result<View> {
 }
 ~~~
 
-Buat view `resources/views/stock_history/index.html` untuk menampilkan waktu, produk, tipe, jumlah, lokasi asal, lokasi tujuan, dan catatan. Gunakan `m.r#type` pada Rust; field hasil serialisasi tetap bernama `type` dalam template, sehingga dapat diakses sebagai `m.type` atau `m["type"]` jika parser template memerlukannya.
-
-## 🧭 Route dan Role
-
-Tambahkan route dengan middleware role:
-
-~~~rust
-route
-    .prefix("/gudang")
-    .middleware(Authenticate)
-    .middleware(require_role(&["gudang", "admin"]))
-    .group(|route| {
-        route.get("/", gudang::index);
-        route.post("/receive", gudang::receive);
-        route.post("/send-to-etalase", gudang::send_to_etalase);
-    });
-
-route
-    .prefix("/stok")
-    .middleware(Authenticate)
-    .middleware(require_role(&["gudang", "penata_barang", "admin"]))
-    .group(|route| {
-        route.get("/riwayat", stock_history::index);
-    });
-~~~
-
-Buat handler dan route `etalase` tersendiri untuk penata barang. Pastikan route-role, data seeder, dan string role pada model `User` konsisten.
+View dapat membaca `m.type` untuk nilai kolom yang berasal dari field Rust `r#type`. Jika akses atribut tersebut bentrok dengan parser template, gunakan akses item `m["type"]`.
 
 ## 🚀 Verifikasi
 
@@ -270,8 +431,9 @@ Uji alur berikut:
 - Barang masuk menambah `stock_gudang` dan mencatat `in`.
 - Pemindahan mengurangi `stock_gudang`, menambah `stock_etalase`, dan mencatat `move`.
 - Penjualan mengurangi `stock_etalase` dan mencatat `sale`.
-- Penyesuaian stok mencatat `adjustment`.
+- Penyesuaian mengurangi stok etalase dan mencatat `adjustment`.
 - Role yang tidak berhak menerima 403.
+- Kegagalan insert ledger membatalkan perubahan stok karena keduanya berada dalam transaksi.
 
 ## 🧯 Catatan Jebakan
 

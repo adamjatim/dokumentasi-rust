@@ -250,7 +250,12 @@ pub async fn checkout(session: Session) -> laravel::Result<View> {
     let mut total = 0_i64;
 
     for item in cart {
-        let Some(product) = Product::find(item.product_id).await? else {
+        let Some(product) = Product::query()
+                .filter(Product::id.eq(item.product_id))
+                .lock_for_update()
+                .first()
+                .await?
+            else {
             continue;
         };
 
@@ -320,7 +325,7 @@ pub async fn store_order(
         })
         .await?;
 
-        for (item, product, subtotal) in lines {
+        for (item, mut product, subtotal) in lines {
             create!(OrderItem {
                 order_id: order.id,
                 product_id: product.id,

@@ -31,6 +31,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("order_number").nullable();
             table.string("address").nullable();
             table.string("phone").nullable();
+            table.foreign_id("courier_id").nullable().references("users").null_on_delete();
             table.timestamp("shipping_at").nullable();
             table.timestamp("delivered_at").nullable();
         })
@@ -55,6 +56,7 @@ pub order_type: String,
 pub order_number: Option<String>,
 pub address: Option<String>,
 pub phone: Option<String>,
+pub courier_id: Option<u64>,
 pub shipping_at: Option<Timestamp>,
 pub delivered_at: Option<Timestamp>,
 ```
@@ -90,6 +92,131 @@ fn write_cart(session: &Session, cart: Vec<CartItem>) {
 ```
 
 Simpan hanya ID produk dan quantity. Harga, nama, status publikasi, dan ketersediaan stok harus dibaca ulang dari database ketika halaman keranjang ditampilkan dan ketika checkout diproses. Jangan menyimpan harga dari request browser sebagai sumber kebenaran.
+
+### Handler keranjang online
+
+Tambahkan input dan handler berikut ke `src/http/handlers/online_cart.rs`. Session hanya menyimpan ID produk dan jumlah; data harga ditampilkan dari database.
+
+```rust
+use laravel::prelude::*;
+use laravel::view::View;
+
+use crate::models::Product;
+
+#[derive(Serialize)]
+pub struct OnlineCartRow {
+    pub product_id: i64,
+    pub name: String,
+    pub price: i64,
+    pub quantity: i64,
+    pub subtotal: i64,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct AddOnlineCartItem {
+    #[validate(required, min_value(1))]
+    pub product_id: i64,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateOnlineCartItem {
+    #[validate(required, min_value(1))]
+    pub product_id: i64,
+    #[validate(required, min_value(0), max_value(999))]
+    pub quantity: i64,
+}
+
+pub async fn show(session: Session) -> laravel::Result<View> {
+    let cart = read_cart(&session);
+    let mut rows = Vec::new();
+    let mut total = 0_i64;
+
+    for item in cart {
+        let Some(product) = Product::find(item.product_id).await? else {
+            continue;
+        };
+
+        if product.published_at.is_none() || item.quantity <= 0 {
+            continue;
+        }
+
+        let subtotal = product.price * item.quantity;
+        total += subtotal;
+        rows.push(OnlineCartRow {
+            product_id: product.id,
+            name: product.name,
+            price: product.price,
+            quantity: item.quantity,
+            subtotal,
+        });
+    }
+
+    Ok(view("online_cart.index", data! {
+        title => "Keranjang Belanja",
+        rows,
+        total,
+    }))
+}
+
+pub async fn add(
+    session: Session,
+    Valid(input): Valid<AddOnlineCartItem>,
+) -> laravel::Result<Redirect> {
+    let Some(product) = Product::find(input.product_id).await? else {
+        laravel::abort!(404);
+    };
+
+    if product.published_at.is_none() {
+        laravel::abort!(404);
+    }
+
+    let mut cart = read_cart(&session);
+    if let Some(item) = cart.iter_mut().find(|item| item.product_id == product.id) {
+        if item.quantity >= 999 {
+            laravel::abort!(422, "Jumlah maksimum per produk adalah 999.");
+        }
+        item.quantity += 1;
+    } else {
+        cart.push(CartItem {
+            product_id: product.id,
+            quantity: 1,
+        });
+    }
+
+    write_cart(&session, cart);
+    Ok(Redirect::to("/keranjang"))
+}
+
+pub async fn update(
+    session: Session,
+    Valid(input): Valid<UpdateOnlineCartItem>,
+) -> laravel::Result<Redirect> {
+    let mut cart = read_cart(&session);
+
+    if input.quantity == 0 {
+        cart.retain(|item| item.product_id != input.product_id);
+    } else if let Some(item) = cart.iter_mut().find(|item| item.product_id == input.product_id) {
+        item.quantity = input.quantity;
+    }
+
+    write_cart(&session, cart);
+    Ok(Redirect::to("/keranjang"))
+}
+
+pub async fn remove(
+    session: Session,
+    Params(product_id): Params<i64>,
+) -> Redirect {
+    let mut cart = read_cart(&session);
+    cart.retain(|item| item.product_id != product_id);
+    write_cart(&session, cart);
+    Redirect::to("/keranjang")
+}
+```
+
+
 
 ## 🧾 Checkout — Implementasi Transaksi
 
@@ -219,28 +346,139 @@ Jika satu produk tidak tersedia atau satu insert/update gagal, error keluar dari
 
 ## 🚚 Status Pengiriman
 
-Gunakan status yang konsisten. Kolom `order_type` membedakan `pos` dan `online`; kolom `status` menyimpan status prosesnya:
+Migration Bab ini menambahkan `courier_id` sebagai foreign key nullable ke `users`. Admin menetapkan kurir; kurir hanya dapat mengubah status order yang ditugaskan kepadanya.
 
-| Status | Arti | Perubahan yang diizinkan |
-|---|---|---|
-| `pending` | Pesanan dibuat, menunggu kurir | → `shipping`, atau → `cancelled` pada Bab 13 |
-| `shipping` | Pesanan sedang diantar | → `delivered` |
-| `delivered` | Pesanan diterima | Status akhir |
-| `completed` | Transaksi POS selesai | Status akhir POS |
-
-Handler kurir harus memeriksa status saat ini sebelum mengubahnya. Gunakan `update!` untuk perubahan model, bukan method `.save()`:
+Tambahkan handler berikut pada `src/http/handlers/courier_orders.rs`:
 
 ```rust
-update!(order {
-    status: "shipping",
-    shipping_at: Some(laravel::now()),
-})
-.await?;
+use laravel::auth::Auth;
+use laravel::model::update;
+use laravel::prelude::*;
+
+use crate::models::{Order, User};
+
+pub async fn assign(
+    auth: Auth<User>,
+    order: Order,
+    Valid(input): Valid<AssignCourierInput>,
+) -> laravel::Result<Redirect> {
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
+    if user.role != "admin" {
+        laravel::abort!(403);
+    }
+
+    let Some(courier) = User::find(input.courier_id).await? else {
+        laravel::abort!(404, "Kurir tidak ditemukan.");
+    };
+    if courier.role != "kurir" {
+        laravel::abort!(422, "User yang dipilih bukan kurir.");
+    }
+
+    laravel::db::transaction_with_attempts(3, async |_tx| {
+        let Some(mut current) = Order::query()
+            .filter(Order::id.eq(order.id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            laravel::abort!(404);
+        };
+
+        if current.order_type != "online" || current.status != "pending" {
+            laravel::abort!(422, "Hanya order online pending yang dapat ditugaskan.");
+        }
+
+        update!(current { courier_id: Some(courier.id) }).await?;
+        Ok(())
+    })
+    .await?;
+
+    Ok(Redirect::back())
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct AssignCourierInput {
+    #[validate(required, min_value(1))]
+    pub courier_id: u64,
+}
+
+pub async fn mark_shipping(
+    auth: Auth<User>,
+    order: Order,
+) -> laravel::Result<Redirect> {
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
+
+    laravel::db::transaction_with_attempts(3, async |_tx| {
+        let Some(mut current) = Order::query()
+            .filter(Order::id.eq(order.id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            laravel::abort!(404);
+        };
+
+        if current.courier_id != Some(user.id) && user.role != "admin" {
+            laravel::abort!(403);
+        }
+        if current.status != "pending" {
+            laravel::abort!(422, "Order bukan dalam status pending.");
+        }
+
+        update!(current {
+            status: "shipping",
+            shipping_at: Some(laravel::now()),
+        })
+        .await?;
+        Ok(())
+    })
+    .await?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn mark_delivered(
+    auth: Auth<User>,
+    order: Order,
+) -> laravel::Result<Redirect> {
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
+
+    laravel::db::transaction_with_attempts(3, async |_tx| {
+        let Some(mut current) = Order::query()
+            .filter(Order::id.eq(order.id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
+            laravel::abort!(404);
+        };
+
+        if current.courier_id != Some(user.id) && user.role != "admin" {
+            laravel::abort!(403);
+        }
+        if current.status != "shipping" {
+            laravel::abort!(422, "Order belum dalam proses pengiriman.");
+        }
+
+        update!(current {
+            status: "delivered",
+            delivered_at: Some(laravel::now()),
+        })
+        .await?;
+        Ok(())
+    })
+    .await?;
+
+    Ok(Redirect::back())
+}
 ```
-
-Contoh ini menunjukkan pola update model. Bungkus perubahan status dan pencatatan audit tambahan dalam transaksi jika satu aksi mengubah lebih dari satu record.
-
-Untuk mencegah kurir mengubah status order sembarang, lindungi route dengan autentikasi dan role `kurir` atau `admin`. Jika satu order harus ditugaskan ke satu kurir, tambahkan `courier_id` melalui migration tersendiri dan periksa kepemilikan assignment pada setiap aksi. Jangan mengandalkan tombol yang disembunyikan di view.
 
 ## 🧭 Route dan Role
 
@@ -248,9 +486,58 @@ Gunakan role konsisten yang diperkenalkan pada Bab 6:
 
 - `member` untuk pembeli yang login.
 - `kurir` untuk petugas pengiriman.
-- `admin` untuk pengawasan dan tindakan administratif.
+- `admin` untuk pengawasan dan penugasan kurir.
 
-Route keranjang dan checkout harus dilindungi `Authenticate` dan role `member`. Route operasional kurir harus dilindungi `Authenticate` dan middleware role. Member hanya boleh membaca order miliknya; pemeriksaan kepemilikan wajib dilakukan di handler/policy, bukan hanya dengan menyaring daftar pada halaman. Gunakan route model binding untuk mengambil `Order`, lalu bandingkan `order.user_id` dengan ID user aktif sebelum mengirim data order ke view.
+Daftarkan modul `online_cart` dan `courier_orders` pada `src/http/handlers/mod.rs`. Tambahkan route ke `src/routes/web.rs`:
+
+```rust
+use laravel::auth::Authenticate;
+use laravel::prelude::*;
+
+use crate::http::handlers::{courier_orders, online_cart, orders};
+use crate::http::middleware::require_role;
+
+route
+    .middleware(Authenticate)
+    .group(|route| {
+        route
+            .prefix("/keranjang")
+            .middleware(require_role(&["member"]))
+            .group(|route| {
+                route.get("/", online_cart::show);
+                route.post("/items", online_cart::add);
+                route.patch("/items", online_cart::update);
+                route.delete("/items/{product_id}", online_cart::remove);
+            });
+
+        route
+            .prefix("/pesanan")
+            .middleware(require_role(&["member"]))
+            .group(|route| {
+                route.post("/checkout", orders::store_order);
+                route.get("/{order}", orders::show);
+            });
+
+        route
+            .prefix("/kurir")
+            .middleware(require_role(&["kurir", "admin"]))
+            .group(|route| {
+                route.post("/pesanan/{order}/shipping", courier_orders::mark_shipping);
+                route.post("/pesanan/{order}/delivered", courier_orders::mark_delivered);
+            });
+
+        route
+            .prefix("/admin")
+            .middleware(require_role(&["admin"]))
+            .group(|route| {
+                route.post("/pesanan/{order}/kurir", courier_orders::assign);
+            });
+    });
+```
+
+Handler `orders::show` harus memeriksa kepemilikan order sebelum menampilkan data: member hanya dapat membaca order dengan `order.user_id == user.id`; kurir hanya dapat membaca order dengan `order.courier_id == Some(user.id)`; admin dapat membaca semua order. Jangan hanya menyembunyikan link di template.
+
+Setiap form POST/PATCH/DELETE pada route web wajib menyertakan CSRF token. Jika proyek belum membuat handler detail `orders::show`, implementasikan dengan route model binding dan pemeriksaan kepemilikan sebelum route diaktifkan.
 
 ## 🧯 Catatan Jebakan
 

@@ -32,7 +32,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ~~~
 
-Migration v0.4.0 menggunakan `alter` untuk mengubah tabel yang sudah ada. Migration bersifat forward-only; jangan menambahkan `down()` atau mengandalkan perintah rollback.
+Migration v0.5.0 menggunakan `alter` untuk mengubah tabel yang sudah ada. Migration bersifat forward-only; jangan menambahkan `down()` atau mengandalkan perintah rollback.
 
 ## 🧱 Update Model User
 

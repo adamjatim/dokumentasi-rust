@@ -178,6 +178,7 @@ pub async fn receive(
             to_location: Some("gudang".into()),
             note: input.note.clone(),
             user_id: Some(user.id),
+            created_at: laravel::now(),
         })
         .await?;
 
@@ -219,6 +220,7 @@ pub async fn send_to_etalase(
             to_location: Some("etalase".into()),
             note: input.note.clone(),
             user_id: Some(user.id),
+            created_at: laravel::now(),
         })
         .await?;
 
@@ -288,6 +290,7 @@ pub async fn adjust(
             to_location: None::<String>,
             note: input.note.clone(),
             user_id: Some(user.id),
+            created_at: laravel::now(),
         })
         .await?;
 
@@ -323,6 +326,7 @@ create!(StockMovement {
     to_location: None::<String>,
     note: Some(format!("Order {}", order.id)),
     user_id: Some(user.id),
+            created_at: laravel::now(),
 })
 .await?;
 ~~~
@@ -342,7 +346,7 @@ Product {
     member_price: Some(60_000),
     stock_gudang: 0,
     stock_etalase: 50,
-    published_at: Some(laravel::now().timestamp()),
+    published_at: Some(laravel::now()),
 }
 ~~~
 

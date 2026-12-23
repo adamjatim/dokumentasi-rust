@@ -45,7 +45,7 @@ pub struct Product {
     pub category: Option<String>,
     pub price: i64,
     pub member_price: Option<i64>,
-    pub stock: i64,
+    pub stock_etalase: i64,
     pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

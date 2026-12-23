@@ -118,7 +118,6 @@ Buat atau tambahkan ke `src/http/handlers/kasir.rs`:
 
 ~~~rust
 use laravel::auth::Auth;
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::view::View;
@@ -293,7 +292,7 @@ pub async fn store_order(
         return Ok(Redirect::to("/kasir"));
     }
 
-    let order_id = laravel::db::transaction(async |tx| {
+    let order_id = laravel::laravel::db::transaction(async |tx| {
         let mut lines = Vec::new();
         let mut total = 0_i64;
 
@@ -407,7 +406,7 @@ Uji login sebagai kasir, tambahkan produk ke keranjang, ubah jumlah, lalu checko
 
 - **Session API tidak ditemukan** — gunakan `Session` extractor dan method `get/put`.
 - **Keranjang menyimpan harga yang dapat dimanipulasi** — simpan ID dan quantity saja; baca harga dari database.
-- **Order tersimpan tetapi stok tidak berubah** — semua operasi tulis harus berada dalam `db::transaction`.
+- **Order tersimpan tetapi stok tidak berubah** — semua operasi tulis harus berada dalam `laravel::db::transaction`.
 - **Foreign key gagal** — pastikan migration parent table dijalankan sebelum child table.
 - **Seeder/model lama memakai `save()`** — gunakan `create!` dan `update!`.
 

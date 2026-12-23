@@ -288,13 +288,16 @@ pub async fn store_order(
         laravel::abort!(401);
     };
 
-    let cart = cart_from(&session);
+    let mut cart = cart_from(&session);
 
     if cart.is_empty() {
         return Ok(Redirect::to("/kasir"));
     }
 
-    let order_id = laravel::db::transaction(async |_tx| {
+    // Kunci baris produk dalam urutan ID yang konsisten untuk mengurangi deadlock.
+    cart.sort_by_key(|item| item.product_id);
+
+    let order_id = laravel::db::transaction_with_attempts(3, async |_tx| {
         let mut lines = Vec::new();
         let mut total = 0_i64;
 

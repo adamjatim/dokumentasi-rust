@@ -55,20 +55,14 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[default]
     pub role: String,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
 ~~~
 
-Karena kolom role memiliki default database, tandai field model dengan `#[default]`:
-
-~~~rust
-    #[default]
-    pub role: String,
-~~~
-
-Letakkan atribut tersebut tepat di atas field `role`. Dengan begitu, operasi `create!` dapat mengabaikan field role dan database mengisi `basic` secara otomatis.
+Kolom `role` memiliki default database `member`. Tandai field model dengan `#[default]` tepat di atas deklarasinya agar operasi `create!` dapat mengabaikan field tersebut dan database mengisi nilai default.
 
 ## 🛡️ Middleware require_role
 

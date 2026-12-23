@@ -8,7 +8,7 @@
 
 Pada Bab 2, katalog memakai data statis yang dibuat langsung di handler. Sekarang kita pindahkan data produk ke database agar produk dapat disimpan dan dikelola tanpa mengubah source code.
 
-Bab ini membangun tiga bagian: model `Product`, migration tabel `products`, dan seeder untuk data contoh. Polanya mengikuti API Laravel for Rust **v0.4.0**.
+Bab ini membangun tiga bagian: model `Product`, migration tabel `products`, dan seeder untuk data contoh. Polanya mengikuti API Laravel for Rust **v0.5.0**.
 
 ## 🧱 Model Product
 
@@ -78,7 +78,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 Hal penting:
 
-- Migration v0.4.0 adalah fungsi publik bernama `migrate`, bukan struct yang mengimplementasikan trait `Migration`.
+- Migration v0.5.0 adalah fungsi publik bernama `migrate`, bukan struct yang mengimplementasikan trait `Migration`.
 - `tx.schema().create(...)` membuat tabel; gunakan `alter(...)` untuk mengubah tabel yang sudah ada.
 - `table.timestamps()` menambahkan `created_at` dan `updated_at`.
 - Migration menerima `&mut Transaction<'_>` sehingga perubahan skema berjalan di dalam transaksi.
@@ -193,7 +193,7 @@ View `resources/views/products/index.html` dari Bab 2 tetap dapat menggunakan `p
 
 ## 🧯 Catatan Jebakan
 
-- **Trait `Migration` tidak ditemukan** — v0.4.0 menggunakan fungsi `migrate(tx)`.
+- **Trait `Migration` tidak ditemukan** — v0.5.0 menggunakan fungsi `migrate(tx)`.
 - **Trait `Seeder` tidak ditemukan** — gunakan fungsi dengan `#[seeder]`.
 - **Derive `Serialize` bentrok atau redundant** — `#[model]` sudah menyediakannya.
 - **`save()` atau `id: 0` pada contoh lama** — gunakan `create!` untuk insert dan `update!` untuk update.

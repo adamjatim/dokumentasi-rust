@@ -144,14 +144,14 @@ pub struct CartRow {
 #[laravel::input]
 #[validate(authenticated)]
 pub struct AddToCart {
-    #[validate(required)]
+    #[validate(required, min_value(1))]
     pub product_id: i64,
 }
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct UpdateCartQuantity {
-    #[validate(required, min_value(0))]
+    #[validate(required, min_value(1))]
     pub product_id: i64,
     #[validate(required, min_value(0))]
     pub quantity: i64,

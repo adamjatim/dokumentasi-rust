@@ -21,9 +21,9 @@ laravel make:migration split_product_stock_locations
 Gunakan `alter` untuk menambahkan stok gudang dan mengganti nama kolom lama `stock` menjadi `stock_etalase`. Dengan demikian nilai stok yang sudah ada tetap menjadi stok etalase:
 
 ~~~rust
-use laravel::db::Transaction;
+use laravel::db::AnyTransaction;
 
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("products", |table| {
             table.integer("stock_gudang").default(0);
@@ -97,9 +97,9 @@ laravel make:migration create_stock_movements_table
 ~~~
 
 ~~~rust
-use laravel::db::Transaction;
+use laravel::db::AnyTransaction;
 
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("stock_movements", |table| {
             table.id();

@@ -74,6 +74,8 @@ use laravel::prelude::*;
 use laravel::view::View;
 use serde::{Deserialize, Serialize};
 
+use crate::models::Product;
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct CartItem {
     pub product_id: i64,

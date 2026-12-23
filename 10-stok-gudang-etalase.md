@@ -333,7 +333,7 @@ Letakkan operasi ini di dalam transaksi yang sama dengan pembuatan order dan ord
 
 ## 🌱 Update Seeder Produk
 
-Karena model §Product§ tidak lagi memiliki field §stock§, perbarui semua ekspresi §create!§ pada §database/seeders/product_seeder.rs§. Nilai stok awal yang sebelumnya disimpan pada §stock§ kini menjadi stok etalase:
+Karena model `Product` tidak lagi memiliki field `stock`, perbarui semua ekspresi `create!` pada `database/seeders/product_seeder.rs`. Nilai stok awal yang sebelumnya disimpan pada `stock` kini menjadi stok etalase:
 
 ~~~rust
 Product {
@@ -348,7 +348,7 @@ Product {
 }
 ~~~
 
-Terapkan perubahan yang sama pada produk contoh lainnya. Field §stock_gudang§ memiliki default database nol; ditulis eksplisit di sini agar pembagian stok awal terlihat jelas.
+Terapkan perubahan yang sama pada produk contoh lainnya. Field `stock_gudang` memiliki default database nol; ditulis eksplisit di sini agar pembagian stok awal terlihat jelas.
 
 ## 🧾 Update Form Admin Produk
 

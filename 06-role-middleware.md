@@ -62,7 +62,7 @@ pub struct User {
 }
 ~~~
 
-Kolom `role` memiliki default database `member`. Tandai field model dengan `#[default]` tepat di atas deklarasinya agar operasi `create!` dapat mengabaikan field tersebut dan database mengisi nilai default.
+Kolom `role` memiliki default database `member`. Atribut `#[default]` pada field model memberi tahu macro model bahwa database menyediakan nilai default, sehingga field dapat diabaikan saat membuat record baru.
 
 ## 🛡️ Middleware require_role
 

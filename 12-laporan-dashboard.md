@@ -32,7 +32,7 @@ Dashboard dapat menampilkan metrik berikut:
 | Pendapatan 7 hari | Total transaksi selesai dalam rentang tujuh hari terakhir |
 | Pendapatan bulan berjalan | Total transaksi selesai sejak awal bulan |
 | Jumlah order | Banyaknya order sesuai filter periode dan status |
-| Pendapatan POS | Total transaksi dengan `type = 'pos'` |
+| Pendapatan POS | Total transaksi dengan `order_type = 'pos'` |
 | Pendapatan online | Total transaksi online sesuai aturan status pembayaran |
 | Nilai stok gudang | `SUM(stock_gudang × harga biaya)` jika harga biaya tersedia |
 | Nilai stok etalase | `SUM(stock_etalase × harga biaya)` jika harga biaya tersedia |
@@ -50,7 +50,7 @@ Total transaksi POS yang selesai pada rentang waktu:
 SELECT COALESCE(SUM(total), 0) AS revenue,
        COUNT(*) AS order_count
 FROM orders
-WHERE type = 'pos'
+WHERE order_type = 'pos'
   AND status = 'completed'
   AND created_at >= :start_at
   AND created_at < :end_at;
@@ -62,7 +62,7 @@ Pendapatan online yang sudah diterima:
 SELECT COALESCE(SUM(total), 0) AS revenue,
        COUNT(*) AS order_count
 FROM orders
-WHERE type = 'online'
+WHERE order_type = 'online'
   AND status = 'delivered'
   AND created_at >= :start_at
   AND created_at < :end_at;

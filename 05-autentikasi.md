@@ -102,6 +102,7 @@ Buat `src/http/handlers/auth.rs`:
 use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::prelude::*;
+use laravel::view::View;
 
 use crate::models::User;
 

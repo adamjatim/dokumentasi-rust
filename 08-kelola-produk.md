@@ -19,6 +19,7 @@ Di file handler, definisikan input:
 ~~~rust
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::view::View;
 
 use crate::models::Product;
 

@@ -1,6 +1,6 @@
 # 📘 Dokumentasi Rust — Toko Grosir
 
-Ini adalah catatan pribadi untuk membangun aplikasi web **toko grosir** menggunakan **Laravel for Rust** (`laravel-rust` v0.4), **MiniJinja**, dan **Tailwind CSS v4**.
+Ini adalah catatan pribadi untuk membangun aplikasi web **toko grosir** menggunakan **Laravel for Rust** (`laravel-rust` v0.4.0), **MiniJinja**, dan **Tailwind CSS v4**.
 
 Tujuannya bukan membuat framework baru, bukan juga menyalin dokumentasi resmi. Tujuannya adalah **mencatat perjalanan membangun satu aplikasi nyata dari nol sampai bisa dipakai**, supaya ketika suatu saat ada bagian yang lupa, atau ada error yang sudah pernah dipecahkan, semuanya bisa ditemukan lagi di sini.
 

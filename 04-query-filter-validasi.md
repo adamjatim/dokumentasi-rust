@@ -55,7 +55,7 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Vie
     }
 
     if let Some(category) = filters.category.as_deref().filter(|value| !value.is_empty()) {
-        query = query.filter(Product::category.eq(category));
+        query = query.filter(Product::category.eq(category.to_owned()));
     }
 
     let per_page = 12_u64;

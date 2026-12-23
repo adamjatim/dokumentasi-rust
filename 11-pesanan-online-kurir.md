@@ -23,9 +23,9 @@ Pembayaran online, ongkos kirim, dan pelacakan GPS belum termasuk. Contoh ini me
 Order POS dari Bab 9 dan order online menggunakan tabel `orders` yang sama. Tambahkan field khusus pengiriman dengan migration forward-only:
 
 ```rust
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("orders", |table| {
             table.string("order_number").nullable();

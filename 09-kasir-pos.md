@@ -132,6 +132,15 @@ pub struct CartItem {
     pub quantity: i64,
 }
 
+#[derive(Serialize)]
+pub struct CartRow {
+    pub product_id: i64,
+    pub name: String,
+    pub price: i64,
+    pub quantity: i64,
+    pub subtotal: i64,
+}
+
 #[laravel::input]
 #[validate(authenticated)]
 pub struct AddToCart {
@@ -236,10 +245,33 @@ Tambahkan handler checkout:
 ~~~rust
 pub async fn checkout(session: Session) -> laravel::Result<View> {
     let cart = cart_from(&session);
+    let mut rows = Vec::new();
+    let mut total = 0_i64;
+
+    for item in cart {
+        let Some(product) = Product::find(item.product_id).await? else {
+            continue;
+        };
+
+        if product.published_at.is_none() {
+            continue;
+        }
+
+        let subtotal = product.price * item.quantity;
+        total += subtotal;
+        rows.push(CartRow {
+            product_id: product.id,
+            name: product.name,
+            price: product.price,
+            quantity: item.quantity,
+            subtotal,
+        });
+    }
 
     Ok(view("kasir.checkout", data! {
         title => "Konfirmasi Penjualan",
-        cart,
+        rows,
+        total,
     }))
 }
 ~~~

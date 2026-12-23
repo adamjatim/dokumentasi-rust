@@ -46,7 +46,7 @@ Dokumentasi ini terdiri dari **10 file Markdown**. Enam file pertama adalah **fo
 | # | File | Isi | Jenis |
 |---|---|---|---|
 | 1 | [`01-setup-instalasi.md`](01-setup-instalasi.md) | Prasyarat, `laravel new`, `.env`, `Cargo.toml` minimal, struktur direktori, `src/lib.rs` minimal, menjalankan server pertama kali | ✅ Base |
-| 2 | [`02-routing-handler-view.md`](02-routing-handler-view.md) | Router, aturan satu handler satu URI, `route.redirect`, handler pertama, MiniJinja, Tailwind, `data!` | ✅ Base |
+| 2 | [`02-routing-handler-view.md`](02-routing-handler-view.md) | Router, handler, URL berbasis handler, redirect route, MiniJinja, Tailwind, `data!` | ✅ Base |
 | 3 | [`03-model-database-seeder.md`](03-model-database-seeder.md) | Model `Product` dan `User`, migration, `#[model]`, seeder barang contoh, query dasar | ✅ Base |
 | 4 | [`04-query-filter-validasi.md`](04-query-filter-validasi.md) | `Query<ProductFilters>`, `#[derive(Serialize)]`, validasi `Valid`, filter pencarian & kategori, pagination | ✅ Base |
 | 5 | [`05-autentikasi.md`](05-autentikasi.md) | Register, login, logout, session, throttling, `RedirectIfAuthenticated`, `Authenticate` | ✅ Base |

@@ -215,6 +215,8 @@ Retur berbeda dari pembatalan:
 - Retur terjadi setelah barang diterima atau transaksi POS selesai.
 - Barang retur masuk ke gudang untuk diperiksa; jangan langsung menambah stok etalase.
 
+**Batas cakupan:** handler di bab ini mencatat penerimaan barang retur dan pergerakan stok. Proses pengembalian uang (refund), pembalikan pembayaran, biaya pengiriman, dan integrasi payment gateway belum diimplementasikan. Jangan menganggap stok yang sudah diterima gudang berarti refund uang telah berhasil.
+
 Input retur hanya berisi ID order, ID produk, jumlah, dan alasan. Harga tidak diubah oleh proses retur ini:
 
 ```rust

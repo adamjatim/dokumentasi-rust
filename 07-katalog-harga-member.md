@@ -71,7 +71,7 @@ Untuk mengisi data yang sudah ada, gunakan SQL/update terkontrol atau seeder yan
 
 ## 🔎 Sembunyikan Produk Draft dari Katalog Publik
 
-Handler katalog dari Bab 4 harus menampilkan produk yang sudah dipublikasikan saja. Tambahkan kondisi ini pada query di §products::index§ sebelum filter pencarian dan kategori:
+Handler katalog dari Bab 4 harus menampilkan produk yang sudah dipublikasikan saja. Tambahkan kondisi ini pada query di `products::index` sebelum filter pencarian dan kategori:
 
 ~~~rust
 let mut query = Product::query()
@@ -80,7 +80,7 @@ let mut query = Product::query()
     .order_by(Product::id.asc());
 ~~~
 
-Dengan kondisi ini, produk baru yang dibuat oleh admin dengan §published_at: None§ tidak muncul pada katalog publik sampai dipublikasikan. Halaman admin tetap dapat mengambil seluruh produk melalui query terpisah.
+Dengan kondisi ini, produk baru yang dibuat oleh admin dengan `published_at: None` tidak muncul pada katalog publik sampai dipublikasikan. Halaman admin tetap dapat mengambil seluruh produk melalui query terpisah.
 
 ## 🛍️ Harga di Katalog
 

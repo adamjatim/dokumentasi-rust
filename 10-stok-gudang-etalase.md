@@ -161,7 +161,7 @@ pub async fn receive(
         laravel::abort!(401);
     };
 
-    db::transaction(async |_tx| {
+    laravel::db::transaction(async |tx| {
         let Some(mut product) = Product::find(input.product_id).await? else {
             laravel::abort!(404);
         };
@@ -238,7 +238,6 @@ pub async fn send_to_etalase(
 Buat `src/http/handlers/etalase.rs`:
 
 ~~~rust
-use laravel::auth::Auth;
 use laravel::auth::Auth;
 use laravel::db;
 use laravel::model::{create, update};

@@ -244,6 +244,8 @@ pub async fn demo_users() -> laravel::Result<()> {
         User { name: "Kasir Contoh", email: "kasir@tokogrosir.test", password: "password", role: "kasir" },
         User { name: "Petugas Gudang", email: "gudang@tokogrosir.test", password: "password", role: "gudang" },
         User { name: "Penata Barang", email: "etalase@tokogrosir.test", password: "password", role: "penata_barang" },
+        User { name: "Kurir Contoh", email: "kurir@tokogrosir.test", password: "password", role: "kurir" },
+        User { name: "Manajer Contoh", email: "manajer@tokogrosir.test", password: "password", role: "manajer" },
     ])
     .await?;
 

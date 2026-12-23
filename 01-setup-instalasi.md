@@ -190,7 +190,7 @@ Periksa versi framework pada Cargo.toml. Untuk tutorial ini, dependensi utama ha
 laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs"] }
 ~~~
 
-Contoh di atas menggambarkan konfigurasi awal skeleton v0.5.0. Kita akan mengganti driver database pada bagian SQLite berikutnya. Jangan mengganti versi framework menjadi 0.5 atau main selama mengikuti tutorial ini.
+Contoh di atas menggambarkan konfigurasi awal skeleton v0.5.0. Kita akan mengganti driver database pada bagian SQLite berikutnya. Jangan mengganti versi framework ke branch `main` tanpa meninjau perubahan API.
 
 ### Mengapa menggunakan skeleton resmi?
 
@@ -250,7 +250,7 @@ Beberapa file yang perlu dikenali:
 | database/migrations/ | Definisi perubahan skema database |
 | resources/views/ | Template server-rendered |
 | resources/css/ dan resources/js/ | Aset frontend |
-| vite.config.ts | Konfigurasi Vite dan plugin frontend |
+| vite.config.ts | Konfigurasi Vite Plus dan plugin frontend |
 
 > **Jangan menghapus direktori bawaan hanya karena belum digunakan pada Bab 1.** Beberapa direktori dan modul sudah menjadi bagian dari struktur skeleton resmi. Kita akan menambah atau mengubah isinya secara bertahap ketika fitur terkait dibahas.
 
@@ -343,7 +343,7 @@ Jika terjadi error driver database, periksa tiga hal berikut:
 
 ## 🎨 Frontend: Tailwind CSS dan Vite
 
-Skeleton resmi v0.5.0 sudah membawa integrasi frontend berbasis Vite, Tailwind CSS v4, Inertia, React, dan TypeScript.
+Skeleton resmi v0.5.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. Pertahankan stack frontend yang dihasilkan generator; jangan menganggap seluruh pilihan frontend skeleton lama tetap sama.
 
 Namun, dokumentasi Toko Grosir menggunakan **MiniJinja untuk server-rendered view** sebagai pendekatan tampilan utama. Kedua pendekatan tersebut perlu dibedakan:
 
@@ -415,7 +415,7 @@ Kemudian jalankan seluruh proses pengembangan:
 laravel dev
 ~~~
 
-Perintah tersebut menjalankan aplikasi, queue worker, dan Vite secara bersamaan sesuai script yang disediakan skeleton.
+Script pengembangan pada skeleton v0.5.0 menjalankan server aplikasi, queue worker, dan Vite Plus sesuai konfigurasi package.json.
 
 Buka alamat berikut di browser:
 

@@ -128,9 +128,26 @@ Transisi `delivered` → `shipping` atau pengambilan order yang sudah dibatalkan
 
 ## 🗄️ Database test
 
-Gunakan konfigurasi testing yang disediakan skeleton Laravel Rust. Periksa `src/testing.rs` dan konfigurasi environment test yang dihasilkan generator v0.5.x. Skeleton mengatur database test dan layanan pendukung agar test tidak memakai database development secara tidak sengaja.
+Untuk menjalankan migration sebelum integration test, pastikan `src/testing.rs` memakai `refresh_database()`. Bentuk konfigurasi test skeleton v0.5.0:
 
-Jangan menjalankan test terhadap database produksi. Jangan mengandalkan data yang tersisa dari test sebelumnya. Setiap test harus menyiapkan data yang dibutuhkannya sendiri atau menggunakan fixture yang terisolasi.
+```rust
+use laravel::foundation::ApplicationBuilder;
+
+pub fn configure() -> ApplicationBuilder {
+    crate::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs([
+            ("APP_ENV", "testing"),
+            ("APP_DEBUG", "true"),
+            ("CACHE_STORE", "memory"),
+            ("QUEUE_CONNECTION", "sync"),
+            ("SESSION_DRIVER", "memory"),
+        ])
+        .refresh_database()
+}
+```
+
+Pertahankan override lain yang dihasilkan skeleton; jangan mengganti seluruh `src/testing.rs` hanya dengan contoh ringkas ini. `DATABASE_URL` harus menunjuk ke database khusus test. Jangan arahkan konfigurasi ini ke database development atau produksi.
 
 Jika mengubah konfigurasi test database:
 

@@ -121,7 +121,7 @@ Di `resources/views/products/index.html`, tambahkan form pencarian:
                 >
             </fieldset>
 
-            <label class="form-control w-full">
+            <fieldset class="fieldset w-full">
                 <legend class="fieldset-legend">Kategori</legend>
                 <select name="category" class="select w-full">
         <option value="">Semua Kategori</option>
@@ -129,7 +129,7 @@ Di `resources/views/products/index.html`, tambahkan form pencarian:
         <option value="Minuman" {% if filters.category == "Minuman" %}selected{% endif %}>Minuman</option>
         <option value="Makanan Ringan" {% if filters.category == "Makanan Ringan" %}selected{% endif %}>Makanan Ringan</option>
                 </select>
-            </label>
+            </fieldset>
 
             <button type="submit" class="btn btn-primary">Terapkan filter</button>
         </div>

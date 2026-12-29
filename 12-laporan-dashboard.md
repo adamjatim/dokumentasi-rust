@@ -159,6 +159,85 @@ Pisahkan handler dashboard dan laporan jika file mulai terlalu besar. Rute yang 
 
 Kirim hanya data yang diperlukan template. Terapkan pagination atau batas hasil pada tabel laporan; jangan mengambil seluruh riwayat transaksi tanpa batas. Filter tanggal dan limit harus divalidasi sebelum digunakan pada query.
 
+### Contoh view dashboard manajer
+
+Buat `resources/views/manager/index.html`. Contoh berikut mengasumsikan handler mengirim variabel agregat yang disebutkan di Bab ini. Sesuaikan nama field dengan struct hasil query yang benar-benar digunakan:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Business overview</p>
+        <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+        <p class="mt-2 text-sm text-base-content/60">Pantau performa penjualan dan kondisi persediaan.</p>
+    </div>
+    <span class="badge badge-outline">Periode berjalan</span>
+</div>
+
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
+        <div class="stat-title">Pendapatan hari ini</div>
+        <div class="stat-value text-primary">{{ today_revenue|idr }}</div>
+        <div class="stat-desc">Transaksi sesuai definisi pendapatan</div>
+    </div>
+    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
+        <div class="stat-title">Order hari ini</div>
+        <div class="stat-value">{{ today_order_count }}</div>
+        <div class="stat-desc">Jumlah order yang dihitung</div>
+    </div>
+    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
+        <div class="stat-title">Pendapatan POS</div>
+        <div class="stat-value">{{ pos_revenue|idr }}</div>
+        <div class="stat-desc">Penjualan langsung</div>
+    </div>
+    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
+        <div class="stat-title">Pendapatan online</div>
+        <div class="stat-value">{{ online_revenue|idr }}</div>
+        <div class="stat-desc">Pesanan yang memenuhi status</div>
+    </div>
+</div>
+
+<section class="mt-8 grid gap-6 xl:grid-cols-2">
+    <div class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Produk terlaris</h2>
+            <div class="overflow-x-auto">
+                <table class="table table-zebra">
+                    <thead><tr><th>Produk</th><th>Terjual</th><th>Penjualan</th></tr></thead>
+                    <tbody>
+                        {% for product in top_products %}
+                        <tr>
+                            <td class="font-medium">{{ product.product_name }}</td>
+                            <td>{{ product.quantity_sold }}</td>
+                            <td>{{ product.gross_sales|idr }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="py-8 text-center text-base-content/60">Belum ada data penjualan.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Kondisi stok</h2>
+            <div class="flex items-center justify-between rounded-box bg-base-200 p-4">
+                <span class="text-sm text-base-content/70">Produk dengan stok kritis</span>
+                <span class="badge badge-warning badge-lg">{{ critical_stock_count }}</span>
+            </div>
+            <a class="btn btn-outline btn-sm mt-2" href="{{ route("stock_history::index") }}">Lihat riwayat stok</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+~~~
+
+Variabel `today_revenue`, `today_order_count`, `pos_revenue`, `online_revenue`, `top_products`, dan `critical_stock_count` adalah kontrak data contoh yang harus disediakan handler. Jangan mengirim angka dummy ke dashboard produksi. Pastikan route pada tautan riwayat stok memang telah didaftarkan dan hanya dapat diakses role yang sesuai. Komponen `stat`, `table`, `badge`, dan `card` hanya mempresentasikan data; ia tidak melakukan agregasi.
+
 ## 🧯 Catatan Jebakan
 
 - **Semua angka nol** — pastikan data transaksi tersedia dan status transaksi masuk ke definisi laporan.

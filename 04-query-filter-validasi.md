@@ -110,20 +110,20 @@ Di `resources/views/products/index.html`, tambahkan form pencarian:
 <form method="GET" action="{{ route("products::index") }}" class="card card-border mb-6 bg-base-100 shadow-sm">
     <div class="card-body">
         <div class="grid grid-cols-1 gap-3 md:grid-cols-[1fr_16rem_auto] md:items-end">
-            <label class="form-control w-full">
-                <span class="label-text mb-2 font-medium">Cari produk</span>
+            <fieldset class="fieldset w-full">
+                <legend class="fieldset-legend">Cari produk</legend>
                 <input
                     type="search"
                     name="search"
                     value="{{ filters.search or "" }}"
                     placeholder="Nama produk..."
-                    class="input input-bordered w-full"
+                    class="input w-full"
                 >
-            </label>
+            </fieldset>
 
             <label class="form-control w-full">
-                <span class="label-text mb-2 font-medium">Kategori</span>
-                <select name="category" class="select select-bordered w-full">
+                <legend class="fieldset-legend">Kategori</legend>
+                <select name="category" class="select w-full">
         <option value="">Semua Kategori</option>
         <option value="Sembako" {% if filters.category == "Sembako" %}selected{% endif %}>Sembako</option>
         <option value="Minuman" {% if filters.category == "Minuman" %}selected{% endif %}>Minuman</option>

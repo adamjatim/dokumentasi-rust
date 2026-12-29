@@ -100,7 +100,7 @@ pub async fn products() -> laravel::Result<()> {
         Product {
             sku: "BRS-5KG",
             name: "Beras 5kg",
-            category: Some("Sembako".into()),
+            category: Some("Sembako"),
             price: 65_000,
             stock: 50,
             published_at: Some(laravel::now()),
@@ -108,7 +108,7 @@ pub async fn products() -> laravel::Result<()> {
         Product {
             sku: "MYK-2L",
             name: "Minyak Goreng 2L",
-            category: Some("Sembako".into()),
+            category: Some("Sembako"),
             price: 32_000,
             stock: 30,
             published_at: Some(laravel::now()),
@@ -116,7 +116,7 @@ pub async fn products() -> laravel::Result<()> {
         Product {
             sku: "GLA-1KG",
             name: "Gula Pasir 1kg",
-            category: Some("Sembako".into()),
+            category: Some("Sembako"),
             price: 18_000,
             stock: 40,
             published_at: Some(laravel::now()),
@@ -124,7 +124,7 @@ pub async fn products() -> laravel::Result<()> {
         Product {
             sku: "TPG-1KG",
             name: "Tepung Terigu 1kg",
-            category: Some("Sembako".into()),
+            category: Some("Sembako"),
             price: 12_000,
             stock: 25,
             published_at: Some(laravel::now()),
@@ -135,6 +135,8 @@ pub async fn products() -> laravel::Result<()> {
     Ok(())
 }
 ~~~
+
+Untuk field nullable seperti `Option<String>`, tulis `Some("Sembako")` secara langsung. Hindari `Some("Sembako".into())` di dalam `create!`: `.into()` tidak menyatakan tipe target secara eksplisit dan dapat membuat compiler menemukan beberapa implementasi `FillValue` yang sama-sama cocok. Macro menerima `Option<&str>` untuk mengisi kolom `Option<String>`.
 
 `create!` mengembalikan model yang sudah tersimpan, termasuk primary key dan timestamps. Field yang dihilangkan menerima nilai NULL atau default database. Karena `id` dan timestamps dikelola oleh framework/database, kita tidak mengisi `id: 0` secara manual.
 

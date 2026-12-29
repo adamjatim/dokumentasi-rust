@@ -366,6 +366,63 @@ route.middleware(Authenticate).group(|route| {
 
 Form pembatalan dan retur wajib menyertakan CSRF token. Handler tetap memeriksa status, kepemilikan, role, dan jumlah retur; middleware route bukan satu-satunya lapisan otorisasi.
 
+### Contoh komponen aksi pembatalan dan retur
+
+Letakkan komponen ini pada view detail order yang sesuai. Route action harus mengikuti route yang benar-benar didaftarkan di aplikasi:
+
+~~~html
+{% if order.status == "pending" %}
+    <div class="alert alert-warning mb-4">
+        <span>Pesanan ini masih menunggu proses. Pembatalan akan mengembalikan stok sesuai aturan transaksi.</span>
+    </div>
+
+    <form method="POST" action="{{ route("order_actions::cancel_order", order) }}" class="card card-border bg-base-100">
+        {{ csrf_field() }}
+        <div class="card-body">
+            <h2 class="card-title text-base">Batalkan pesanan</h2>
+            <p class="text-sm text-base-content/60">Aksi ini hanya tersedia untuk pesanan yang masih berstatus pending.</p>
+            <button type="submit" class="btn btn-error btn-outline">Batalkan pesanan</button>
+        </div>
+    </form>
+{% endif %}
+
+{% if user and (user.role == "admin" or user.role == "kasir") %}
+    <form method="POST" action="{{ route("returns::store_return") }}" class="card card-border mt-6 bg-base-100">
+        {{ csrf_field() }}
+        <div class="card-body">
+            <h2 class="card-title text-base">Catat penerimaan barang retur</h2>
+            <input type="hidden" name="order_id" value="{{ order.id }}">
+
+            <label class="form-control w-full">
+                <span class="label-text mb-2 font-medium">Produk</span>
+                <select name="product_id" class="select select-bordered w-full" required>
+                    {% for item in items %}
+                    <option value="{{ item.product_id }}">{{ item.product_name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="form-control w-full">
+                <span class="label-text mb-2 font-medium">Jumlah retur</span>
+                <input class="input input-bordered w-full" type="number" name="quantity" min="1" required>
+            </label>
+
+            <label class="form-control w-full">
+                <span class="label-text mb-2 font-medium">Alasan</span>
+                <textarea class="textarea textarea-bordered w-full" name="reason" maxlength="500" required></textarea>
+            </label>
+
+            <div role="alert" class="alert alert-info">
+                <span>Barang retur dicatat masuk gudang untuk inspeksi. Proses ini tidak otomatis mengembalikan uang.</span>
+            </div>
+            <button type="submit" class="btn btn-primary">Simpan retur</button>
+        </div>
+    </form>
+{% endif %}
+~~~
+
+Contoh tersebut adalah pola presentasi, bukan pengganti validasi. Handler tetap harus memverifikasi kepemilikan order, status, role, produk, jumlah retur kumulatif, dan transaksi database. Jangan menampilkan tombol pembatalan hanya berdasarkan status di template tanpa memvalidasi ulang status terkini di server.
+
 ## 🛒 Refactor Checkout POS dan Online
 
 Setelah aturan transaksi dipahami, terapkan prinsip yang sama pada checkout di Bab 9 dan Bab 11.

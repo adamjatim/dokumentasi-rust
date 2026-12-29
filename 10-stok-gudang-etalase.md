@@ -447,6 +447,57 @@ pub async fn index() -> laravel::Result<View> {
 
 View dapat membaca `m.type` untuk nilai kolom yang berasal dari field Rust `r#type`. Jika akses atribut tersebut bentrok dengan parser template, gunakan akses item `m["type"]`.
 
+Buat `resources/views/stock_history/index.html` dengan komponen tabel daisyUI:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-6">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Operasional persediaan</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">Catatan penerimaan, pemindahan, penjualan, penyesuaian, dan retur.</p>
+</div>
+
+<div class="card card-border bg-base-100 shadow-sm">
+    <div class="card-body p-0">
+        <div class="overflow-x-auto">
+            <table class="table table-zebra">
+                <thead>
+                    <tr>
+                        <th>Produk</th>
+                        <th>Aktivitas</th>
+                        <th>Jumlah</th>
+                        <th>Dari</th>
+                        <th>Ke</th>
+                        <th>Catatan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td class="font-medium">{{ movement.product_id }}</td>
+                        <td><span class="badge badge-outline">{{ movement.type }}</span></td>
+                        <td class="font-semibold">{{ movement.quantity }}</td>
+                        <td>{{ movement.from_location or "—" }}</td>
+                        <td>{{ movement.to_location or "—" }}</td>
+                        <td class="max-w-xs truncate">{{ movement.note or "—" }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-base-content/60">Belum ada pergerakan stok.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+~~~
+
+Jika query hanya mengambil 100 catatan terbaru, tampilkan keterangan batas tersebut atau tambahkan pagination pada tahap berikutnya. Untuk production, sebaiknya tampilkan nama/SKU produk melalui relasi atau query join, bukan hanya ID produk. Komponen `table`, `table-zebra`, `badge`, dan `card` hanya mengatur tampilan; query, pembatasan data, dan otorisasi tetap menjadi tanggung jawab handler.
+
 ## 🚀 Verifikasi
 
 ~~~bash

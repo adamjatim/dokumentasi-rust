@@ -8,7 +8,7 @@
 
 Sebelum membangun katalog, login, kasir, atau pengelolaan stok, kita perlu memastikan proyek Laravel for Rust dapat dibuat dan dijalankan dengan benar.
 
-Bab ini menggunakan **Laravel for Rust v0.5.0** sebagai baseline. Seluruh contoh harus dibaca dengan versi tersebut, bukan otomatis mengikuti API versi terbaru. Laravel for Rust masih berada dalam tahap beta, sehingga perubahan antarversi dapat memengaruhi API maupun konfigurasi.
+Bab ini menggunakan **Laravel for Rust v0.7.0** sebagai baseline. Seluruh contoh harus dibaca dengan versi tersebut, bukan otomatis mengikuti API versi terbaru. Laravel for Rust masih berada dalam tahap beta, sehingga perubahan antarversi dapat memengaruhi API maupun konfigurasi.
 
 Di akhir bab, target kita:
 
@@ -50,7 +50,7 @@ git config --global user.email "you@example.com"
 
 ### Rust 1.99 atau lebih baru
 
-Laravel for Rust v0.5.0 membutuhkan Rust **1.99 atau lebih baru**. Gunakan rustup agar toolchain dapat dikelola dan diperbarui.
+Laravel for Rust v0.7.0 membutuhkan Rust **1.99 atau lebih baru**. Gunakan rustup agar toolchain dapat dikelola dan diperbarui.
 
 - **Linux / macOS:**
 
@@ -101,7 +101,7 @@ Sebagian dependensi Rust dapat membutuhkan compiler native dan linker. Pilih too
 
 ### Node.js
 
-Node.js digunakan untuk memasang dan membangun aset frontend melalui Vite Plus pada skeleton Laravel Rust v0.5.0. Ikuti rentang `engines` yang tercantum pada `package.json` skeleton; baseline v0.5.0 mendukung Node `^22.18.0 || ^24.11.0 || >=26.0.0`:
+Node.js digunakan untuk memasang dan membangun aset frontend melalui Vite Plus pada skeleton Laravel Rust v0.7.0. Ikuti rentang `engines` yang tercantum pada `package.json` skeleton; baseline v0.7.0 mendukung Node `^22.18.0 || ^24.11.0 || >=26.0.0`:
 
 - Node.js 22.18.x atau lebih baru pada major 22.
 - Node.js 24.11.x atau lebih baru pada major 24.
@@ -184,13 +184,13 @@ Flag **--rust** memilih Laravel for Rust tanpa perlu menjawab pilihan bahasa sec
 
 Generator akan mengambil skeleton aplikasi Laravel for Rust, membuat konfigurasi awal termasuk .env dan APP_KEY, memasang dependensi frontend, serta melakukan kompilasi awal. Proses pertama dapat memerlukan waktu karena dependensi Rust perlu diunduh dan dikompilasi.
 
-Periksa versi framework pada Cargo.toml. Untuk tutorial ini, dependensi utama harus berada pada seri **0.5**:
+Periksa versi framework pada Cargo.toml. Untuk tutorial ini, dependensi utama harus berada pada seri **0.7**:
 
 ~~~toml
-laravel-rust = { version = "=0.5.0", features = ["database-postgres", "redis", "sqs"] }
+laravel-rust = { version = "=0.7.0", features = ["database-postgres", "redis", "sqs"] }
 ~~~
 
-Contoh di atas menggambarkan konfigurasi awal skeleton v0.5.0. Kita akan mengganti driver database pada bagian SQLite berikutnya. Jangan mengganti versi framework ke branch `main` tanpa meninjau perubahan API.
+Contoh di atas menggambarkan konfigurasi awal skeleton v0.7.0. Kita akan mengganti driver database pada bagian SQLite berikutnya. Jangan mengganti versi framework ke branch `main` tanpa meninjau perubahan API.
 
 ### Mengapa menggunakan skeleton resmi?
 
@@ -200,7 +200,7 @@ Skeleton bukan sekadar kumpulan folder kosong. Di dalamnya sudah ada pola bootst
 
 ## 🗂️ Mengenali Struktur Proyek
 
-Setelah generator selesai, periksa struktur proyek yang benar-benar dibuat. Skeleton v0.5.0 menyediakan beberapa bagian utama berikut:
+Setelah generator selesai, periksa struktur proyek yang benar-benar dibuat. Skeleton v0.7.0 menyediakan beberapa bagian utama berikut:
 
 ~~~text
 toko-grosir/
@@ -262,7 +262,7 @@ Ada tiga file yang perlu dibedakan.
 
 ### src/main.rs
 
-Pada skeleton v0.5.0, entry point menjalankan konfigurasi aplikasi melalui library crate bernama app. Bentuk dasarnya:
+Pada skeleton v0.7.0, entry point menjalankan konfigurasi aplikasi melalui library crate bernama app. Bentuk dasarnya:
 
 ~~~rust
 fn main() -> std::process::ExitCode {
@@ -280,7 +280,7 @@ Karena itu, jangan mengasumsikan bahwa crate:: di main.rs merujuk ke library cra
 
 ### src/app.rs
 
-File ini merupakan tempat utama aplikasi dirakit. Skeleton v0.5.0 menggunakannya untuk menghubungkan route, middleware, migration, dan konfigurasi aplikasi.
+File ini merupakan tempat utama aplikasi dirakit. Skeleton v0.7.0 menggunakannya untuk menghubungkan route, middleware, migration, dan konfigurasi aplikasi.
 
 Dengan demikian, kita **tidak** membuat bootstrap kedua di main.rs atau membuat konfigurasi route terpisah yang tidak pernah dipanggil aplikasi. Ketika Bab 2 membahas routing, kita akan mengubah route yang memang terhubung melalui konfigurasi aplikasi ini.
 
@@ -288,14 +288,14 @@ Dengan demikian, kita **tidak** membuat bootstrap kedua di main.rs atau membuat 
 
 ## 🗄️ Menggunakan SQLite
 
-Skeleton awal Laravel Rust v0.5.0 menggunakan PostgreSQL. Untuk tutorial Toko Grosir, kita memilih SQLite agar pengembangan awal tidak membutuhkan server database terpisah.
+Skeleton awal Laravel Rust v0.7.0 menggunakan PostgreSQL. Untuk tutorial Toko Grosir, kita memilih SQLite agar pengembangan awal tidak membutuhkan server database terpisah.
 
 ### 1. Mengubah fitur database di Cargo.toml
 
 Cari dependensi laravel-rust yang dihasilkan generator. Ganti fitur PostgreSQL dengan SQLite:
 
 ~~~toml
-laravel-rust = { version = "=0.5.0", features = ["database-sqlite", "redis", "sqs"] }
+laravel-rust = { version = "=0.7.0", features = ["database-sqlite", "redis", "sqs"] }
 ~~~
 
 Pada tahap awal, fitur redis dan sqs boleh dihilangkan jika aplikasi belum menggunakannya. Jangan menghapus atau mengganti dependensi lain secara membabi buta; pertahankan dependensi yang memang dibutuhkan file skeleton.
@@ -303,7 +303,7 @@ Pada tahap awal, fitur redis dan sqs boleh dihilangkan jika aplikasi belum mengg
 Jika ingin memulai dengan fitur database saja, konfigurasi dependensinya dapat disederhanakan menjadi:
 
 ~~~toml
-laravel-rust = { version = "=0.5.0", features = ["database-sqlite"] }
+laravel-rust = { version = "=0.7.0", features = ["database-sqlite"] }
 ~~~
 
 Pastikan pilihan fitur tersebut konsisten dengan fitur lain yang digunakan aplikasi. Jika nanti mengaktifkan queue, cache, atau layanan lain, tambahkan driver yang dibutuhkan pada saat fitur tersebut diperkenalkan.
@@ -353,7 +353,7 @@ Namun, dokumentasi Toko Grosir menggunakan **MiniJinja untuk server-rendered vie
 - **Tailwind CSS** menyediakan utility class untuk styling.
 - **Vite Plus** menjalankan toolchain frontend yang disediakan skeleton; konfigurasi entry point tetap dikelola melalui `vite.config.ts`.
 
-Laravel Rust v0.5.0 menyediakan dukungan MiniJinja. Kita tidak perlu membuat ulang integrasi framework hanya untuk mengaktifkan template. Pada bab berikutnya, kita akan membangun view dan memastikan cara memuat aset CSS sesuai konfigurasi Vite yang ada.
+Laravel Rust v0.7.0 menyediakan dukungan MiniJinja. Kita tidak perlu membuat ulang integrasi framework hanya untuk mengaktifkan template. Pada bab berikutnya, kita akan membangun view dan memastikan cara memuat aset CSS sesuai konfigurasi Vite yang ada.
 
 Untuk saat ini:
 
@@ -411,6 +411,7 @@ Beberapa variabel penting:
 | APP_KEY | Kunci enkripsi aplikasi |
 | APP_DEBUG | Mengaktifkan detail debug |
 | APP_URL | URL dasar aplikasi |
+| ASSET_URL | URL dasar CDN untuk aset hasil build Vite; opsional |
 | DB_CONNECTION | Driver database |
 | DATABASE_URL | Alamat koneksi database |
 
@@ -423,7 +424,7 @@ APP_NAME="Toko Grosir"
 APP_URL=http://127.0.0.1:8000
 ~~~
 
-Nilai `APP_NAME` digunakan global `app_name` pada template MiniJinja, sedangkan `APP_URL` menjadi URL dasar saat aplikasi membuat URL di luar request.
+Nilai `APP_NAME` digunakan global `app_name` pada template MiniJinja, sedangkan `APP_URL` menjadi URL dasar saat aplikasi membuat URL di luar request. Pada Laravel Rust v0.7.0, `ASSET_URL` juga digunakan oleh helper `vite()` untuk membentuk URL aset. Biarkan kosong untuk menyajikan aset dari host aplikasi; isi hanya jika `public/build` benar-benar dipublikasikan ke CDN dan manifest tetap tersedia di server.
 
 Untuk pengembangan lokal, konfigurasi APP_DEBUG=true dapat membantu diagnosis. Sebelum deployment, ubah konfigurasi lingkungan ke mode produksi dan nonaktifkan debug.
 
@@ -443,7 +444,7 @@ Kemudian jalankan seluruh proses pengembangan:
 npm run dev
 ~~~
 
-Script `dev` pada `package.json` skeleton v0.5.0 menjalankan server aplikasi (`cargo run`), queue worker, dan Vite Plus (`vp dev`) secara bersamaan.
+Script `dev` pada `package.json` skeleton v0.7.0 menjalankan server aplikasi, queue worker, dan Vite Plus (`vp dev`) secara bersamaan melalui script `dev:server`, `dev:queue`, dan `dev:vite`.
 
 Buka alamat berikut di browser:
 
@@ -521,7 +522,7 @@ Jalankan `npm install` dari direktori proyek dan periksa output Vite Plus. Janga
 
 Pada akhir bab ini, proyek Toko Grosir seharusnya:
 
-- Menggunakan Laravel for Rust seri **0.5**.
+- Menggunakan Laravel for Rust seri **0.7**.
 - Dibuat dari skeleton resmi dengan laravel new toko-grosir --rust.
 - Memiliki Rust 1.99 atau lebih baru dan Node.js yang memenuhi rentang versi skeleton.
 - Menggunakan Laravel CLI resmi.
@@ -534,7 +535,7 @@ Pada akhir bab ini, proyek Toko Grosir seharusnya:
 
 Bab ini sengaja belum membangun katalog produk, model, autentikasi, role, kasir, atau stok. Kita akan menambahkan fitur tersebut secara bertahap pada bab berikutnya.
 
-Bab selanjutnya, [02-routing-handler-view.md](./02-routing-handler-view.md), mulai membahas routing, handler, dan view MiniJinja berdasarkan API Laravel Rust v0.5.0.
+Bab selanjutnya, [02-routing-handler-view.md](./02-routing-handler-view.md), mulai membahas routing, handler, dan view MiniJinja berdasarkan API Laravel Rust v0.7.0.
 
 ---
 

@@ -378,16 +378,38 @@ pub async fn show_receipt(order: Order) -> laravel::Result<View> {
 Route model binding mengambil `Order` dari parameter `{order}`. Buat view `resources/views/kasir/receipt.html` untuk menampilkan `order.total` dan setiap item dari `items`. Gunakan filter `idr` dari Bab 2 agar semua nominal konsisten:
 
 ~~~html
-<h1>Struk Penjualan</h1>
-<p>Total: {{ order.total|idr }}</p>
+<section class="card card-border mx-auto max-w-2xl bg-base-100 shadow-sm">
+    <div class="card-body">
+        <div class="text-center">
+            <p class="text-sm font-semibold uppercase tracking-wider text-primary">{{ app_name }}</p>
+            <h1 class="mt-1 text-2xl font-bold">Struk Penjualan</h1>
+            <p class="mt-1 text-sm text-base-content/60">Terima kasih telah berbelanja.</p>
+        </div>
 
-{% for item in items %}
-    <div>
-        <span>{{ item.product_name }}</span>
-        <span>{{ item.quantity }} × {{ item.price|idr }}</span>
-        <strong>{{ item.subtotal|idr }}</strong>
+        <div class="divider"></div>
+
+        <div class="space-y-4">
+            {% for item in items %}
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="font-medium">{{ item.product_name }}</p>
+                        <p class="text-sm text-base-content/60">{{ item.quantity }} × {{ item.price|idr }}</p>
+                    </div>
+                    <strong class="whitespace-nowrap">{{ item.subtotal|idr }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="divider"></div>
+        <div class="flex items-center justify-between text-lg">
+            <span class="font-semibold">Total pembayaran</span>
+            <strong class="text-2xl text-primary">{{ order.total|idr }}</strong>
+        </div>
+        <div class="card-actions justify-center pt-4">
+            <button type="button" class="btn btn-outline" onclick="window.print()">Cetak struk</button>
+        </div>
     </div>
-{% endfor %}
+</section>
 ~~~
 
 Filter hanya untuk tampilan. Jangan mengubah `order.total`, `item.price`, atau `item.subtotal` menjadi string ketika menghitung transaksi.

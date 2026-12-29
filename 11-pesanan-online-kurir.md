@@ -323,7 +323,7 @@ pub async fn store_order(
                 product_id: product.id,
                 r#type: "sale",
                 quantity: item.quantity,
-                from_location: Some("etalase".into()),
+                from_location: Some("etalase"),
                 to_location: None::<String>,
                 note: Some(format!("Online order {}", order.id)),
                 user_id: Some(user.id as i64),

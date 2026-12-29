@@ -1,6 +1,6 @@
 # 📘 Dokumentasi Laravel for Rust — Toko Grosir
 
-Catatan pengembangan aplikasi web **Toko Grosir** menggunakan **Laravel for Rust v0.5.0**, MiniJinja, Tailwind CSS v4, Vite Plus, dan daisyUI 5 v4, Vite Plus, dan daisyUI 5. Repository ini adalah dokumentasi/tutorial bertahap, bukan source code aplikasi yang dapat langsung dijalankan.
+Catatan pengembangan aplikasi web **Toko Grosir** menggunakan **Laravel for Rust v0.5.0**, MiniJinja, Tailwind CSS v4, Vite Plus, dan daisyUI 5. Repository ini adalah dokumentasi/tutorial bertahap, bukan source code aplikasi yang dapat langsung dijalankan.
 
 Tujuannya adalah menjelaskan alasan bisnis, desain data, alur request, dan jebakan implementasi ketika membangun aplikasi toko grosir dari nol.
 
@@ -74,7 +74,7 @@ Bab 11–14 menyentuh alur lintas fitur dan skema yang lebih kompleks. Jangan me
 5. **Otorisasi di server.** Menyembunyikan tombol pada template bukan pengganti middleware/policy.
 6. **Jangan mengarang API.** Jika sebuah API belum ditemukan di dokumentasi resmi versi target, jangan menuliskannya sebagai contoh yang siap disalin.
 7. **Gunakan design system bersama.** Template MiniJinja memakai komponen daisyUI dan semantic color tokens agar form, tabel, kartu, navigasi, dan status konsisten. daisyUI hanya mengatur presentasi, bukan perilaku atau otorisasi.
-7. **Bedakan pemeriksaan statis dan runtime.** Repository ini berisi Markdown; pemeriksaan tautan dan pola kode tidak membuktikan aplikasi berhasil dikompilasi.
+8. **Bedakan pemeriksaan statis dan runtime.** Repository ini berisi Markdown; pemeriksaan tautan dan pola kode tidak membuktikan aplikasi berhasil dikompilasi.
 
 ## Prasyarat
 

@@ -381,6 +381,10 @@ Letakkan komponen ini pada view detail order yang sesuai. Route action harus men
         <div class="card-body">
             <h2 class="card-title text-base">Batalkan pesanan</h2>
             <p class="text-sm text-base-content/60">Aksi ini hanya tersedia untuk pesanan yang masih berstatus pending.</p>
+            <fieldset class="fieldset">
+                <legend class="fieldset-legend">Alasan pembatalan</legend>
+                <textarea class="textarea w-full" name="reason" maxlength="500" required></textarea>
+            </fieldset>
             <button type="submit" class="btn btn-error btn-outline">Batalkan pesanan</button>
         </div>
     </form>
@@ -393,24 +397,24 @@ Letakkan komponen ini pada view detail order yang sesuai. Route action harus men
             <h2 class="card-title text-base">Catat penerimaan barang retur</h2>
             <input type="hidden" name="order_id" value="{{ order.id }}">
 
-            <label class="form-control w-full">
-                <span class="label-text mb-2 font-medium">Produk</span>
+            <fieldset class="fieldset w-full">
+                <legend class="fieldset-legend">Produk</legend>
                 <select name="product_id" class="select select-bordered w-full" required>
                     {% for item in items %}
                     <option value="{{ item.product_id }}">{{ item.product_name }}</option>
                     {% endfor %}
                 </select>
+            </fieldset>
+
+            <fieldset class="fieldset w-full">
+                <legend class="fieldset-legend">Jumlah retur</legend>
+                <input class="input w-full" type="number" name="quantity" min="1" required>
             </label>
 
-            <label class="form-control w-full">
-                <span class="label-text mb-2 font-medium">Jumlah retur</span>
-                <input class="input input-bordered w-full" type="number" name="quantity" min="1" required>
-            </label>
-
-            <label class="form-control w-full">
-                <span class="label-text mb-2 font-medium">Alasan</span>
-                <textarea class="textarea textarea-bordered w-full" name="reason" maxlength="500" required></textarea>
-            </label>
+            <fieldset class="fieldset w-full">
+                <legend class="fieldset-legend">Alasan</legend>
+                <textarea class="textarea w-full" name="reason" maxlength="500" required></textarea>
+            </fieldset>
 
             <div role="alert" class="alert alert-info">
                 <span>Barang retur dicatat masuk gudang untuk inspeksi. Proses ini tidak otomatis mengembalikan uang.</span>

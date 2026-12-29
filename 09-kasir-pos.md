@@ -375,7 +375,22 @@ pub async fn show_receipt(order: Order) -> laravel::Result<View> {
 }
 ~~~
 
-Route model binding mengambil `Order` dari parameter `{order}`. Buat view `resources/views/kasir/receipt.html` untuk menampilkan `order.total` dan setiap item dari `items`.
+Route model binding mengambil `Order` dari parameter `{order}`. Buat view `resources/views/kasir/receipt.html` untuk menampilkan `order.total` dan setiap item dari `items`. Gunakan filter `idr` dari Bab 2 agar semua nominal konsisten:
+
+~~~html
+<h1>Struk Penjualan</h1>
+<p>Total: {{ order.total|idr }}</p>
+
+{% for item in items %}
+    <div>
+        <span>{{ item.product_name }}</span>
+        <span>{{ item.quantity }} × {{ item.price|idr }}</span>
+        <strong>{{ item.subtotal|idr }}</strong>
+    </div>
+{% endfor %}
+~~~
+
+Filter hanya untuk tampilan. Jangan mengubah `order.total`, `item.price`, atau `item.subtotal` menjadi string ketika menghitung transaksi.
 
 ## 🧭 Route POS
 

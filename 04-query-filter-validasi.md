@@ -107,53 +107,61 @@ Contoh URL:
 Di `resources/views/products/index.html`, tambahkan form pencarian:
 
 ~~~html
-<form method="GET" action="{{ route("products::index") }}" class="mb-6 flex flex-wrap gap-3">
-    <input
-        type="text"
-        name="search"
-        value="{{ filters.search or "" }}"
-        placeholder="Cari produk..."
-        class="rounded border px-3 py-2 text-sm"
-    >
+<form method="GET" action="{{ route("products::index") }}" class="card card-border mb-6 bg-base-100 shadow-sm">
+    <div class="card-body">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-[1fr_16rem_auto] md:items-end">
+            <label class="form-control w-full">
+                <span class="label-text mb-2 font-medium">Cari produk</span>
+                <input
+                    type="search"
+                    name="search"
+                    value="{{ filters.search or "" }}"
+                    placeholder="Nama produk..."
+                    class="input input-bordered w-full"
+                >
+            </label>
 
-    <select name="category" class="rounded border px-3 py-2 text-sm">
+            <label class="form-control w-full">
+                <span class="label-text mb-2 font-medium">Kategori</span>
+                <select name="category" class="select select-bordered w-full">
         <option value="">Semua Kategori</option>
         <option value="Sembako" {% if filters.category == "Sembako" %}selected{% endif %}>Sembako</option>
         <option value="Minuman" {% if filters.category == "Minuman" %}selected{% endif %}>Minuman</option>
         <option value="Makanan Ringan" {% if filters.category == "Makanan Ringan" %}selected{% endif %}>Makanan Ringan</option>
-    </select>
+                </select>
+            </label>
 
-    <button type="submit" class="rounded bg-slate-900 px-4 py-2 text-sm text-white">
-        Cari
-    </button>
+            <button type="submit" class="btn btn-primary">Terapkan filter</button>
+        </div>
+    </div>
 </form>
 ~~~
 
 Untuk pagination, gunakan helper route dan keyword arguments agar parameter query di-encode dengan benar:
 
 ~~~html
-<nav class="mt-6 flex items-center justify-center gap-3">
+<nav class="join mt-8 flex justify-center" aria-label="Pagination">
     {% if filters.page > 1 %}
-        <a href="{{ route(
+        <a class="btn join-item btn-outline" href="{{ route(
             "products::index",
             page=filters.page - 1,
             search=filters.search|default("", true),
             category=filters.category|default("", true)
         ) }}">
-            Sebelumnya
+            « Sebelumnya
         </a>
     {% endif %}
 
-    <span>Halaman {{ filters.page }}</span>
+    <span class="btn join-item btn-active" aria-current="page">Halaman {{ filters.page }}</span>
 
     {% if has_next_page %}
-        <a href="{{ route(
+        <a class="btn join-item btn-outline" href="{{ route(
             "products::index",
             page=filters.page + 1,
             search=filters.search|default("", true),
             category=filters.category|default("", true)
         ) }}">
-            Berikutnya
+            Berikutnya »
         </a>
     {% endif %}
 </nav>

@@ -30,7 +30,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ~~~
 
-`alter` digunakan untuk mengubah tabel yang sudah ada. Migration v0.5.0 tidak memakai trait `Migration`, `up()`, atau `down()`.
+`alter` digunakan untuk mengubah tabel yang sudah ada. Migration v0.7.0 tidak memakai trait `Migration`, `up()`, atau `down()`.
 
 ## 🧱 Update Model Product
 

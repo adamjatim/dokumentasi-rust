@@ -1,29 +1,45 @@
 # 📘 Dokumentasi Laravel for Rust — Toko Grosir
 
-Catatan pengembangan aplikasi web **Toko Grosir** menggunakan **Laravel for Rust v0.5.0**, MiniJinja, Tailwind CSS v4, Vite Plus, dan daisyUI 5. Repository ini adalah dokumentasi/tutorial bertahap, bukan source code aplikasi yang dapat langsung dijalankan.
+Blueprint implementasi aplikasi web **Toko Grosir** menggunakan **Laravel for Rust v0.7.0**, Rust, MiniJinja, Tailwind CSS v4, Vite Plus, dan daisyUI 5.
 
-Tujuannya adalah menjelaskan alasan bisnis, desain data, alur request, dan jebakan implementasi ketika membangun aplikasi toko grosir dari nol.
+Repository ini berisi dokumentasi dan contoh implementasi bertahap, bukan source code aplikasi yang dapat langsung dijalankan. Setiap contoh kode harus dicocokkan dengan skeleton dan framework pada versi target.
 
 ## Versi dan status
 
-- **Target dokumentasi:** Laravel for Rust **v0.5.0** (dependency dipin ke `=0.5.0`).
-- **Referensi framework:** tag [`laravel/rust-framework v0.5.0`](https://github.com/laravel/rust-framework/tree/v0.5.0) pada commit [`f4b1062234b5b20f3d4de43939b1aad4339fc5a7`](https://github.com/laravel/rust-framework/commit/f4b1062234b5b20f3d4de43939b1aad4339fc5a7).
-- **Referensi skeleton CLI:** tag [`laravel/rust v0.5.0`](https://github.com/laravel/rust/tree/v0.5.0) pada commit [`2b825621c61a6118256dcc3186a084f18ef2da4b`](https://github.com/laravel/rust/commit/2b825621c61a6118256dcc3186a084f18ef2da4b).
-- **Branch `main`:** snapshot dokumentasi v0.4.x yang dipertahankan sebagai pembanding; belum boleh dianggap sebagai rilis aplikasi yang telah diuji runtime.
-- **Branch `draft`:** tempat pengembangan dokumentasi v0.5.0 sebelum ditinjau dan dipromosikan.
-- API Laravel for Rust masih dapat berubah sebelum 1.0. Selalu cocokkan contoh dengan versi dependency yang benar-benar dipakai proyek dan pertahankan `Cargo.lock` pada aplikasi.
+- **Target dokumentasi:** Laravel for Rust **v0.7.0**, dengan dependency framework dipin ke `=0.7.0`.
+- **Framework:** [laravel/rust-framework v0.7.0](https://github.com/laravel/rust-framework/tree/v0.7.0).
+- **Skeleton CLI:** [laravel/rust v0.7.0](https://github.com/laravel/rust/tree/v0.7.0).
+- **Changelog:** [Laravel Rust v0.7.0](https://github.com/laravel/rust-framework/blob/v0.7.0/CHANGELOG.md).
+- **Upgrade guide:** [Laravel Rust upgrade guide](https://github.com/laravel/rust-framework/blob/v0.7.0/docs/upgrade.md).
+- **Branch `main`:** snapshot pembanding dokumentasi versi sebelumnya; tidak diubah dalam pekerjaan migrasi ini.
+- **Branch `draft`:** jalur aktif untuk audit dan migrasi dokumentasi v0.7.0.
 
-## Catatan perubahan v0.5.x
+Laravel Rust masih beta. Perubahan API dapat terjadi pada minor release sebelum 1.0. Versi framework, skeleton, dan dokumentasi harus selalu dipasangkan pada tag yang sama.
 
-Saat memperbarui proyek dari v0.4.x, baca [changelog resmi](https://github.com/laravel/rust-framework/blob/v0.5.0/CHANGELOG.md) dan [upgrade guide](https://github.com/laravel/rust-framework/blob/v0.5.0/docs/upgrade.md). Beberapa perubahan v0.5.0 yang perlu diingat:
+## Audit migrasi v0.5.0 → v0.7.0
 
-- Skeleton menambahkan `APP_LOCALE` dan `APP_FALLBACK_LOCALE`; keduanya sudah dicantumkan di Bab 1.
-- Hasil dispatch job unik dapat berupa `Option`; jangan mengasumsikan dispatch selalu menghasilkan job ID.
-- Penanganan koneksi database yang terputus berubah; helper `retry_on_lost_connection()` dihapus.
-- Perilaku `Auth::validate` diperbarui untuk route stateless ketika session guard terdaftar.
-- Laravel Rust masih beta dan minor release dapat mengubah API publik sebelum 1.0.
+Upgrade lintas versi harus membaca dan menerapkan bagian upgrade guide secara berurutan: v0.6.0, lalu v0.7.0. Perubahan yang relevan terhadap blueprint Toko Grosir:
 
-Bab-bab tutorial ini tidak menggunakan semua fitur tersebut. Catatan ini disertakan agar perubahan versi yang tidak tampak langsung pada alur toko tetap tidak terlewat ketika dependency dinaikkan.
+### v0.6.0
+
+- **Pluralisasi tabel dan resource route berubah.** Model domain yang digunakan di tutorial tetap menghasilkan nama tabel konvensional yang sama: `User → users`, `Product → products`, `Order → orders`, `OrderItem → order_items`, `StockMovement → stock_movements`, dan `Return → returns`. Karena itu, data bisnis dan nama tabel tutorial tidak perlu diubah.
+- **Resource route parameter berubah untuk beberapa nama tidak beraturan.** Tutorial mendeklarasikan route secara manual dan tidak memakai macro `resource!`, sehingga tidak terkena perubahan parameter tersebut.
+- **Login throttling aktif secara default.** `Auth::attempt` dan `Auth::validate` membatasi percobaan login menjadi lima kali per menit untuk identitas login dan jaringan client. Tutorial menggunakan `Auth::attempt` dan tidak menambahkan penghitung throttling buatan sendiri.
+- **Perubahan API lain** seperti `RelationCount`, `isolation_lock_expires_at`, struct konfigurasi S3/Mail/AI, dan rule `distinct` tidak digunakan oleh contoh aplikasi ini.
+
+### v0.7.0
+
+- `config::app::App` memperoleh field `asset_url`. Blueprint menggunakan `Application::configure()` dari skeleton, bukan membangun struct `App` secara manual, sehingga tidak memerlukan field tambahan.
+- `ASSET_URL` kini benar-benar digunakan helper `vite()` untuk membentuk URL aset. Biarkan kosong untuk host aplikasi; isi hanya jika aset build disajikan melalui CDN.
+- Perubahan AI conversation/file, HTTP/2, dan SQS region tidak mengubah alur toko karena fitur tersebut tidak dipakai dalam blueprint SQLite + MiniJinja ini.
+
+### Keputusan yang dipertahankan
+
+- **Tidak mengubah data bisnis.** Role, produk, harga, stok, order, item order, stock movement, retur, status, dan contoh data tetap dipertahankan.
+- **MiniJinja tetap menjadi server-side template engine.**
+- **daisyUI 5 tetap menjadi component/design system** di atas Tailwind CSS v4. Template menggunakan class semantik seperti `btn`, `card`, `fieldset`, `badge`, `alert`, `table`, dan `stat`.
+- **Skeleton v0.7.0 tetap menjadi sumber bootstrap.** Jangan mengganti `src/main.rs`, `src/app.rs`, `src/lib.rs`, konfigurasi Vite, atau script package dengan potongan dari versi lain.
+- **Migration tetap forward-only** menggunakan fungsi `migrate(tx)` dan `laravel::db::Transaction` sesuai API framework.
 
 ## 🏪 Kenapa Toko Grosir?
 
@@ -44,8 +60,8 @@ Setiap fitur dibangun karena kebutuhan proses bisnis, bukan hanya untuk mendemon
 
 | # | File | Isi |
 |---|---|---|
-| 1 | [01 — Setup & Instalasi](01-setup-instalasi.md) | Toolchain, Laravel CLI, skeleton, SQLite, frontend |
-| 2 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Router, handler, URL handler, MiniJinja, Tailwind, daisyUI layout |
+| 1 | [01 — Setup & Instalasi](01-setup-instalasi.md) | Toolchain, Laravel CLI, skeleton v0.7.0, SQLite, frontend |
+| 2 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Router, handler, URL handler, MiniJinja, Tailwind, daisyUI |
 | 3 | [03 — Model, Database, & Seeder](03-model-database-seeder.md) | Model, migration, seeder, query dasar |
 | 4 | [04 — Query, Filter, & Validasi](04-query-filter-validasi.md) | Query filters, validasi, pagination |
 | 5 | [05 — Autentikasi](05-autentikasi.md) | Register, login, logout, session, middleware auth |
@@ -57,7 +73,7 @@ Setiap fitur dibangun karena kebutuhan proses bisnis, bukan hanya untuk mendemon
 | 11 | [11 — Pesanan Online & Kurir](11-pesanan-online-kurir.md) | Keranjang online, checkout, status pengiriman |
 | 12 | [12 — Laporan & Dashboard Manajer](12-laporan-dashboard.md) | Penjualan, produk terlaris, kondisi stok |
 | 13 | [13 — Pembatalan, Retur, & Transaksi](13-pembatalan-retur-transaksi.md) | Pembatalan, retur, konsistensi transaksi |
-| 14 | [14 — Testing](14-testing.md) | Testing HTTP, integrasi, dan regresi |
+| 14 | [14 — Testing](14-testing.md) | Testing HTTP, integrasi, regresi, dan smoke test UI |
 
 ## 🧭 Urutan belajar
 
@@ -67,30 +83,30 @@ Bab 11–14 menyentuh alur lintas fitur dan skema yang lebih kompleks. Jangan me
 
 ## Prinsip implementasi
 
-1. **Mulai dari skeleton resmi.** Pertahankan bootstrap, konfigurasi, dan struktur yang dibuat generator.
+1. **Mulai dari skeleton resmi v0.7.0.** Pertahankan bootstrap, konfigurasi, dan struktur yang dibuat generator.
 2. **Gunakan satu sumber kebenaran untuk skema.** Jika field berubah, perbarui migration, model, handler, seeder, view, dan test.
 3. **Harga dan stok selalu diverifikasi di server.** Jangan mempercayai nominal atau ketersediaan yang dikirim browser.
 4. **Gunakan transaksi untuk operasi multi-tabel.** Order, order items, stok, dan ledger harus konsisten.
 5. **Otorisasi di server.** Menyembunyikan tombol pada template bukan pengganti middleware/policy.
-6. **Jangan mengarang API.** Jika sebuah API belum ditemukan di dokumentasi resmi versi target, jangan menuliskannya sebagai contoh yang siap disalin.
-7. **Gunakan design system bersama.** Template MiniJinja memakai komponen daisyUI dan semantic color tokens agar form, tabel, kartu, navigasi, dan status konsisten. daisyUI hanya mengatur presentasi, bukan perilaku atau otorisasi.
-8. **Bedakan pemeriksaan statis dan runtime.** Repository ini berisi Markdown; pemeriksaan tautan dan pola kode tidak membuktikan aplikasi berhasil dikompilasi.
+6. **Jangan mengarang API.** Jika sebuah API belum ditemukan di dokumentasi resmi v0.7.0, jangan menuliskannya sebagai contoh yang siap disalin.
+7. **Gunakan design system bersama.** Template MiniJinja memakai komponen daisyUI dan semantic color tokens. daisyUI hanya mengatur presentasi, bukan perilaku atau otorisasi.
+8. **Bedakan pemeriksaan statis dan runtime.** Pemeriksaan Markdown tidak membuktikan aplikasi berhasil dikompilasi atau berjalan.
 
 ## Prasyarat
 
-- Rust toolchain sesuai persyaratan Laravel Rust v0.5.x.
-- Laravel CLI terbaru yang mendukung opsi Rust.
-- Node.js sesuai rentang `engines` pada skeleton resmi.
+- Rust toolchain **1.99 atau lebih baru**, sesuai skeleton v0.7.0.
+- Laravel CLI yang mendukung generator Rust.
+- Node.js sesuai `engines` skeleton v0.7.0: `^22.18.0 || ^24.11.0 || >=26.0.0`.
 - Git.
 - SQLite untuk pengembangan awal.
-- Pada Windows, Visual Studio Build Tools diperlukan untuk target Rust MSVC. MSYS2 UCRT64 tetap direkomendasikan sebagai toolchain GCC/GDB terpisah untuk C/C++ dan target GNU.
+- Pada Windows, Visual Studio Build Tools diperlukan untuk target Rust MSVC. MSYS2 UCRT64 tetap menjadi toolchain C/C++ terpisah dan bukan pengganti linker MSVC.
 
 Instruksi instalasi rinci ada di [Bab 1](01-setup-instalasi.md).
 
 ## Batasan dokumentasi
 
-Dokumentasi ini tidak mengklaim bahwa aplikasi contoh sudah melewati `cargo check`, `cargo test`, atau pengujian browser. Validasi tersebut harus dilakukan pada source code aplikasi Toko Grosir yang memakai versi dependency yang sama. Periksa changelog dan upgrade guide resmi sebelum menaikkan versi framework.
+Dokumentasi ini tidak mengklaim bahwa aplikasi contoh sudah melewati `cargo check`, `cargo clippy`, `cargo test`, build Vite, atau pengujian browser. Validasi tersebut harus dilakukan pada source code aplikasi Toko Grosir yang memakai dependency v0.7.0. Pemeriksaan statis pada repository dokumentasi hanya memverifikasi konsistensi teks, tautan, dan contoh yang dapat diaudit tanpa menjalankan aplikasi.
 
 ---
 
-*Dokumentasi ini adalah catatan implementasi yang terus berkembang. Tujuannya bukan sekadar memberi resep, tetapi menjaga alasan teknis dan keputusan bisnis tetap dapat dipahami ketika proyek dibuka kembali setelah beberapa waktu.*
+*Dokumentasi ini adalah blueprint implementasi yang terus berkembang. Tujuannya bukan sekadar memberi resep, tetapi menjaga alasan teknis dan keputusan bisnis tetap dapat dipahami ketika proyek dibuka kembali setelah beberapa waktu.*

@@ -384,7 +384,21 @@ pub async fn show(
 }
 ```
 
-Buat view `resources/views/orders/show.html` untuk menampilkan alamat, status, total, dan snapshot item. Jangan menampilkan field sensitif internal atau mengizinkan perubahan harga dari halaman detail.
+Buat view `resources/views/orders/show.html` untuk menampilkan alamat, status, total, dan snapshot item. Gunakan filter `idr` dari Bab 2 untuk setiap nilai uang, misalnya:
+
+~~~html
+<p>Total pesanan: {{ order.total|idr }}</p>
+
+{% for item in items %}
+    <div>
+        <span>{{ item.product_name }}</span>
+        <span>{{ item.quantity }} × {{ item.price|idr }}</span>
+        <strong>{{ item.subtotal|idr }}</strong>
+    </div>
+{% endfor %}
+~~~
+
+Jangan menampilkan field sensitif internal atau mengizinkan perubahan harga dari halaman detail. Filter `idr` hanya mengatur format presentasi; perhitungan tetap memakai integer rupiah.
 
 ## 🚚 Status Pengiriman
 

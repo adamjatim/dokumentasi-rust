@@ -44,6 +44,49 @@ pub async fn index() -> View {
 
 Handler mengembalikan `View`, objek yang dirender framework menjadi response HTML. Karena handler ini tidak menjalankan operasi fallible, return type cukup `View`. Handler yang melakukan query database atau operasi lain yang dapat gagal umumnya mengembalikan `laravel::Result<View>`.
 
+### Formatter Mata Uang Rupiah di MiniJinja
+
+Harga disimpan sebagai integer rupiah, misalnya `65_000` pada source Rust (nilainya tetap `65000`). Jangan mengubahnya menjadi string hanya untuk menampilkan pemisah ribuan. Buat custom filter MiniJinja agar semua halaman menggunakan formatter yang sama.
+
+Tambahkan fungsi berikut di `src/app.rs`, di luar fungsi konfigurasi aplikasi:
+
+~~~rust
+fn format_idr(amount: i64) -> String {
+    let negative = amount < 0;
+    let mut digits = amount.unsigned_abs().to_string();
+
+    let mut index = digits.len();
+    while index > 3 {
+        index -= 3;
+        digits.insert(index, '.');
+    }
+
+    if negative {
+        format!("-Rp{digits}")
+    } else {
+        format!("Rp{digits}")
+    }
+}
+~~~
+
+Daftarkan filter pada konfigurasi `with_views` yang sudah ada di `Application::configure()`. Gabungkan dengan konfigurasi view lain jika blok tersebut sudah tersedia; jangan membuat konfigurasi aplikasi kedua:
+
+~~~rust
+.with_views(|views, _| {
+    views.minijinja(|environment| {
+        environment.add_filter("idr", format_idr);
+    });
+})
+~~~
+
+Setelah terdaftar, gunakan filter `idr` pada template:
+
+~~~html
+{{ product.price|idr }}
+~~~
+
+Contoh hasil: `3500` menjadi `Rp3.500`, `17500` menjadi `Rp17.500`, dan `125000` menjadi `Rp125.000`. Nilai negatif ditampilkan sebagai `-Rp...`. Filter ini hanya mengubah representasi saat render; nilai asli tetap integer untuk perhitungan.
+
 ### Data untuk template
 
 Macro `data!` mengirim pasangan nama dan nilai ke MiniJinja. Struct buatan sendiri seperti `ProductPreview` harus dapat diserialisasi, sehingga diberi `#[derive(Serialize)]`. Tipe seperti `String`, `i64`, `bool`, dan `Vec<T>` sudah mendukung serialisasi jika tipe di dalamnya juga mendukung.
@@ -203,7 +246,7 @@ Buat `resources/views/products/index.html`:
     {% for product in products %}
     <article class="rounded-lg border bg-white p-4">
         <h2 class="font-semibold">{{ product.name }}</h2>
-        <p class="mt-1 text-slate-600">Rp {{ product.price }}</p>
+        <p class="mt-1 text-slate-600">{{ product.price|idr }}</p>
     </article>
     {% endfor %}
 </div>

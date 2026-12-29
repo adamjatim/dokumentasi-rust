@@ -30,7 +30,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ~~~
 
-`alter` digunakan untuk mengubah tabel yang sudah ada. Migration v0.4.0 tidak memakai trait `Migration`, `up()`, atau `down()`.
+`alter` digunakan untuk mengubah tabel yang sudah ada. Migration v0.5.0 tidak memakai trait `Migration`, `up()`, atau `down()`.
 
 ## 🧱 Update Model Product
 
@@ -45,7 +45,7 @@ pub struct Product {
     pub category: Option<String>,
     pub price: i64,
     pub member_price: Option<i64>,
-    pub stock: i64,
+    pub stock_etalase: i64,
     pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -84,21 +84,33 @@ Dengan kondisi ini, produk baru yang dibuat oleh admin dengan `published_at: Non
 
 ## 🛍️ Harga di Katalog
 
+Gunakan custom filter `idr` dari Bab 2 untuk seluruh nilai harga. Filter ini menambahkan awalan `Rp` sekaligus pemisah ribuan titik; jangan menambahkan `Rp` secara manual di template.
+
 Middleware `share_context` dari Bab 6 sudah membagikan `user` ke view. Pada kartu produk, gunakan kondisi berikut:
 
 ~~~html
-{% if user and user.role == "member" and product.member_price %}
-    <p class="font-semibold">Rp {{ product.member_price }}</p>
-    <p class="text-sm line-through text-slate-400">Rp {{ product.price }}</p>
-    <span>Harga Member</span>
-{% else %}
-    <p>Rp {{ product.price }}</p>
-{% endif %}
+<div class="flex flex-col gap-1">
+    {% if user and user.role == "member" and product.member_price %}
+        <span class="badge badge-primary badge-outline w-fit">Harga Member</span>
+        <p class="text-xl font-bold text-primary">{{ product.member_price|idr }}</p>
+        <p class="text-sm text-base-content/50 line-through">{{ product.price|idr }}</p>
+    {% else %}
+        <p class="text-xl font-bold text-primary">{{ product.price|idr }}</p>
+    {% endif %}
+</div>
 ~~~
 
 Aturan bisnisnya: pengunjung tanpa session login melihat `price`. Pengguna yang login melihat `member_price` jika kolom itu berisi nilai. Jika `member_price` adalah `None`, gunakan harga normal.
 
 Untuk harga yang digunakan pada perhitungan transaksi, jangan hanya mengandalkan kondisi template. Handler yang menghitung transaksi harus menentukan harga berdasarkan pengguna dan mengambil nilai harga dari database.
+
+Pada card katalog yang dibuat di Bab 2, ganti placeholder label produk dengan tautan detail setelah route `products::show` didaftarkan:
+
+~~~html
+<a href="{{ route("products::show", product) }}" class="btn btn-primary btn-sm">Lihat detail</a>
+~~~
+
+Dengan begitu setiap kartu mengarah ke detail produk yang benar, bukan kembali ke halaman katalog.
 
 ## 🔎 Detail Produk
 
@@ -138,23 +150,59 @@ Buat `resources/views/products/show.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<a href="{{ route("products::index") }}">← Kembali ke katalog</a>
+<div class="mb-6">
+    <div class="breadcrumbs text-sm">
+        <ul>
+            <li><a href="{{ route("products::index") }}">Katalog</a></li>
+            <li>{{ product.name }}</li>
+        </ul>
+    </div>
+</div>
 
-<h1 class="text-2xl font-bold">{{ product.name }}</h1>
-<p>{{ product.sku }} · {{ product.category or "Tanpa Kategori" }}</p>
+<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <section class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body gap-4">
+            <div class="flex flex-wrap gap-2">
+                <span class="badge badge-outline">{{ product.category or "Tanpa Kategori" }}</span>
+                <span class="badge badge-success badge-outline">Stok {{ product.stock_etalase }}</span>
+            </div>
+            <h1 class="text-3xl font-bold">{{ product.name }}</h1>
+            <p class="text-sm text-base-content/60">SKU: {{ product.sku }}</p>
+            <div class="divider my-1"></div>
 
-{% if user and user.role == "member" and product.member_price %}
-    <p class="text-3xl font-bold">Rp {{ product.member_price }}</p>
-    <p class="line-through">Rp {{ product.price }}</p>
-    <p>Harga Member</p>
-{% else %}
-    <p class="text-3xl font-bold">Rp {{ product.price }}</p>
-    {% if not user %}
-        <p><a href="{{ route("auth::show_login") }}">Masuk</a> untuk melihat harga member.</p>
-    {% endif %}
-{% endif %}
+            {% if user and user.role == "member" and product.member_price %}
+                <div>
+                    <p class="text-sm text-base-content/60">Harga khusus member</p>
+                    <p class="text-3xl font-bold text-primary">{{ product.member_price|idr }}</p>
+                    <p class="text-sm text-base-content/50 line-through">{{ product.price|idr }}</p>
+                </div>
+                <span class="badge badge-primary">Harga Member</span>
+            {% else %}
+                <div>
+                    <p class="text-sm text-base-content/60">Harga satuan</p>
+                    <p class="text-3xl font-bold text-primary">{{ product.price|idr }}</p>
+                </div>
+                {% if not user %}
+                    <div role="alert" class="alert alert-info">
+                        <span><a class="link link-hover font-semibold" href="{{ route("auth::show_login") }}">Masuk</a> untuk melihat harga member.</span>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </section>
 
-<p>Stok tersedia: {{ product.stock }}</p>
+    <aside class="card card-border h-fit bg-base-100 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Informasi ketersediaan</h2>
+            <div class="stat px-0">
+                <div class="stat-title">Stok etalase</div>
+                <div class="stat-value text-primary">{{ product.stock_etalase }}</div>
+                <div class="stat-desc">Unit tersedia untuk penjualan</div>
+            </div>
+            <a href="{{ route("products::index") }}" class="btn btn-outline">Kembali ke katalog</a>
+        </div>
+    </aside>
+</div>
 {% endblock %}
 ~~~
 

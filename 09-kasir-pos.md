@@ -26,6 +26,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
         .create("orders", |table| {
             table.id();
             table.foreign_id("user_id").constrained();
+            table.string("order_type").default("pos");
             table.string("status").default("completed");
             table.integer("total");
             table.timestamps();
@@ -72,7 +73,8 @@ use laravel::time::Timestamp;
 #[model]
 pub struct Order {
     pub id: i64,
-    pub user_id: u64,
+    pub user_id: i64,
+    pub order_type: String,
     pub status: String,
     pub total: i64,
     pub created_at: Timestamp,
@@ -118,7 +120,6 @@ Buat atau tambahkan ke `src/http/handlers/kasir.rs`:
 
 ~~~rust
 use laravel::auth::Auth;
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::view::View;
@@ -224,7 +225,7 @@ pub async fn update_quantity(
 
 pub async fn remove_from_cart(
     session: Session,
-    product_id: i64,
+    Params(product_id): Params<i64>,
 ) -> Redirect {
     let mut cart = cart_from(&session);
     cart.retain(|item| item.product_id != product_id);
@@ -287,22 +288,30 @@ pub async fn store_order(
         laravel::abort!(401);
     };
 
-    let cart = cart_from(&session);
+    let mut cart = cart_from(&session);
 
     if cart.is_empty() {
         return Ok(Redirect::to("/kasir"));
     }
 
-    let order_id = db::transaction(async |_tx| {
+    // Kunci baris produk dalam urutan ID yang konsisten untuk mengurangi deadlock.
+    cart.sort_by_key(|item| item.product_id);
+
+    let order_id = laravel::db::transaction_with_attempts(3, async |_tx| {
         let mut lines = Vec::new();
         let mut total = 0_i64;
 
         for item in &cart {
-            let Some(product) = Product::find(item.product_id).await? else {
+            let Some(product) = Product::query()
+                .filter(Product::id.eq(item.product_id))
+                .lock_for_update()
+                .first()
+                .await?
+            else {
                 laravel::abort!(404, "Produk tidak ditemukan.");
             };
 
-            if product.published_at.is_none() || product.stock < item.quantity {
+            if item.quantity <= 0 || product.published_at.is_none() || product.stock_etalase < item.quantity {
                 laravel::abort!(422, "Produk tidak tersedia atau stok tidak cukup.");
             }
 
@@ -312,13 +321,14 @@ pub async fn store_order(
         }
 
         let order = create!(Order {
-            user_id: user.id,
+            user_id: user.id as i64,
+            order_type: "pos",
             status: "completed",
             total,
         })
         .await?;
 
-        for (item, product, subtotal) in lines {
+        for (item, mut product, subtotal) in lines {
             create!(OrderItem {
                 order_id: order.id,
                 product_id: product.id,
@@ -329,8 +339,7 @@ pub async fn store_order(
             })
             .await?;
 
-            let mut product = product;
-            update!(product { stock: product.stock - item.quantity }).await?;
+            update!(product { stock_etalase -= item.quantity }).await?;
         }
 
         Ok(order.id)
@@ -366,7 +375,44 @@ pub async fn show_receipt(order: Order) -> laravel::Result<View> {
 }
 ~~~
 
-Route model binding mengambil `Order` dari parameter `{order}`. Buat view `resources/views/kasir/receipt.html` untuk menampilkan `order.total` dan setiap item dari `items`.
+Route model binding mengambil `Order` dari parameter `{order}`. Buat view `resources/views/kasir/receipt.html` untuk menampilkan `order.total` dan setiap item dari `items`. Gunakan filter `idr` dari Bab 2 agar semua nominal konsisten:
+
+~~~html
+<section class="card card-border mx-auto max-w-2xl bg-base-100 shadow-sm">
+    <div class="card-body">
+        <div class="text-center">
+            <p class="text-sm font-semibold uppercase tracking-wider text-primary">{{ app_name }}</p>
+            <h1 class="mt-1 text-2xl font-bold">Struk Penjualan</h1>
+            <p class="mt-1 text-sm text-base-content/60">Terima kasih telah berbelanja.</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="space-y-4">
+            {% for item in items %}
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="font-medium">{{ item.product_name }}</p>
+                        <p class="text-sm text-base-content/60">{{ item.quantity }} × {{ item.price|idr }}</p>
+                    </div>
+                    <strong class="whitespace-nowrap">{{ item.subtotal|idr }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="divider"></div>
+        <div class="flex items-center justify-between text-lg">
+            <span class="font-semibold">Total pembayaran</span>
+            <strong class="text-2xl text-primary">{{ order.total|idr }}</strong>
+        </div>
+        <div class="card-actions justify-center pt-4">
+            <button type="button" class="btn btn-outline" onclick="window.print()">Cetak struk</button>
+        </div>
+    </div>
+</section>
+~~~
+
+Filter hanya untuk tampilan. Jangan mengubah `order.total`, `item.price`, atau `item.subtotal` menjadi string ketika menghitung transaksi.
 
 ## 🧭 Route POS
 
@@ -407,7 +453,7 @@ Uji login sebagai kasir, tambahkan produk ke keranjang, ubah jumlah, lalu checko
 
 - **Session API tidak ditemukan** — gunakan `Session` extractor dan method `get/put`.
 - **Keranjang menyimpan harga yang dapat dimanipulasi** — simpan ID dan quantity saja; baca harga dari database.
-- **Order tersimpan tetapi stok tidak berubah** — semua operasi tulis harus berada dalam `db::transaction`.
+- **Order tersimpan tetapi stok tidak berubah** — semua operasi tulis harus berada dalam `laravel::db::transaction`.
 - **Foreign key gagal** — pastikan migration parent table dijalankan sebelum child table.
 - **Seeder/model lama memakai `save()`** — gunakan `create!` dan `update!`.
 

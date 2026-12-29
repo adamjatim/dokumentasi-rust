@@ -74,7 +74,7 @@ pub struct StockMovement {
     pub from_location: Option<String>,
     pub to_location: Option<String>,
     pub note: Option<String>,
-    pub user_id: Option<u64>,
+    pub user_id: Option<i64>,
     pub created_at: Timestamp,
 }
 ~~~
@@ -103,7 +103,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("stock_movements", |table| {
             table.id();
-            table.foreign_id("product_id").constrained().cascade_on_delete();
+            table.foreign_id("product_id").constrained().restrict_on_delete();
             table.string("type");
             table.integer("quantity");
             table.string("from_location").nullable();
@@ -116,7 +116,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ~~~
 
-Kolom `product_id` dan `user_id` memakai foreign key. Jika produk dihapus, riwayat pergerakan produk ikut terhapus karena `cascade_on_delete` pada contoh ini. Untuk sistem audit produksi, pertimbangkan kebijakan penghapusan yang lebih ketat—misalnya soft delete atau restrict—agar ledger historis tidak hilang.
+Kolom `product_id` dan `user_id` memakai foreign key. Produk yang memiliki riwayat pergerakan tidak dapat dihapus secara fisik. Unpublish produk yang sudah pernah digunakan dalam transaksi agar ledger historis tetap utuh.
 
 ## 📥 Handler Gudang
 
@@ -124,7 +124,6 @@ Buat `src/http/handlers/gudang.rs`:
 
 ~~~rust
 use laravel::auth::Auth;
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::view::View;
@@ -161,13 +160,18 @@ pub async fn receive(
         laravel::abort!(401);
     };
 
-    db::transaction(async |_tx| {
-        let Some(mut product) = Product::find(input.product_id).await? else {
+    laravel::db::transaction_with_attempts(3, async |tx| {
+        let Some(mut product) = Product::query()
+            .filter(Product::id.eq(input.product_id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
             laravel::abort!(404);
         };
 
         update!(product {
-            stock_gudang: product.stock_gudang + input.quantity,
+            stock_gudang += input.quantity,
         })
         .await?;
 
@@ -178,7 +182,8 @@ pub async fn receive(
             from_location: None::<String>,
             to_location: Some("gudang".into()),
             note: input.note.clone(),
-            user_id: Some(user.id),
+            user_id: Some(user.id as i64),
+            created_at: laravel::now(),
         })
         .await?;
 
@@ -197,7 +202,7 @@ pub async fn send_to_etalase(
         laravel::abort!(401);
     };
 
-    db::transaction(async |_tx| {
+    laravel::db::transaction_with_attempts(3, async |tx| {
         let Some(mut product) = Product::find(input.product_id).await? else {
             laravel::abort!(404);
         };
@@ -207,8 +212,8 @@ pub async fn send_to_etalase(
         }
 
         update!(product {
-            stock_gudang: product.stock_gudang - input.quantity,
-            stock_etalase: product.stock_etalase + input.quantity,
+            stock_gudang -= input.quantity,
+            stock_etalase += input.quantity,
         })
         .await?;
 
@@ -219,7 +224,8 @@ pub async fn send_to_etalase(
             from_location: Some("gudang".into()),
             to_location: Some("etalase".into()),
             note: input.note.clone(),
-            user_id: Some(user.id),
+            user_id: Some(user.id as i64),
+            created_at: laravel::now(),
         })
         .await?;
 
@@ -231,14 +237,13 @@ pub async fn send_to_etalase(
 }
 ~~~
 
-`receive` menambah stok gudang. `send_to_etalase` memindahkan stok dari gudang ke etalase. Kedua operasi memakai `db::transaction` agar perubahan stok dan catatan ledger berhasil atau gagal bersama-sama.
+`receive` menambah stok gudang. `send_to_etalase` memindahkan stok dari gudang ke etalase. Kedua operasi memakai `laravel::db::transaction` agar perubahan stok dan catatan ledger berhasil atau gagal bersama-sama.
 
 ## 📦 Handler Penyesuaian Etalase
 
 Buat `src/http/handlers/etalase.rs`:
 
 ~~~rust
-use laravel::auth::Auth;
 use laravel::auth::Auth;
 use laravel::db;
 use laravel::model::{create, update};
@@ -278,7 +283,7 @@ pub async fn adjust(
         }
 
         update!(product {
-            stock_etalase: product.stock_etalase - input.quantity,
+            stock_etalase -= input.quantity,
         })
         .await?;
 
@@ -289,7 +294,8 @@ pub async fn adjust(
             from_location: Some("etalase".into()),
             to_location: None::<String>,
             note: input.note.clone(),
-            user_id: Some(user.id),
+            user_id: Some(user.id as i64),
+            created_at: laravel::now(),
         })
         .await?;
 
@@ -313,7 +319,7 @@ if product.stock_etalase < item.quantity {
 }
 
 update!(product {
-    stock_etalase: product.stock_etalase - item.quantity,
+    stock_etalase -= item.quantity,
 })
 .await?;
 
@@ -324,7 +330,8 @@ create!(StockMovement {
     from_location: Some("etalase".into()),
     to_location: None::<String>,
     note: Some(format!("Order {}", order.id)),
-    user_id: Some(user.id),
+    user_id: Some(user.id as i64),
+            created_at: laravel::now(),
 })
 .await?;
 ~~~
@@ -344,7 +351,7 @@ Product {
     member_price: Some(60_000),
     stock_gudang: 0,
     stock_etalase: 50,
-    published_at: Some(laravel::now().timestamp()),
+    published_at: Some(laravel::now()),
 }
 ~~~
 
@@ -439,6 +446,57 @@ pub async fn index() -> laravel::Result<View> {
 ~~~
 
 View dapat membaca `m.type` untuk nilai kolom yang berasal dari field Rust `r#type`. Jika akses atribut tersebut bentrok dengan parser template, gunakan akses item `m["type"]`.
+
+Buat `resources/views/stock_history/index.html` dengan komponen tabel daisyUI:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-6">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Operasional persediaan</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">Catatan penerimaan, pemindahan, penjualan, penyesuaian, dan retur.</p>
+</div>
+
+<div class="card card-border bg-base-100 shadow-sm">
+    <div class="card-body p-0">
+        <div class="overflow-x-auto">
+            <table class="table table-zebra">
+                <thead>
+                    <tr>
+                        <th>Produk</th>
+                        <th>Aktivitas</th>
+                        <th>Jumlah</th>
+                        <th>Dari</th>
+                        <th>Ke</th>
+                        <th>Catatan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td class="font-medium">{{ movement.product_id }}</td>
+                        <td><span class="badge badge-outline">{{ movement.type }}</span></td>
+                        <td class="font-semibold">{{ movement.quantity }}</td>
+                        <td>{{ movement.from_location or "—" }}</td>
+                        <td>{{ movement.to_location or "—" }}</td>
+                        <td class="max-w-xs truncate">{{ movement.note or "—" }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-base-content/60">Belum ada pergerakan stok.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+~~~
+
+Jika query hanya mengambil 100 catatan terbaru, tampilkan keterangan batas tersebut atau tambahkan pagination pada tahap berikutnya. Untuk production, sebaiknya tampilkan nama/SKU produk melalui relasi atau query join, bukan hanya ID produk. Komponen `table`, `table-zebra`, `badge`, dan `card` hanya mengatur tampilan; query, pembatasan data, dan otorisasi tetap menjadi tanggung jawab handler.
 
 ## 🚀 Verifikasi
 

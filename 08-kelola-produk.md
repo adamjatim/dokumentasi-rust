@@ -8,7 +8,7 @@
 
 Produk masih dimasukkan melalui seeder. Manajer dan editor membutuhkan halaman untuk menambah, mengubah, menghapus, serta memublikasikan produk.
 
-Bab ini memakai `#[laravel::input]`, `Valid<T>`, fill struct, `create!`, dan `update!` sesuai API Laravel Rust v0.4.0.
+Bab ini memakai `#[laravel::input]`, `Valid<T>`, fill struct, `create!`, dan `update!` sesuai API Laravel Rust v0.5.0.
 
 ## 🧾 Input Produk
 
@@ -154,7 +154,7 @@ use laravel::prelude::*;
 use crate::models::Product;
 
 pub async fn store(mut product: Product) -> laravel::Result<Redirect> {
-    update!(product { published_at: Some(laravel::now().timestamp()) }).await?;
+    update!(product { published_at: Some(laravel::now()) }).await?;
     Ok(Redirect::back())
 }
 
@@ -204,21 +204,47 @@ Contoh form create di `resources/views/admin/products/create.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<h1>{{ title }}</h1>
+<div class="mb-6">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Administrasi katalog</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">Lengkapi informasi produk sebelum menyimpannya.</p>
+</div>
 
-{% if error("sku") %}<p class="text-red-600">{{ error("sku") }}</p>{% endif %}
-{% if error("name") %}<p class="text-red-600">{{ error("name") }}</p>{% endif %}
-{% if error("price") %}<p class="text-red-600">{{ error("price") }}</p>{% endif %}
+{% if error("sku") %}<div role="alert" class="alert alert-error mb-3">{{ error("sku") }}</div>{% endif %}
+{% if error("name") %}<div role="alert" class="alert alert-error mb-3">{{ error("name") }}</div>{% endif %}
+{% if error("price") %}<div role="alert" class="alert alert-error mb-3">{{ error("price") }}</div>{% endif %}
 
-<form method="POST" action="{{ route("admin_products::store") }}">
+<form method="POST" action="{{ route("admin_products::store") }}" class="card card-border max-w-3xl bg-base-100 shadow-sm">
     {{ csrf_field() }}
-    <input name="sku" value="{{ old("sku", "") }}" required placeholder="SKU">
-    <input name="name" value="{{ old("name", "") }}" required placeholder="Nama produk">
-    <input name="category" value="{{ old("category", "") }}" placeholder="Kategori">
-    <input type="number" name="price" value="{{ old("price", "") }}" min="100" required>
-    <input type="number" name="member_price" value="{{ old("member_price", "") }}" min="0">
-    <input type="number" name="stock" value="{{ old("stock", "0") }}" min="0" required>
-    <button type="submit">Simpan</button>
+    <div class="card-body grid grid-cols-1 gap-4 md:grid-cols-2">
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">SKU</legend>
+            <input class="input w-full" name="sku" value="{{ old("sku", "") }}" required placeholder="SKU produk">
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Nama produk</legend>
+            <input class="input w-full" name="name" value="{{ old("name", "") }}" required placeholder="Nama produk">
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Kategori</legend>
+            <input class="input w-full" name="category" value="{{ old("category", "") }}" placeholder="Kategori">
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Harga normal (Rupiah)</legend>
+            <input class="input w-full" type="number" name="price" value="{{ old("price", "") }}" min="100" required>
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Harga member (opsional)</legend>
+            <input class="input w-full" type="number" name="member_price" value="{{ old("member_price", "") }}" min="0">
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Stok awal</legend>
+            <input class="input w-full" type="number" name="stock" value="{{ old("stock", "0") }}" min="0" required>
+        </fieldset>
+    </div>
+    <div class="card-actions justify-end border-t border-base-300 px-6 py-4">
+        <button type="submit" class="btn btn-primary">Simpan produk</button>
+    </div>
 </form>
 {% endblock %}
 ~~~
@@ -243,7 +269,7 @@ Uji sebagai admin/editor dan pastikan guest maupun member biasa tidak dapat memb
 - **Validation type missing authorization** — tambahkan `#[validate(authenticated)]` atau kebijakan yang sesuai.
 - **Form POST ditolak CSRF** — tambahkan `csrf_field()`.
 - **Field yang tidak boleh diedit ikut terisi** — fill struct harus hanya memuat kolom yang boleh diubah.
-- **Method model tidak ditemukan** — gunakan `create!`, `update!`, dan `delete()` sesuai API model v0.4.0.
+- **Method model tidak ditemukan** — gunakan `create!`, `update!`, dan `delete()` sesuai API model v0.5.0.
 
 ## ✅ Ringkasan Bab 8
 

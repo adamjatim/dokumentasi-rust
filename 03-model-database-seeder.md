@@ -8,7 +8,7 @@
 
 Pada Bab 2, katalog memakai data statis yang dibuat langsung di handler. Sekarang kita pindahkan data produk ke database agar produk dapat disimpan dan dikelola tanpa mengubah source code.
 
-Bab ini membangun tiga bagian: model `Product`, migration tabel `products`, dan seeder untuk data contoh. Polanya mengikuti API Laravel for Rust **v0.4.0**.
+Bab ini membangun tiga bagian: model `Product`, migration tabel `products`, dan seeder untuk data contoh. Polanya mengikuti API Laravel for Rust **v0.5.0**.
 
 ## 🧱 Model Product
 
@@ -78,7 +78,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 Hal penting:
 
-- Migration v0.4.0 adalah fungsi publik bernama `migrate`, bukan struct yang mengimplementasikan trait `Migration`.
+- Migration v0.5.0 adalah fungsi publik bernama `migrate`, bukan struct yang mengimplementasikan trait `Migration`.
 - `tx.schema().create(...)` membuat tabel; gunakan `alter(...)` untuk mengubah tabel yang sudah ada.
 - `table.timestamps()` menambahkan `created_at` dan `updated_at`.
 - Migration menerima `&mut Transaction<'_>` sehingga perubahan skema berjalan di dalam transaksi.
@@ -97,37 +97,212 @@ use crate::models::Product;
 #[seeder]
 pub async fn products() -> laravel::Result<()> {
     create!([
+        // --- Sembako ---
         Product {
             sku: "BRS-5KG",
-            name: "Beras 5kg",
-            category: Some("Sembako".into()),
-            price: 65_000,
+            name: "Beras Premium 5kg",
+            category: Some("Sembako"),
+            price: 68_000,
             stock: 50,
-            published_at: Some(laravel::now().timestamp()),
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "BRS-10KG",
+            name: "Beras Medium 10kg",
+            category: Some("Sembako"),
+            price: 125_000,
+            stock: 20,
+            published_at: Some(laravel::now()),
         },
         Product {
             sku: "MYK-2L",
             name: "Minyak Goreng 2L",
-            category: Some("Sembako".into()),
-            price: 32_000,
-            stock: 30,
-            published_at: Some(laravel::now().timestamp()),
+            category: Some("Sembako"),
+            price: 34_000,
+            stock: 35,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "MYK-1L",
+            name: "Minyak Goreng 1L",
+            category: Some("Sembako"),
+            price: 17_500,
+            stock: 60,
+            published_at: Some(laravel::now()),
         },
         Product {
             sku: "GLA-1KG",
             name: "Gula Pasir 1kg",
-            category: Some("Sembako".into()),
-            price: 18_000,
-            stock: 40,
-            published_at: Some(laravel::now().timestamp()),
+            category: Some("Sembako"),
+            price: 17_500,
+            stock: 45,
+            published_at: Some(laravel::now()),
         },
         Product {
             sku: "TPG-1KG",
             name: "Tepung Terigu 1kg",
-            category: Some("Sembako".into()),
-            price: 12_000,
+            category: Some("Sembako"),
+            price: 12_500,
+            stock: 40,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "TLR-1KG",
+            name: "Telur Ayam Negeri 1kg",
+            category: Some("Sembako"),
+            price: 28_000,
+            stock: 30,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "MIE-GRG",
+            name: "Mie Instan Goreng (Isi 5)",
+            category: Some("Sembako"),
+            price: 15_000,
+            stock: 80,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "MIE-KUAH",
+            name: "Mie Instan Soto (Isi 5)",
+            category: Some("Sembako"),
+            price: 14_500,
+            stock: 75,
+            published_at: Some(laravel::now()),
+        },
+
+        // --- Bumbu Dapur ---
+        Product {
+            sku: "GRM-500G",
+            name: "Garam Dapur Beryodium 500g",
+            category: Some("Bumbu Dapur"),
+            price: 5_000,
+            stock: 90,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "KCP-550ML",
+            name: "Kecap Manis Refill 550ml",
+            category: Some("Bumbu Dapur"),
+            price: 22_000,
+            stock: 40,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "SAUS-335ML",
+            name: "Saus Sambal Ekstra Pedas 335ml",
+            category: Some("Bumbu Dapur"),
+            price: 16_000,
+            stock: 50,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "KLD-100G",
+            name: "Kaldu Ayam Bubuk 100g",
+            category: Some("Bumbu Dapur"),
+            price: 6_500,
+            stock: 100,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "MRG-200G",
+            name: "Margarin Serbaguna 200g",
+            category: Some("Bumbu Dapur"),
+            price: 8_000,
+            stock: 55,
+            published_at: Some(laravel::now()),
+        },
+
+        // --- Minuman ---
+        Product {
+            sku: "KPI-165G",
+            name: "Kopi Bubuk Hitam 165g",
+            category: Some("Minuman"),
+            price: 14_000,
+            stock: 60,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "TEH-25",
+            name: "Teh Celup Isi 25 Kantong",
+            category: Some("Minuman"),
+            price: 7_500,
+            stock: 70,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "SKM-370G",
+            name: "Kental Manis Putih Kaleng 370g",
+            category: Some("Minuman"),
+            price: 12_500,
+            stock: 45,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "UHT-1L",
+            name: "Susu UHT Full Cream 1L",
+            category: Some("Minuman"),
+            price: 19_000,
+            stock: 30,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "AIR-600ML",
+            name: "Air Mineral Botol 600ml",
+            category: Some("Minuman"),
+            price: 3_500,
+            stock: 120,
+            published_at: Some(laravel::now()),
+        },
+
+        // --- Kebutuhan Rumah Tangga ---
+        Product {
+            sku: "SBN-CUCI",
+            name: "Sabun Cuci Piring Jeruk Nipis 750ml",
+            category: Some("Rumah Tangga"),
+            price: 13_500,
+            stock: 40,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "DTR-800G",
+            name: "Deterjen Bubuk 800g",
+            category: Some("Rumah Tangga"),
+            price: 18_500,
+            stock: 35,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "SBN-MND",
+            name: "Sabun Mandi Cair Refill 450ml",
+            category: Some("Rumah Tangga"),
+            price: 21_000,
+            stock: 30,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "SHP-170ML",
+            name: "Sampo Anti Ketombe 170ml",
+            category: Some("Rumah Tangga"),
+            price: 19_500,
             stock: 25,
-            published_at: Some(laravel::now().timestamp()),
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "PST-190G",
+            name: "Pasta Gigi Fresh Mint 190g",
+            category: Some("Rumah Tangga"),
+            price: 11_000,
+            stock: 50,
+            published_at: Some(laravel::now()),
+        },
+        Product {
+            sku: "TSU-250",
+            name: "Tisu Wajah 250 Lembar",
+            category: Some("Rumah Tangga"),
+            price: 10_500,
+            stock: 65,
+            published_at: None, // Contoh produk yang belum dipublikasikan (draft)
         },
     ])
     .await?;
@@ -136,15 +311,42 @@ pub async fn products() -> laravel::Result<()> {
 }
 ~~~
 
+Untuk field nullable seperti `Option<String>`, tulis `Some("Sembako")` secara langsung. Hindari `Some("Sembako".into())` di dalam `create!`: `.into()` tidak menyatakan tipe target secara eksplisit dan dapat membuat compiler menemukan beberapa implementasi `FillValue` yang sama-sama cocok. Macro menerima `Option<&str>` untuk mengisi kolom `Option<String>`.
+
 `create!` mengembalikan model yang sudah tersimpan, termasuk primary key dan timestamps. Field yang dihilangkan menerima nilai NULL atau default database. Karena `id` dan timestamps dikelola oleh framework/database, kita tidak mengisi `id: 0` secara manual.
 
 Daftarkan modul seeder di `database/seeders/mod.rs`:
 
 ~~~rust
 pub mod product_seeder;
+pub use product_seeder::products;
 ~~~
 
-Direktori `database/seeders` sudah dipasang sebagai modul `seeders` oleh skeleton melalui `src/lib.rs`. Laravel menemukan fungsi yang diberi atribut `#[seeder]` setelah modulnya dikompilasi.
+Direktori `database/seeders` sudah dipasang sebagai modul `seeders` oleh skeleton melalui `src/lib.rs`. Laravel menemukan fungsi yang diberi atribut `#[seeder]` setelah modulnya dikompilasi. Re-export `products` diperlukan jika seeder default akan memanggilnya.
+
+Ada dua cara menjalankan seeder:
+
+1. Jalankan seeder produk secara terpisah dengan `laravel db:seed products`.
+2. Jalankan otomatis setiap kali seeder default dipanggil dengan memanggil `products().await?` dari fungsi `database()`.
+
+Contoh jika ingin produk dan user contoh dibuat bersama oleh `laravel db:seed`:
+
+~~~rust
+#[seeder(default, without_events)]
+pub async fn database() -> laravel::Result<()> {
+    products().await?;
+
+    create!(User::factory() {
+        name: "Test User",
+        email: "test@example.com",
+    })
+    .await?;
+
+    Ok(())
+}
+~~~
+
+Pilih salah satu alur sesuai kebutuhan. Jangan memanggil `products()` dari `database()` sekaligus menjalankan `laravel db:seed products` jika tidak ingin seeder produk dieksekusi dua kali.
 
 ## 🚀 Jalankan Migration dan Seeder
 
@@ -153,16 +355,7 @@ laravel migrate
 laravel db:seed products
 ~~~
 
-Perintah `db:seed` menerima nama fungsi seeder, bukan nama struct atau nama file. Seeder `products` dijalankan dengan `laravel db:seed products`.
-
-Untuk menginspeksi SQLite:
-
-~~~bash
-sqlite3 storage/app/database.sqlite ".schema products"
-sqlite3 storage/app/database.sqlite "SELECT sku, name, price, stock FROM products;"
-~~~
-
-Seeder di atas bukan idempotent karena SKU memiliki unique constraint. Jangan menjalankannya berulang kali pada database yang sama tanpa membersihkan data atau membuat seeder yang melakukan upsert.
+Jika fungsi `database()` sudah memanggil `products()`, gunakan `laravel db:seed` untuk menjalankan seeder default.
 
 ## 🔄 Update Handler — Baca dari Database
 
@@ -189,11 +382,11 @@ pub async fn index() -> laravel::Result<View> {
 
 `Product::query()` membuat query builder bertipe. `get().await?` menjalankan query dan menghasilkan `Vec<Product>`. Karena model otomatis mendukung `Serialize`, hasilnya dapat langsung diberikan ke `data!`.
 
-View `resources/views/products/index.html` dari Bab 2 tetap dapat menggunakan `product.name` dan `product.price`. Sumber datanya saja yang berubah.
+View `resources/views/products/index.html` dari Bab 2 tetap dapat menggunakan `product.name` dan `product.price|idr`. Filter `idr` didaftarkan sekali pada Bab 2 melalui konfigurasi MiniJinja, sehingga tetap tersedia setelah sumber data berpindah dari handler statis ke database. Harga tetap disimpan dan dihitung sebagai integer rupiah. Template katalog mewarisi `layouts.app`, sehingga navbar, tema, dan komponen daisyUI dari layout utama otomatis digunakan tanpa menyalin CSS ke setiap view. Terapkan pola `{% extends "layouts.app" %}` pada template baru agar seluruh halaman tetap konsisten.
 
 ## 🧯 Catatan Jebakan
 
-- **Trait `Migration` tidak ditemukan** — v0.4.0 menggunakan fungsi `migrate(tx)`.
+- **Trait `Migration` tidak ditemukan** — v0.5.0 menggunakan fungsi `migrate(tx)`.
 - **Trait `Seeder` tidak ditemukan** — gunakan fungsi dengan `#[seeder]`.
 - **Derive `Serialize` bentrok atau redundant** — `#[model]` sudah menyediakannya.
 - **`save()` atau `id: 0` pada contoh lama** — gunakan `create!` untuk insert dan `update!` untuk update.

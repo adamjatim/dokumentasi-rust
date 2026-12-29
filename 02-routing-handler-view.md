@@ -6,7 +6,7 @@
 
 ## 🎯 Konteks
 
-Skeleton Laravel for Rust v0.4.0 sudah memiliki route Welcome. Pada bab ini kita menambahkan halaman katalog produk dengan alur:
+Skeleton Laravel for Rust v0.5.0 sudah memiliki route Welcome. Pada bab ini kita menambahkan halaman katalog produk dengan alur:
 
 **request → route → handler → view MiniJinja → response HTML**
 
@@ -43,6 +43,49 @@ pub async fn index() -> View {
 ~~~
 
 Handler mengembalikan `View`, objek yang dirender framework menjadi response HTML. Karena handler ini tidak menjalankan operasi fallible, return type cukup `View`. Handler yang melakukan query database atau operasi lain yang dapat gagal umumnya mengembalikan `laravel::Result<View>`.
+
+### Formatter Mata Uang Rupiah di MiniJinja
+
+Harga disimpan sebagai integer rupiah, misalnya `65_000` pada source Rust (nilainya tetap `65000`). Jangan mengubahnya menjadi string hanya untuk menampilkan pemisah ribuan. Buat custom filter MiniJinja agar semua halaman menggunakan formatter yang sama.
+
+Tambahkan fungsi berikut di `src/app.rs`, di luar fungsi konfigurasi aplikasi:
+
+~~~rust
+fn format_idr(amount: i64) -> String {
+    let negative = amount < 0;
+    let mut digits = amount.unsigned_abs().to_string();
+
+    let mut index = digits.len();
+    while index > 3 {
+        index -= 3;
+        digits.insert(index, '.');
+    }
+
+    if negative {
+        format!("-Rp{digits}")
+    } else {
+        format!("Rp{digits}")
+    }
+}
+~~~
+
+Daftarkan filter pada konfigurasi `with_views` yang sudah ada di `Application::configure()`. Gabungkan dengan konfigurasi view lain jika blok tersebut sudah tersedia; jangan membuat konfigurasi aplikasi kedua:
+
+~~~rust
+.with_views(|views, _| {
+    views.minijinja(|environment| {
+        environment.add_filter("idr", format_idr);
+    });
+})
+~~~
+
+Setelah terdaftar, gunakan filter `idr` pada template:
+
+~~~html
+{{ product.price|idr }}
+~~~
+
+Contoh hasil: `3500` menjadi `Rp3.500`, `17500` menjadi `Rp17.500`, dan `125000` menjadi `Rp125.000`. Nilai negatif ditampilkan sebagai `-Rp...`. Filter ini hanya mengubah representasi saat render; nilai asli tetap integer untuk perhitungan.
 
 ### Data untuk template
 
@@ -82,7 +125,7 @@ Jika file skeleton sudah memiliki route Welcome dan fallback tersebut, cukup tam
 
 ### Route didaftarkan melalui src/app.rs
 
-Laravel Rust v0.4.0 mendaftarkan route file melalui `Application::configure()` di `src/app.rs`, bukan melalui pemanggilan `.routes(...)` pada `src/main.rs`.
+Laravel Rust v0.5.0 mendaftarkan route file melalui `Application::configure()` di `src/app.rs`, bukan melalui pemanggilan `.routes(...)` pada `src/main.rs`.
 
 Skeleton resmi sudah memiliki pola:
 
@@ -129,28 +172,41 @@ Buat `resources/views/layouts/app.html`:
 
 ~~~html
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8fafc">
     <title>{{ title }} — {{ app_name }}</title>
     {{ vite("resources/css/app.css") }}
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900">
-    <nav class="border-b bg-white">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <a href="{{ route("products::index") }}" class="text-lg font-bold">
-                {{ app_name }}
-            </a>
-            <a href="{{ route("products::index") }}" class="text-sm text-slate-600">
-                Katalog
-            </a>
-        </div>
-    </nav>
+<body class="min-h-screen bg-base-200 text-base-content">
+    <div class="min-h-screen">
+        <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100/95 backdrop-blur">
+            <nav class="navbar mx-auto max-w-7xl px-4 sm:px-6" aria-label="Navigasi utama">
+                <div class="flex-1">
+                    <a href="{{ route("products::index") }}" class="btn btn-ghost gap-2 px-2 text-lg font-bold">
+                        <span class="text-primary">▦</span>
+                        <span>{{ app_name }}</span>
+                    </a>
+                </div>
+                <div class="flex-none gap-2">
+                    <a href="{{ route("products::index") }}" class="btn btn-ghost btn-sm">Katalog</a>
+                </div>
+            </nav>
+        </header>
 
-    <main class="mx-auto max-w-6xl px-6 py-8">
-        {% block content %}{% endblock %}
-    </main>
+        <main class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="border-t border-base-300 bg-base-100">
+            <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-base-content/60 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <span class="font-semibold text-base-content">{{ app_name }}</span>
+                <span>Sistem Informasi Toko Grosir</span>
+            </div>
+        </footer>
+    </div>
 </body>
 </html>
 ~~~
@@ -169,9 +225,9 @@ Template anak mewarisi layout dengan dot notation:
 
 Nama layout `layouts.app` menunjuk ke file `resources/views/layouts/app.html`.
 
-### Memuat CSS melalui Vite
+### Memuat CSS melalui Vite dan daisyUI
 
-Skeleton v0.4.0 memakai `resources/js/app.tsx` sebagai entry point Vite dan file tersebut mengimpor `resources/css/app.css`. Jika halaman MiniJinja memuat CSS secara langsung, daftarkan file CSS itu sebagai entry point tambahan pada `vite.config.ts`:
+Skeleton v0.5.0 memakai `resources/js/app.tsx` sebagai entry point Vite dan file tersebut mengimpor `resources/css/app.css`. Jika halaman MiniJinja memuat CSS secara langsung, daftarkan file CSS itu sebagai entry point tambahan pada `vite.config.ts`:
 
 ~~~ts
 laravel({
@@ -187,7 +243,7 @@ Pertahankan plugin dan konfigurasi lain dari skeleton. Di layout, helper menerim
 {{ vite("resources/css/app.css") }}
 ~~~
 
-Setiap entry point yang dipanggil oleh helper harus tercantum di `input` konfigurasi Vite.
+Setiap entry point yang dipanggil oleh helper harus tercantum di `input` konfigurasi Vite. Setelah route autentikasi dibuat pada Bab 5, tautan Masuk/Daftar dan tombol Keluar dapat ditambahkan ke navbar tanpa merujuk handler yang belum terdaftar pada tahap Bab 2.
 
 ## 🖼️ View Katalog
 
@@ -197,13 +253,35 @@ Buat `resources/views/products/index.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<h1 class="mb-6 text-2xl font-bold">{{ title }}</h1>
+<div class="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="mb-2 text-sm font-medium uppercase tracking-wider text-primary">Pilihan kebutuhan harian</p>
+        <h1 class="text-3xl font-bold tracking-tight">{{ title }}</h1>
+        <p class="mt-2 text-base-content/60">Temukan produk kebutuhan grosir dengan mudah.</p>
+    </div>
+    <span class="badge badge-outline badge-lg">{{ products | length }} produk</span>
+</div>
 
-<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
     {% for product in products %}
-    <article class="rounded-lg border bg-white p-4">
-        <h2 class="font-semibold">{{ product.name }}</h2>
-        <p class="mt-1 text-slate-600">Rp {{ product.price }}</p>
+    <article class="card border border-base-300 bg-base-100 shadow-sm transition-shadow hover:shadow-md">
+        <div class="card-body gap-3">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 class="card-title text-lg">{{ product.name }}</h2>
+                    <p class="text-sm text-base-content/60">Produk pilihan Toko Grosir</p>
+                </div>
+                <span class="badge badge-primary badge-outline">Tersedia</span>
+            </div>
+            <div class="divider my-0"></div>
+            <div class="flex items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs text-base-content/60">Harga satuan</p>
+                    <p class="text-xl font-bold text-primary">{{ product.price|idr }}</p>
+                </div>
+                <span class="badge badge-outline">Produk katalog</span>
+            </div>
+        </div>
     </article>
     {% endfor %}
 </div>
@@ -229,7 +307,7 @@ Untuk menjalankan server, queue worker, dan Vite sesuai script skeleton:
 npm run dev
 ~~~
 
-Buka `http://127.0.0.1:8000/katalog`. Halaman seharusnya menampilkan empat produk dengan styling Tailwind. Jika ingin menjalankan server Rust saja, gunakan `cargo run`, tetapi Vite tetap harus berjalan agar CSS dapat diperbarui selama development.
+Buka `http://127.0.0.1:8000/katalog`. Halaman seharusnya menampilkan empat produk dengan komponen daisyUI dan utility Tailwind. Tema terang digunakan sebagai default melalui `data-theme="light"`. Jika ingin menjalankan server Rust saja, gunakan `cargo run`, tetapi Vite tetap harus berjalan agar CSS dapat diperbarui selama development.
 
 ## 🧯 Masalah yang Sering Ditemui
 
@@ -247,7 +325,7 @@ Pada akhir bab ini:
 - Route `GET /katalog` terdaftar di route file web.
 - `src/app.rs` tetap menggunakan registrasi routing dari skeleton resmi.
 - Layout dan view menggunakan MiniJinja serta template inheritance.
-- Tailwind CSS dimuat melalui entry point Vite.
+- Tailwind CSS v4 dan plugin daisyUI 5 dimuat melalui entry point CSS Vite.
 - URL internal dibuat berdasarkan path handler melalui helper `route(...)`.
 
 Bab berikutnya mengganti data statis dengan model `Product` dan database.

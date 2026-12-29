@@ -32,7 +32,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 }
 ~~~
 
-Migration v0.4.0 menggunakan `alter` untuk mengubah tabel yang sudah ada. Migration bersifat forward-only; jangan menambahkan `down()` atau mengandalkan perintah rollback.
+Migration v0.5.0 menggunakan `alter` untuk mengubah tabel yang sudah ada. Migration bersifat forward-only; jangan menambahkan `down()` atau mengandalkan perintah rollback.
 
 ## 🧱 Update Model User
 
@@ -55,20 +55,14 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[default]
     pub role: String,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
 ~~~
 
-Karena kolom role memiliki default database, tandai field model dengan `#[default]`:
-
-~~~rust
-    #[default]
-    pub role: String,
-~~~
-
-Letakkan atribut tersebut tepat di atas field `role`. Dengan begitu, operasi `create!` dapat mengabaikan field role dan database mengisi `basic` secara otomatis.
+Kolom `role` memiliki default database `member`. Atribut `#[default]` pada field model memberi tahu macro model bahwa database menyediakan nilai default, sehingga field dapat diabaikan saat membuat record baru.
 
 ## 🛡️ Middleware require_role
 
@@ -168,22 +162,36 @@ Atribut `#[laravel::auth::page(home)]` menandai halaman tujuan pengguna yang sud
 {% extends "layouts.app" %}
 
 {% block content %}
-<h1 class="mb-6 text-2xl font-bold">{{ title }}</h1>
+<div class="mb-8">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Ringkasan akun</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+</div>
 
 {% if user %}
-    <p>Selamat datang, {{ user.name }}.</p>
-    <p>Role: {{ user.role }}</p>
+    <section class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-sm text-base-content/60">Selamat datang kembali,</p>
+                    <h2 class="text-2xl font-bold">{{ user.name }}</h2>
+                    <div class="mt-2 badge badge-primary badge-outline">{{ user.role }}</div>
+                </div>
 
-    {% if user.role == "admin" or user.role == "editor" %}
-        <a href="{{ route("admin::index") }}">Panel pengelolaan</a>
-    {% else %}
-        <a href="{{ route("products::index") }}">Lihat katalog</a>
-    {% endif %}
+                <div class="flex flex-wrap gap-2">
+                    {% if user.role == "admin" or user.role == "editor" %}
+                        <a class="btn btn-primary" href="{{ route("admin::index") }}">Panel pengelolaan</a>
+                    {% else %}
+                        <a class="btn btn-primary" href="{{ route("products::index") }}">Lihat katalog</a>
+                    {% endif %}
 
-    <form method="POST" action="{{ route("auth::logout") }}">
-        {{ csrf_field() }}
-        <button type="submit">Keluar</button>
-    </form>
+                    <form method="POST" action="{{ route("auth::logout") }}">
+                        {{ csrf_field() }}
+                        <button type="submit" class="btn btn-ghost">Keluar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
 {% endif %}
 {% endblock %}
 ~~~
@@ -250,6 +258,8 @@ pub async fn demo_users() -> laravel::Result<()> {
         User { name: "Kasir Contoh", email: "kasir@tokogrosir.test", password: "password", role: "kasir" },
         User { name: "Petugas Gudang", email: "gudang@tokogrosir.test", password: "password", role: "gudang" },
         User { name: "Penata Barang", email: "etalase@tokogrosir.test", password: "password", role: "penata_barang" },
+        User { name: "Kurir Contoh", email: "kurir@tokogrosir.test", password: "password", role: "kurir" },
+        User { name: "Manajer Contoh", email: "manajer@tokogrosir.test", password: "password", role: "manajer" },
     ])
     .await?;
 

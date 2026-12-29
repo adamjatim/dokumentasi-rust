@@ -8,11 +8,11 @@
 
 Katalog sudah dapat dilihat siapa saja. Sekarang kita membedakan pengunjung yang belum login dengan pelanggan yang memiliki akun.
 
-Laravel Rust v0.4.0 sudah menyediakan model `User`, migration tabel `users`, dan session guard pada skeleton. Jadi, **jangan membuat tabel users kedua**. Kita akan memakai fondasi tersebut untuk menambahkan halaman register, login, dan logout.
+Laravel Rust v0.5.0 sudah menyediakan model `User`, migration tabel `users`, dan session guard pada skeleton. Jadi, **jangan membuat tabel users kedua**. Kita akan memakai fondasi tersebut untuk menambahkan halaman register, login, dan logout.
 
 ## 🧱 Model User Bawaan
 
-Periksa `src/models/user.rs`. Skeleton v0.4.0 sudah menyediakan model dengan pola berikut:
+Periksa `src/models/user.rs`. Skeleton v0.5.0 sudah menyediakan model dengan pola berikut:
 
 ~~~rust
 use laravel::auth::{Authenticatable, RememberToken};
@@ -161,19 +161,41 @@ Buat `resources/views/auth/register.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<h1 class="mb-6 text-2xl font-bold">{{ title }}</h1>
+<div class="mx-auto max-w-xl">
+    <div class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body gap-5">
+            <div>
+                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Mulai bergabung</p>
+                <h1 class="card-title mt-1 text-2xl">{{ title }}</h1>
+                <p class="mt-1 text-sm text-base-content/60">Buat akun untuk menikmati pengalaman belanja yang lebih mudah.</p>
+            </div>
 
-{% if error("email") %}<p class="text-red-600">{{ error("email") }}</p>{% endif %}
-{% if error("password") %}<p class="text-red-600">{{ error("password") }}</p>{% endif %}
+            {% if error("email") %}<div role="alert" class="alert alert-error">{{ error("email") }}</div>{% endif %}
+            {% if error("password") %}<div role="alert" class="alert alert-error">{{ error("password") }}</div>{% endif %}
 
-<form method="POST" action="{{ route("register::store") }}">
-    {{ csrf_field() }}
-    <input name="name" value="{{ old("name", "") }}" placeholder="Nama" required>
-    <input type="email" name="email" value="{{ old("email", "") }}" placeholder="Email" required>
-    <input type="password" name="password" placeholder="Password" required>
-    <input type="password" name="password_confirmation" placeholder="Konfirmasi password" required>
-    <button type="submit">Daftar</button>
-</form>
+            <form method="POST" action="{{ route("register::store") }}" class="space-y-4">
+                {{ csrf_field() }}
+                <fieldset class="fieldset w-full">
+                    <legend class="fieldset-legend">Nama lengkap</legend>
+                    <input class="input w-full" name="name" value="{{ old("name", "") }}" placeholder="Nama kamu" required>
+                </fieldset>
+                <fieldset class="fieldset w-full">
+                    <legend class="fieldset-legend">Email</legend>
+                    <input class="input w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
+                </fieldset>
+                <fieldset class="fieldset w-full">
+                    <legend class="fieldset-legend">Password</legend>
+                    <input class="input w-full" type="password" name="password" placeholder="Minimal sesuai aturan password" required>
+                </fieldset>
+                <fieldset class="fieldset w-full">
+                    <legend class="fieldset-legend">Konfirmasi password</legend>
+                    <input class="input w-full" type="password" name="password_confirmation" placeholder="Ulangi password" required>
+                </fieldset>
+                <button type="submit" class="btn btn-primary w-full">Buat akun</button>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
 ~~~
 
@@ -183,16 +205,32 @@ Buat `resources/views/auth/login.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<h1 class="mb-6 text-2xl font-bold">{{ title }}</h1>
+<div class="mx-auto max-w-md">
+    <div class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body gap-5">
+            <div>
+                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Selamat datang kembali</p>
+                <h1 class="card-title mt-1 text-2xl">{{ title }}</h1>
+                <p class="mt-1 text-sm text-base-content/60">Masuk untuk melanjutkan ke akun Toko Grosir.</p>
+            </div>
 
-{% if error("email") %}<p class="text-red-600">{{ error("email") }}</p>{% endif %}
+            {% if error("email") %}<div role="alert" class="alert alert-error">{{ error("email") }}</div>{% endif %}
 
-<form method="POST" action="{{ route("auth::login") }}">
-    {{ csrf_field() }}
-    <input type="email" name="email" value="{{ old("email", "") }}" placeholder="Email" required>
-    <input type="password" name="password" placeholder="Password" required>
-    <button type="submit">Masuk</button>
-</form>
+            <form method="POST" action="{{ route("auth::login") }}" class="space-y-4">
+                {{ csrf_field() }}
+                <fieldset class="fieldset w-full">
+                    <legend class="fieldset-legend">Email</legend>
+                    <input class="input w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
+                </fieldset>
+                <fieldset class="fieldset w-full">
+                    <legend class="fieldset-legend">Password</legend>
+                    <input class="input w-full" type="password" name="password" placeholder="Password" required>
+                </fieldset>
+                <button type="submit" class="btn btn-primary w-full">Masuk</button>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
 ~~~
 
@@ -244,7 +282,7 @@ Coba alur berikut:
 
 ## 🧯 Catatan Jebakan
 
-- **Jangan membuat tabel users kedua.** Skeleton v0.4.0 sudah menyediakannya.
+- **Jangan membuat tabel users kedua.** Skeleton v0.5.0 sudah menyediakannya.
 - **Jangan menyimpan password sebagai String biasa.** Gunakan `Password` untuk input dan `PasswordHash` pada model.
 - **Jangan memakai `hash::make` dan `hash::check` sebagai alur login utama.** `Auth::attempt` adalah jalur autentikasi bawaan.
 - **Form POST gagal CSRF** — tambahkan `{{ csrf_field() }}`.

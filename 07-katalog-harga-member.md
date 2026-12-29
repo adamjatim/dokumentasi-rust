@@ -140,23 +140,59 @@ Buat `resources/views/products/show.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<a href="{{ route("products::index") }}">← Kembali ke katalog</a>
+<div class="mb-6">
+    <div class="breadcrumbs text-sm">
+        <ul>
+            <li><a href="{{ route("products::index") }}">Katalog</a></li>
+            <li>{{ product.name }}</li>
+        </ul>
+    </div>
+</div>
 
-<h1 class="text-2xl font-bold">{{ product.name }}</h1>
-<p>{{ product.sku }} · {{ product.category or "Tanpa Kategori" }}</p>
+<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <section class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body gap-4">
+            <div class="flex flex-wrap gap-2">
+                <span class="badge badge-outline">{{ product.category or "Tanpa Kategori" }}</span>
+                <span class="badge badge-success badge-outline">Stok {{ product.stock_etalase }}</span>
+            </div>
+            <h1 class="text-3xl font-bold">{{ product.name }}</h1>
+            <p class="text-sm text-base-content/60">SKU: {{ product.sku }}</p>
+            <div class="divider my-1"></div>
 
-{% if user and user.role == "member" and product.member_price %}
-    <p class="text-3xl font-bold">{{ product.member_price|idr }}</p>
-    <p class="line-through">{{ product.price|idr }}</p>
-    <p>Harga Member</p>
-{% else %}
-    <p class="text-3xl font-bold">{{ product.price|idr }}</p>
-    {% if not user %}
-        <p><a href="{{ route("auth::show_login") }}">Masuk</a> untuk melihat harga member.</p>
-    {% endif %}
-{% endif %}
+            {% if user and user.role == "member" and product.member_price %}
+                <div>
+                    <p class="text-sm text-base-content/60">Harga khusus member</p>
+                    <p class="text-3xl font-bold text-primary">{{ product.member_price|idr }}</p>
+                    <p class="text-sm text-base-content/50 line-through">{{ product.price|idr }}</p>
+                </div>
+                <span class="badge badge-primary">Harga Member</span>
+            {% else %}
+                <div>
+                    <p class="text-sm text-base-content/60">Harga satuan</p>
+                    <p class="text-3xl font-bold text-primary">{{ product.price|idr }}</p>
+                </div>
+                {% if not user %}
+                    <div role="alert" class="alert alert-info">
+                        <span><a class="link link-hover font-semibold" href="{{ route("auth::show_login") }}">Masuk</a> untuk melihat harga member.</span>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </section>
 
-<p>Stok tersedia: {{ product.stock_etalase }}</p>
+    <aside class="card card-border h-fit bg-base-100 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Informasi ketersediaan</h2>
+            <div class="stat px-0">
+                <div class="stat-title">Stok etalase</div>
+                <div class="stat-value text-primary">{{ product.stock_etalase }}</div>
+                <div class="stat-desc">Unit tersedia untuk penjualan</div>
+            </div>
+            <a href="{{ route("products::index") }}" class="btn btn-outline">Kembali ke katalog</a>
+        </div>
+    </aside>
+</div>
 {% endblock %}
 ~~~
 

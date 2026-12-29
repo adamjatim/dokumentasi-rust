@@ -211,8 +211,12 @@ daisyUI adalah lapisan CSS. Keberadaan class seperti `btn`, `modal`, atau `dropd
 
 ## 🧭 Checklist sebelum merge
 
+- [ ] `cargo fmt --check` berhasil.
 - [ ] `cargo check` berhasil.
+- [ ] `cargo clippy --all-targets` berhasil tanpa warning yang diabaikan.
 - [ ] `cargo test` berhasil.
+- [ ] `cargo run -- route:list` menampilkan route yang diharapkan.
+- [ ] `npm run build` berhasil untuk aset frontend.
 - [ ] Test dijalankan dengan database khusus test.
 - [ ] Guest tidak dapat mengakses route terlindungi.
 - [ ] Setiap role hanya dapat mengakses route yang diizinkan.

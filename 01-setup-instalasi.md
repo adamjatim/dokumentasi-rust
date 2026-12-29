@@ -377,12 +377,15 @@ Buka `resources/css/app.css`. Pertahankan import Tailwind CSS yang sudah ada, la
 ~~~css
 @import "tailwindcss";
 
+/* Pastikan class Tailwind di template MiniJinja ikut dipindai. */
+@source "../views";
+
 @plugin "daisyui" {
     themes: light --default, dark --prefersdark;
 }
 ~~~
 
-Jika file tersebut sudah memiliki directive atau import lain, gabungkan dengan hati-hati dan jangan menambahkan `@import "tailwindcss"` dua kali. Tailwind CSS v4 dan daisyUI 5 menggunakan konfigurasi CSS-first; jangan membuat `tailwind.config.js` hanya untuk mendaftarkan daisyUI.
+Jika file tersebut sudah memiliki directive atau import lain, gabungkan dengan hati-hati dan jangan menambahkan `@import "tailwindcss"` dua kali. Tailwind CSS v4 dan daisyUI 5 menggunakan konfigurasi CSS-first; jangan membuat `tailwind.config.js` hanya untuk mendaftarkan daisyUI. Direktif `@source "../views"` dihitung relatif terhadap `resources/css/app.css` dan memastikan class yang hanya muncul di template MiniJinja ikut masuk ke hasil build CSS.
 
 Untuk konsistensi, layout utama akan menggunakan tema terang sebagai default. Tema gelap tetap tersedia untuk pengembangan berikutnya. Gunakan semantic color tokens seperti `bg-base-100`, `bg-base-200`, `text-base-content`, `btn-primary`, dan `badge-success`, bukan mengunci setiap komponen ke warna tertentu.
 

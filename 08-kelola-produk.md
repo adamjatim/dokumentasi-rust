@@ -204,21 +204,47 @@ Contoh form create di `resources/views/admin/products/create.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<h1>{{ title }}</h1>
+<div class="mb-6">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Administrasi katalog</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">Lengkapi informasi produk sebelum menyimpannya.</p>
+</div>
 
-{% if error("sku") %}<p class="text-red-600">{{ error("sku") }}</p>{% endif %}
-{% if error("name") %}<p class="text-red-600">{{ error("name") }}</p>{% endif %}
-{% if error("price") %}<p class="text-red-600">{{ error("price") }}</p>{% endif %}
+{% if error("sku") %}<div role="alert" class="alert alert-error mb-3">{{ error("sku") }}</div>{% endif %}
+{% if error("name") %}<div role="alert" class="alert alert-error mb-3">{{ error("name") }}</div>{% endif %}
+{% if error("price") %}<div role="alert" class="alert alert-error mb-3">{{ error("price") }}</div>{% endif %}
 
-<form method="POST" action="{{ route("admin_products::store") }}">
+<form method="POST" action="{{ route("admin_products::store") }}" class="card card-border max-w-3xl bg-base-100 shadow-sm">
     {{ csrf_field() }}
-    <input name="sku" value="{{ old("sku", "") }}" required placeholder="SKU">
-    <input name="name" value="{{ old("name", "") }}" required placeholder="Nama produk">
-    <input name="category" value="{{ old("category", "") }}" placeholder="Kategori">
-    <input type="number" name="price" value="{{ old("price", "") }}" min="100" required>
-    <input type="number" name="member_price" value="{{ old("member_price", "") }}" min="0">
-    <input type="number" name="stock" value="{{ old("stock", "0") }}" min="0" required>
-    <button type="submit">Simpan</button>
+    <div class="card-body grid grid-cols-1 gap-4 md:grid-cols-2">
+        <label class="form-control w-full">
+            <span class="label-text mb-2 font-medium">SKU</span>
+            <input class="input input-bordered w-full" name="sku" value="{{ old("sku", "") }}" required placeholder="SKU produk">
+        </label>
+        <label class="form-control w-full">
+            <span class="label-text mb-2 font-medium">Nama produk</span>
+            <input class="input input-bordered w-full" name="name" value="{{ old("name", "") }}" required placeholder="Nama produk">
+        </label>
+        <label class="form-control w-full">
+            <span class="label-text mb-2 font-medium">Kategori</span>
+            <input class="input input-bordered w-full" name="category" value="{{ old("category", "") }}" placeholder="Kategori">
+        </label>
+        <label class="form-control w-full">
+            <span class="label-text mb-2 font-medium">Harga normal (Rupiah)</span>
+            <input class="input input-bordered w-full" type="number" name="price" value="{{ old("price", "") }}" min="100" required>
+        </label>
+        <label class="form-control w-full">
+            <span class="label-text mb-2 font-medium">Harga member (opsional)</span>
+            <input class="input input-bordered w-full" type="number" name="member_price" value="{{ old("member_price", "") }}" min="0">
+        </label>
+        <label class="form-control w-full">
+            <span class="label-text mb-2 font-medium">Stok awal</span>
+            <input class="input input-bordered w-full" type="number" name="stock" value="{{ old("stock", "0") }}" min="0" required>
+        </label>
+    </div>
+    <div class="card-actions justify-end border-t border-base-300 px-6 py-4">
+        <button type="submit" class="btn btn-primary">Simpan produk</button>
+    </div>
 </form>
 {% endblock %}
 ~~~

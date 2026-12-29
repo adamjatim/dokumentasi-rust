@@ -84,15 +84,17 @@ Dengan kondisi ini, produk baru yang dibuat oleh admin dengan `published_at: Non
 
 ## 🛍️ Harga di Katalog
 
+Gunakan custom filter `idr` dari Bab 2 untuk seluruh nilai harga. Filter ini menambahkan awalan `Rp` sekaligus pemisah ribuan titik; jangan menambahkan `Rp` secara manual di template.
+
 Middleware `share_context` dari Bab 6 sudah membagikan `user` ke view. Pada kartu produk, gunakan kondisi berikut:
 
 ~~~html
 {% if user and user.role == "member" and product.member_price %}
-    <p class="font-semibold">Rp {{ product.member_price }}</p>
-    <p class="text-sm line-through text-slate-400">Rp {{ product.price }}</p>
+    <p class="font-semibold">{{ product.member_price|idr }}</p>
+    <p class="text-sm line-through text-slate-400">{{ product.price|idr }}</p>
     <span>Harga Member</span>
 {% else %}
-    <p>Rp {{ product.price }}</p>
+    <p>{{ product.price|idr }}</p>
 {% endif %}
 ~~~
 
@@ -144,11 +146,11 @@ Buat `resources/views/products/show.html`:
 <p>{{ product.sku }} · {{ product.category or "Tanpa Kategori" }}</p>
 
 {% if user and user.role == "member" and product.member_price %}
-    <p class="text-3xl font-bold">Rp {{ product.member_price }}</p>
-    <p class="line-through">Rp {{ product.price }}</p>
+    <p class="text-3xl font-bold">{{ product.member_price|idr }}</p>
+    <p class="line-through">{{ product.price|idr }}</p>
     <p>Harga Member</p>
 {% else %}
-    <p class="text-3xl font-bold">Rp {{ product.price }}</p>
+    <p class="text-3xl font-bold">{{ product.price|idr }}</p>
     {% if not user %}
         <p><a href="{{ route("auth::show_login") }}">Masuk</a> untuk melihat harga member.</p>
     {% endif %}

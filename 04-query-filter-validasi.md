@@ -8,7 +8,7 @@
 
 Katalog sekarang mengambil produk dari database, tetapi belum memiliki pencarian atau filter. Bab ini membaca parameter URL seperti `/katalog?search=beras&category=Sembako&page=2` dan menerapkannya ke query produk.
 
-Laravel for Rust v0.5.0 menyediakan `#[laravel::query]` untuk mendeklarasikan tipe query string dan extractor `Query<T>` untuk menerimanya di handler.
+Laravel for Rust v0.7.0 menyediakan `#[laravel::query]` untuk mendeklarasikan tipe query string dan extractor `Query<T>` untuk menerimanya di handler.
 
 ## 🧩 Struct ProductFilters
 

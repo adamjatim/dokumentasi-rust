@@ -181,15 +181,15 @@ Buat `resources/views/auth/register.html`:
                 </fieldset>
                 <fieldset class="fieldset w-full">
                     <legend class="fieldset-legend">Email</legend>
-                    <input class="input  w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
+                    <input class="input w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
                 </fieldset>
                 <fieldset class="fieldset w-full">
                     <legend class="fieldset-legend">Password</legend>
-                    <input class="input  w-full" type="password" name="password" placeholder="Minimal sesuai aturan password" required>
+                    <input class="input w-full" type="password" name="password" placeholder="Minimal sesuai aturan password" required>
                 </fieldset>
                 <fieldset class="fieldset w-full">
                     <legend class="fieldset-legend">Konfirmasi password</legend>
-                    <input class="input  w-full" type="password" name="password_confirmation" placeholder="Ulangi password" required>
+                    <input class="input w-full" type="password" name="password_confirmation" placeholder="Ulangi password" required>
                 </fieldset>
                 <button type="submit" class="btn btn-primary w-full">Buat akun</button>
             </form>
@@ -220,11 +220,11 @@ Buat `resources/views/auth/login.html`:
                 {{ csrf_field() }}
                 <fieldset class="fieldset w-full">
                     <legend class="fieldset-legend">Email</legend>
-                    <input class="input  w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
+                    <input class="input w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
                 </fieldset>
                 <fieldset class="fieldset w-full">
                     <legend class="fieldset-legend">Password</legend>
-                    <input class="input  w-full" type="password" name="password" placeholder="Password" required>
+                    <input class="input w-full" type="password" name="password" placeholder="Password" required>
                 </fieldset>
                 <button type="submit" class="btn btn-primary w-full">Masuk</button>
             </form>

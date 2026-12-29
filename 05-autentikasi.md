@@ -161,19 +161,41 @@ Buat `resources/views/auth/register.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<h1 class="mb-6 text-2xl font-bold">{{ title }}</h1>
+<div class="mx-auto max-w-xl">
+    <div class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body gap-5">
+            <div>
+                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Mulai bergabung</p>
+                <h1 class="card-title mt-1 text-2xl">{{ title }}</h1>
+                <p class="mt-1 text-sm text-base-content/60">Buat akun untuk menikmati pengalaman belanja yang lebih mudah.</p>
+            </div>
 
-{% if error("email") %}<p class="text-red-600">{{ error("email") }}</p>{% endif %}
-{% if error("password") %}<p class="text-red-600">{{ error("password") }}</p>{% endif %}
+            {% if error("email") %}<div role="alert" class="alert alert-error">{{ error("email") }}</div>{% endif %}
+            {% if error("password") %}<div role="alert" class="alert alert-error">{{ error("password") }}</div>{% endif %}
 
-<form method="POST" action="{{ route("register::store") }}">
-    {{ csrf_field() }}
-    <input name="name" value="{{ old("name", "") }}" placeholder="Nama" required>
-    <input type="email" name="email" value="{{ old("email", "") }}" placeholder="Email" required>
-    <input type="password" name="password" placeholder="Password" required>
-    <input type="password" name="password_confirmation" placeholder="Konfirmasi password" required>
-    <button type="submit">Daftar</button>
-</form>
+            <form method="POST" action="{{ route("register::store") }}" class="space-y-4">
+                {{ csrf_field() }}
+                <label class="form-control w-full">
+                    <span class="label-text mb-2 font-medium">Nama lengkap</span>
+                    <input class="input input-bordered w-full" name="name" value="{{ old("name", "") }}" placeholder="Nama kamu" required>
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-2 font-medium">Email</span>
+                    <input class="input input-bordered w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-2 font-medium">Password</span>
+                    <input class="input input-bordered w-full" type="password" name="password" placeholder="Minimal sesuai aturan password" required>
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-2 font-medium">Konfirmasi password</span>
+                    <input class="input input-bordered w-full" type="password" name="password_confirmation" placeholder="Ulangi password" required>
+                </label>
+                <button type="submit" class="btn btn-primary w-full">Buat akun</button>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
 ~~~
 
@@ -183,16 +205,32 @@ Buat `resources/views/auth/login.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<h1 class="mb-6 text-2xl font-bold">{{ title }}</h1>
+<div class="mx-auto max-w-md">
+    <div class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body gap-5">
+            <div>
+                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Selamat datang kembali</p>
+                <h1 class="card-title mt-1 text-2xl">{{ title }}</h1>
+                <p class="mt-1 text-sm text-base-content/60">Masuk untuk melanjutkan ke akun Toko Grosir.</p>
+            </div>
 
-{% if error("email") %}<p class="text-red-600">{{ error("email") }}</p>{% endif %}
+            {% if error("email") %}<div role="alert" class="alert alert-error">{{ error("email") }}</div>{% endif %}
 
-<form method="POST" action="{{ route("auth::login") }}">
-    {{ csrf_field() }}
-    <input type="email" name="email" value="{{ old("email", "") }}" placeholder="Email" required>
-    <input type="password" name="password" placeholder="Password" required>
-    <button type="submit">Masuk</button>
-</form>
+            <form method="POST" action="{{ route("auth::login") }}" class="space-y-4">
+                {{ csrf_field() }}
+                <label class="form-control w-full">
+                    <span class="label-text mb-2 font-medium">Email</span>
+                    <input class="input input-bordered w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-2 font-medium">Password</span>
+                    <input class="input input-bordered w-full" type="password" name="password" placeholder="Password" required>
+                </label>
+                <button type="submit" class="btn btn-primary w-full">Masuk</button>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
 ~~~
 

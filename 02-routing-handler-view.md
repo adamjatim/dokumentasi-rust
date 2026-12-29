@@ -172,28 +172,42 @@ Buat `resources/views/layouts/app.html`:
 
 ~~~html
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8fafc">
     <title>{{ title }} — {{ app_name }}</title>
     {{ vite("resources/css/app.css") }}
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900">
-    <nav class="border-b bg-white">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <a href="{{ route("products::index") }}" class="text-lg font-bold">
-                {{ app_name }}
-            </a>
-            <a href="{{ route("products::index") }}" class="text-sm text-slate-600">
-                Katalog
-            </a>
-        </div>
-    </nav>
+<body class="min-h-screen bg-base-200 text-base-content">
+    <div class="min-h-screen">
+        <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100/95 backdrop-blur">
+            <nav class="navbar mx-auto max-w-7xl px-4 sm:px-6" aria-label="Navigasi utama">
+                <div class="flex-1">
+                    <a href="{{ route("products::index") }}" class="btn btn-ghost gap-2 px-2 text-lg font-bold">
+                        <span class="text-primary">▦</span>
+                        <span>{{ app_name }}</span>
+                    </a>
+                </div>
+                <div class="flex-none gap-2">
+                    <a href="{{ route("products::index") }}" class="btn btn-ghost btn-sm">Katalog</a>
+                    <a href="{{ route("auth::show_login") }}" class="btn btn-primary btn-sm">Masuk</a>
+                </div>
+            </nav>
+        </header>
 
-    <main class="mx-auto max-w-6xl px-6 py-8">
-        {% block content %}{% endblock %}
-    </main>
+        <main class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="border-t border-base-300 bg-base-100">
+            <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-base-content/60 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <span class="font-semibold text-base-content">{{ app_name }}</span>
+                <span>Sistem Informasi Toko Grosir</span>
+            </div>
+        </footer>
+    </div>
 </body>
 </html>
 ~~~
@@ -240,13 +254,35 @@ Buat `resources/views/products/index.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<h1 class="mb-6 text-2xl font-bold">{{ title }}</h1>
+<div class="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="mb-2 text-sm font-medium uppercase tracking-wider text-primary">Pilihan kebutuhan harian</p>
+        <h1 class="text-3xl font-bold tracking-tight">{{ title }}</h1>
+        <p class="mt-2 text-base-content/60">Temukan produk kebutuhan grosir dengan mudah.</p>
+    </div>
+    <span class="badge badge-outline badge-lg">{{ products | length }} produk</span>
+</div>
 
-<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
     {% for product in products %}
-    <article class="rounded-lg border bg-white p-4">
-        <h2 class="font-semibold">{{ product.name }}</h2>
-        <p class="mt-1 text-slate-600">{{ product.price|idr }}</p>
+    <article class="card border border-base-300 bg-base-100 shadow-sm transition-shadow hover:shadow-md">
+        <div class="card-body gap-3">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 class="card-title text-lg">{{ product.name }}</h2>
+                    <p class="text-sm text-base-content/60">Produk pilihan Toko Grosir</p>
+                </div>
+                <span class="badge badge-primary badge-outline">Tersedia</span>
+            </div>
+            <div class="divider my-0"></div>
+            <div class="flex items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs text-base-content/60">Harga satuan</p>
+                    <p class="text-xl font-bold text-primary">{{ product.price|idr }}</p>
+                </div>
+                <a href="{{ route("products::index") }}" class="btn btn-primary btn-sm">Lihat produk</a>
+            </div>
+        </div>
     </article>
     {% endfor %}
 </div>
@@ -272,7 +308,7 @@ Untuk menjalankan server, queue worker, dan Vite sesuai script skeleton:
 npm run dev
 ~~~
 
-Buka `http://127.0.0.1:8000/katalog`. Halaman seharusnya menampilkan empat produk dengan styling Tailwind. Jika ingin menjalankan server Rust saja, gunakan `cargo run`, tetapi Vite tetap harus berjalan agar CSS dapat diperbarui selama development.
+Buka `http://127.0.0.1:8000/katalog`. Halaman seharusnya menampilkan empat produk dengan komponen daisyUI dan utility Tailwind. Tema terang digunakan sebagai default melalui `data-theme="light"`. Jika ingin menjalankan server Rust saja, gunakan `cargo run`, tetapi Vite tetap harus berjalan agar CSS dapat diperbarui selama development.
 
 ## 🧯 Masalah yang Sering Ditemui
 

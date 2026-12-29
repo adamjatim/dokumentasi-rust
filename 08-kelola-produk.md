@@ -217,28 +217,28 @@ Contoh form create di `resources/views/admin/products/create.html`:
 <form method="POST" action="{{ route("admin_products::store") }}" class="card card-border max-w-3xl bg-base-100 shadow-sm">
     {{ csrf_field() }}
     <div class="card-body grid grid-cols-1 gap-4 md:grid-cols-2">
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">SKU</legend>
+            <input class="input w-full" name="sku" value="{{ old("sku", "") }}" required placeholder="SKU produk">
+        </fieldset>
         <label class="form-control w-full">
-            <span class="label-text mb-2 font-medium">SKU</span>
-            <input class="input input-bordered w-full" name="sku" value="{{ old("sku", "") }}" required placeholder="SKU produk">
-        </label>
-        <label class="form-control w-full">
-            <span class="label-text mb-2 font-medium">Nama produk</span>
+            <legend class="fieldset-legend">Nama produk</legend>
             <input class="input input-bordered w-full" name="name" value="{{ old("name", "") }}" required placeholder="Nama produk">
         </label>
         <label class="form-control w-full">
-            <span class="label-text mb-2 font-medium">Kategori</span>
+            <legend class="fieldset-legend">Kategori</legend>
             <input class="input input-bordered w-full" name="category" value="{{ old("category", "") }}" placeholder="Kategori">
         </label>
         <label class="form-control w-full">
-            <span class="label-text mb-2 font-medium">Harga normal (Rupiah)</span>
+            <legend class="fieldset-legend">Harga normal (Rupiah)</legend>
             <input class="input input-bordered w-full" type="number" name="price" value="{{ old("price", "") }}" min="100" required>
         </label>
         <label class="form-control w-full">
-            <span class="label-text mb-2 font-medium">Harga member (opsional)</span>
+            <legend class="fieldset-legend">Harga member (opsional)</legend>
             <input class="input input-bordered w-full" type="number" name="member_price" value="{{ old("member_price", "") }}" min="0">
         </label>
         <label class="form-control w-full">
-            <span class="label-text mb-2 font-medium">Stok awal</span>
+            <legend class="fieldset-legend">Stok awal</legend>
             <input class="input input-bordered w-full" type="number" name="stock" value="{{ old("stock", "0") }}" min="0" required>
         </label>
     </div>

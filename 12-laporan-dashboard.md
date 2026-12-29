@@ -229,7 +229,7 @@ Buat `resources/views/manager/index.html`. Contoh berikut mengasumsikan handler 
                 <span class="text-sm text-base-content/70">Produk dengan stok kritis</span>
                 <span class="badge badge-warning badge-lg">{{ critical_stock_count }}</span>
             </div>
-            <a class="btn btn-outline btn-sm mt-2" href="{{ route("stock_history::index") }}">Lihat riwayat stok</a>
+            <a class="btn btn-outline btn-sm mt-2" href="/manajer/laporan/stok">Lihat laporan stok</a>
         </div>
     </div>
 </section>

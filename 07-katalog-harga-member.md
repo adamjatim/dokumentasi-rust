@@ -104,6 +104,14 @@ Aturan bisnisnya: pengunjung tanpa session login melihat `price`. Pengguna yang 
 
 Untuk harga yang digunakan pada perhitungan transaksi, jangan hanya mengandalkan kondisi template. Handler yang menghitung transaksi harus menentukan harga berdasarkan pengguna dan mengambil nilai harga dari database.
 
+Pada card katalog yang dibuat di Bab 2, ganti placeholder label produk dengan tautan detail setelah route `products::show` didaftarkan:
+
+~~~html
+<a href="{{ route("products::show", product) }}" class="btn btn-primary btn-sm">Lihat detail</a>
+~~~
+
+Dengan begitu setiap kartu mengarah ke detail produk yang benar, bukan kembali ke halaman katalog.
+
 ## 🔎 Detail Produk
 
 Tambahkan handler `show` pada `src/http/handlers/products.rs`:

@@ -362,6 +362,32 @@ Untuk saat ini:
 3. Jangan menyalin konfigurasi Vite dari tutorial Tailwind versi lama.
 4. Jangan menghapus paket Inertia/React dari skeleton sebelum kita memastikan tidak ada konfigurasi atau script yang masih bergantung padanya.
 
+### Menambahkan daisyUI 5
+
+Kita menggunakan **daisyUI 5** sebagai component library di atas Tailwind CSS v4. daisyUI menyediakan class semantik seperti `btn`, `card`, `input`, `select`, `badge`, `alert`, `table`, dan `navbar`. Komponen ini berupa CSS class, bukan komponen React/Vue, sehingga cocok untuk template HTML MiniJinja dan tidak mengharuskan kita menambahkan framework frontend baru.
+
+Pasang sebagai development dependency:
+
+~~~bash
+npm install -D daisyui@latest
+~~~
+
+Buka `resources/css/app.css`. Pertahankan import Tailwind CSS yang sudah ada, lalu tambahkan plugin daisyUI:
+
+~~~css
+@import "tailwindcss";
+
+@plugin "daisyui" {
+    themes: light --default, dark --prefersdark;
+}
+~~~
+
+Jika file tersebut sudah memiliki directive atau import lain, gabungkan dengan hati-hati dan jangan menambahkan `@import "tailwindcss"` dua kali. Tailwind CSS v4 dan daisyUI 5 menggunakan konfigurasi CSS-first; jangan membuat `tailwind.config.js` hanya untuk mendaftarkan daisyUI.
+
+Untuk konsistensi, layout utama akan menggunakan tema terang sebagai default. Tema gelap tetap tersedia untuk pengembangan berikutnya. Gunakan semantic color tokens seperti `bg-base-100`, `bg-base-200`, `text-base-content`, `btn-primary`, dan `badge-success`, bukan mengunci setiap komponen ke warna tertentu.
+
+**Catatan:** daisyUI menyediakan styling komponen, bukan logika aplikasi. Form submit, CSRF, validasi, otorisasi, dropdown interaktif, dan state tetap ditangani oleh HTML, MiniJinja, handler, serta JavaScript/native browser API jika memang diperlukan.
+
 Jika dependensi frontend perlu dipasang ulang, jalankan dari direktori proyek:
 
 ~~~

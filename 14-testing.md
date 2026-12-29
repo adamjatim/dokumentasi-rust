@@ -193,6 +193,22 @@ cargo test -- --nocapture
 
 Jangan menambahkan `tokio` sebagai dev-dependency hanya untuk menggunakan `#[tokio::test]` jika test tersebut seharusnya memakai `#[laravel::test]`. Tambahkan dependency test tambahan hanya ketika kode test memang membutuhkannya dan versi framework tidak sudah menyediakan dependensi terkait.
 
+## 🎨 Pemeriksaan tampilan MiniJinja dan daisyUI
+
+Selain integration test backend, lakukan smoke test manual pada browser setelah `npm run dev`:
+
+- [ ] Layout utama memuat `resources/css/app.css` melalui helper Vite.
+- [ ] Tema `light` aktif dan warna semantic daisyUI tampil konsisten.
+- [ ] Navbar dan konten tidak overflow pada viewport mobile.
+- [ ] Katalog menampilkan card dan harga Rupiah dengan benar.
+- [ ] Form login, register, dan CRUD menampilkan label, input, serta pesan validasi.
+- [ ] Tabel POS, riwayat stok, dan laporan dapat digulir horizontal pada layar kecil.
+- [ ] Badge status menggunakan warna yang sesuai dan tidak menjadi satu-satunya penanda status.
+- [ ] Tombol aksi tetap mengirim method, CSRF token, dan data yang benar.
+- [ ] Komponen visual tidak menyembunyikan kontrol dari pengguna yang tidak berwenang.
+
+daisyUI adalah lapisan CSS. Keberadaan class seperti `btn`, `modal`, atau `dropdown` tidak membuktikan bahwa alur bisnis maupun interaksi telah bekerja. Uji form, navigasi, otorisasi, dan responsivitas secara terpisah.
+
 ## 🧭 Checklist sebelum merge
 
 - [ ] `cargo check` berhasil.

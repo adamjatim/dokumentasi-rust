@@ -175,20 +175,20 @@ Buat `resources/views/auth/register.html`:
 
             <form method="POST" action="{{ route("register::store") }}" class="space-y-4">
                 {{ csrf_field() }}
+                <fieldset class="fieldset w-full">
+                    <legend class="fieldset-legend">Nama lengkap</legend>
+                    <input class="input w-full" name="name" value="{{ old("name", "") }}" placeholder="Nama kamu" required>
+                </fieldset>
                 <label class="form-control w-full">
-                    <span class="label-text mb-2 font-medium">Nama lengkap</span>
-                    <input class="input input-bordered w-full" name="name" value="{{ old("name", "") }}" placeholder="Nama kamu" required>
-                </label>
-                <label class="form-control w-full">
-                    <span class="label-text mb-2 font-medium">Email</span>
+                    <legend class="fieldset-legend">Email</legend>
                     <input class="input input-bordered w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
                 </label>
                 <label class="form-control w-full">
-                    <span class="label-text mb-2 font-medium">Password</span>
+                    <legend class="fieldset-legend">Password</legend>
                     <input class="input input-bordered w-full" type="password" name="password" placeholder="Minimal sesuai aturan password" required>
                 </label>
                 <label class="form-control w-full">
-                    <span class="label-text mb-2 font-medium">Konfirmasi password</span>
+                    <legend class="fieldset-legend">Konfirmasi password</legend>
                     <input class="input input-bordered w-full" type="password" name="password_confirmation" placeholder="Ulangi password" required>
                 </label>
                 <button type="submit" class="btn btn-primary w-full">Buat akun</button>
@@ -219,11 +219,11 @@ Buat `resources/views/auth/login.html`:
             <form method="POST" action="{{ route("auth::login") }}" class="space-y-4">
                 {{ csrf_field() }}
                 <label class="form-control w-full">
-                    <span class="label-text mb-2 font-medium">Email</span>
+                    <legend class="fieldset-legend">Email</legend>
                     <input class="input input-bordered w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
                 </label>
                 <label class="form-control w-full">
-                    <span class="label-text mb-2 font-medium">Password</span>
+                    <legend class="fieldset-legend">Password</legend>
                     <input class="input input-bordered w-full" type="password" name="password" placeholder="Password" required>
                 </label>
                 <button type="submit" class="btn btn-primary w-full">Masuk</button>

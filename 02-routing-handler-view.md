@@ -192,7 +192,6 @@ Buat `resources/views/layouts/app.html`:
                 </div>
                 <div class="flex-none gap-2">
                     <a href="{{ route("products::index") }}" class="btn btn-ghost btn-sm">Katalog</a>
-                    <a href="{{ route("products::index") }}" class="btn btn-primary btn-sm">Jelajahi katalog</a>
                 </div>
             </nav>
         </header>

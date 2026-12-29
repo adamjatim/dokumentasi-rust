@@ -382,7 +382,7 @@ pub async fn index() -> laravel::Result<View> {
 
 `Product::query()` membuat query builder bertipe. `get().await?` menjalankan query dan menghasilkan `Vec<Product>`. Karena model otomatis mendukung `Serialize`, hasilnya dapat langsung diberikan ke `data!`.
 
-View `resources/views/products/index.html` dari Bab 2 tetap dapat menggunakan `product.name` dan `product.price`. Sumber datanya saja yang berubah.
+View `resources/views/products/index.html` dari Bab 2 tetap dapat menggunakan `product.name` dan `product.price|idr`. Filter `idr` didaftarkan sekali pada Bab 2 melalui konfigurasi MiniJinja, sehingga tetap tersedia setelah sumber data berpindah dari handler statis ke database. Harga tetap disimpan dan dihitung sebagai integer rupiah.
 
 ## 🧯 Catatan Jebakan
 

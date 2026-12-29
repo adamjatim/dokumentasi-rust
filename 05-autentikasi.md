@@ -282,6 +282,7 @@ Coba alur berikut:
 
 ## 🧯 Catatan Jebakan
 
+- **Login terkena throttling** — Laravel Rust v0.7.0 mewarisi default throttling v0.6.0: `Auth::attempt` membatasi lima percobaan per menit per identitas login dan jaringan client. Jangan menambahkan penghitung percobaan manual yang menduplikasi mekanisme framework. Jika kebutuhan bisnis mengharuskan batas berbeda, konfigurasi throttle secara eksplisit sesuai dokumentasi autentikasi v0.7.0.
 - **Jangan membuat tabel users kedua.** Skeleton v0.7.0 sudah menyediakannya.
 - **Jangan menyimpan password sebagai String biasa.** Gunakan `Password` untuk input dan `PasswordHash` pada model.
 - **Jangan memakai `hash::make` dan `hash::check` sebagai alur login utama.** `Auth::attempt` adalah jalur autentikasi bawaan.

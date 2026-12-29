@@ -71,7 +71,7 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Vie
     let has_next_page = products.len() > per_page as usize;
 
     if has_next_page {
-        products.pop();
+        let _ = products.pop();
     }
 
     Ok(view("products.index", data! {

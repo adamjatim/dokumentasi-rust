@@ -399,7 +399,7 @@ Letakkan komponen ini pada view detail order yang sesuai. Route action harus men
 
             <fieldset class="fieldset w-full">
                 <legend class="fieldset-legend">Produk</legend>
-                <select name="product_id" class="select select-bordered w-full" required>
+                <select name="product_id" class="select  w-full" required>
                     {% for item in items %}
                     <option value="{{ item.product_id }}">{{ item.product_name }}</option>
                     {% endfor %}
@@ -409,7 +409,7 @@ Letakkan komponen ini pada view detail order yang sesuai. Route action harus men
             <fieldset class="fieldset w-full">
                 <legend class="fieldset-legend">Jumlah retur</legend>
                 <input class="input w-full" type="number" name="quantity" min="1" required>
-            </label>
+            </fieldset>
 
             <fieldset class="fieldset w-full">
                 <legend class="fieldset-legend">Alasan</legend>

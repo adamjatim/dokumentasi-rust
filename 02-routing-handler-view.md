@@ -279,7 +279,7 @@ Buat `resources/views/products/index.html`:
                     <p class="text-xs text-base-content/60">Harga satuan</p>
                     <p class="text-xl font-bold text-primary">{{ product.price|idr }}</p>
                 </div>
-                <a href="{{ route("products::index") }}" class="btn btn-primary btn-sm">Lihat produk</a>
+                <span class="badge badge-outline">Produk katalog</span>
             </div>
         </div>
     </article>

@@ -192,7 +192,7 @@ Buat `resources/views/layouts/app.html`:
                 </div>
                 <div class="flex-none gap-2">
                     <a href="{{ route("products::index") }}" class="btn btn-ghost btn-sm">Katalog</a>
-                    <a href="{{ route("auth::show_login") }}" class="btn btn-primary btn-sm">Masuk</a>
+                    <a href="{{ route("products::index") }}" class="btn btn-primary btn-sm">Jelajahi katalog</a>
                 </div>
             </nav>
         </header>
@@ -244,7 +244,7 @@ Pertahankan plugin dan konfigurasi lain dari skeleton. Di layout, helper menerim
 {{ vite("resources/css/app.css") }}
 ~~~
 
-Setiap entry point yang dipanggil oleh helper harus tercantum di `input` konfigurasi Vite.
+Setiap entry point yang dipanggil oleh helper harus tercantum di `input` konfigurasi Vite. Setelah route autentikasi dibuat pada Bab 5, tautan Masuk/Daftar dan tombol Keluar dapat ditambahkan ke navbar tanpa merujuk handler yang belum terdaftar pada tahap Bab 2.
 
 ## 🖼️ View Katalog
 

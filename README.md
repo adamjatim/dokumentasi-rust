@@ -1,6 +1,6 @@
 # 📘 Dokumentasi Laravel for Rust — Toko Grosir
 
-Catatan pengembangan aplikasi web **Toko Grosir** menggunakan **Laravel for Rust v0.5.0**, MiniJinja, dan Tailwind CSS. Repository ini adalah dokumentasi/tutorial bertahap, bukan source code aplikasi yang dapat langsung dijalankan.
+Catatan pengembangan aplikasi web **Toko Grosir** menggunakan **Laravel for Rust v0.5.0**, MiniJinja, Tailwind CSS v4, Vite Plus, dan daisyUI 5. Repository ini adalah dokumentasi/tutorial bertahap, bukan source code aplikasi yang dapat langsung dijalankan.
 
 Tujuannya adalah menjelaskan alasan bisnis, desain data, alur request, dan jebakan implementasi ketika membangun aplikasi toko grosir dari nol.
 
@@ -45,7 +45,7 @@ Setiap fitur dibangun karena kebutuhan proses bisnis, bukan hanya untuk mendemon
 | # | File | Isi |
 |---|---|---|
 | 1 | [01 — Setup & Instalasi](01-setup-instalasi.md) | Toolchain, Laravel CLI, skeleton, SQLite, frontend |
-| 2 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Router, handler, URL handler, MiniJinja, Tailwind |
+| 2 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Router, handler, URL handler, MiniJinja, Tailwind, daisyUI layout |
 | 3 | [03 — Model, Database, & Seeder](03-model-database-seeder.md) | Model, migration, seeder, query dasar |
 | 4 | [04 — Query, Filter, & Validasi](04-query-filter-validasi.md) | Query filters, validasi, pagination |
 | 5 | [05 — Autentikasi](05-autentikasi.md) | Register, login, logout, session, middleware auth |
@@ -73,6 +73,7 @@ Bab 11–14 menyentuh alur lintas fitur dan skema yang lebih kompleks. Jangan me
 4. **Gunakan transaksi untuk operasi multi-tabel.** Order, order items, stok, dan ledger harus konsisten.
 5. **Otorisasi di server.** Menyembunyikan tombol pada template bukan pengganti middleware/policy.
 6. **Jangan mengarang API.** Jika sebuah API belum ditemukan di dokumentasi resmi versi target, jangan menuliskannya sebagai contoh yang siap disalin.
+8. **Gunakan design system bersama.** Template MiniJinja memakai komponen daisyUI dan semantic color tokens agar form, tabel, kartu, navigasi, dan status konsisten. daisyUI hanya mengatur presentasi, bukan perilaku atau otorisasi.
 7. **Bedakan pemeriksaan statis dan runtime.** Repository ini berisi Markdown; pemeriksaan tautan dan pola kode tidak membuktikan aplikasi berhasil dikompilasi.
 
 ## Prasyarat

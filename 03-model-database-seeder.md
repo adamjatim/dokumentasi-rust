@@ -144,9 +144,34 @@ Daftarkan modul seeder di `database/seeders/mod.rs`:
 
 ~~~rust
 pub mod product_seeder;
+pub use product_seeder::products;
 ~~~
 
-Direktori `database/seeders` sudah dipasang sebagai modul `seeders` oleh skeleton melalui `src/lib.rs`. Laravel menemukan fungsi yang diberi atribut `#[seeder]` setelah modulnya dikompilasi.
+Direktori `database/seeders` sudah dipasang sebagai modul `seeders` oleh skeleton melalui `src/lib.rs`. Laravel menemukan fungsi yang diberi atribut `#[seeder]` setelah modulnya dikompilasi. Re-export `products` diperlukan jika seeder default akan memanggilnya.
+
+Ada dua cara menjalankan seeder:
+
+1. Jalankan seeder produk secara terpisah dengan `laravel db:seed products`.
+2. Jalankan otomatis setiap kali seeder default dipanggil dengan memanggil `products().await?` dari fungsi `database()`.
+
+Contoh jika ingin produk dan user contoh dibuat bersama oleh `laravel db:seed`:
+
+~~~rust
+#[seeder(default, without_events)]
+pub async fn database() -> laravel::Result<()> {
+    products().await?;
+
+    create!(User::factory() {
+        name: "Test User",
+        email: "test@example.com",
+    })
+    .await?;
+
+    Ok(())
+}
+~~~
+
+Pilih salah satu alur sesuai kebutuhan. Jangan memanggil `products()` dari `database()` sekaligus menjalankan `laravel db:seed products` jika tidak ingin seeder produk dieksekusi dua kali.
 
 ## 🚀 Jalankan Migration dan Seeder
 
@@ -155,16 +180,7 @@ laravel migrate
 laravel db:seed products
 ~~~
 
-Perintah `db:seed` menerima nama fungsi seeder, bukan nama struct atau nama file. Seeder `products` dijalankan dengan `laravel db:seed products`.
-
-Untuk menginspeksi SQLite:
-
-~~~bash
-sqlite3 storage/app/database.sqlite ".schema products"
-sqlite3 storage/app/database.sqlite "SELECT sku, name, price, stock FROM products;"
-~~~
-
-Seeder di atas bukan idempotent karena SKU memiliki unique constraint. Jangan menjalankannya berulang kali pada database yang sama tanpa membersihkan data atau membuat seeder yang melakukan upsert.
+Jika fungsi `database()` sudah memanggil `products()`, gunakan `laravel db:seed` untuk menjalankan seeder default.
 
 ## 🔄 Update Handler — Baca dari Database
 

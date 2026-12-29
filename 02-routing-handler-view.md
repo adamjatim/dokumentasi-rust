@@ -225,7 +225,7 @@ Template anak mewarisi layout dengan dot notation:
 
 Nama layout `layouts.app` menunjuk ke file `resources/views/layouts/app.html`.
 
-### Memuat CSS melalui Vite
+### Memuat CSS melalui Vite dan daisyUI
 
 Skeleton v0.5.0 memakai `resources/js/app.tsx` sebagai entry point Vite dan file tersebut mengimpor `resources/css/app.css`. Jika halaman MiniJinja memuat CSS secara langsung, daftarkan file CSS itu sebagai entry point tambahan pada `vite.config.ts`:
 
@@ -325,7 +325,7 @@ Pada akhir bab ini:
 - Route `GET /katalog` terdaftar di route file web.
 - `src/app.rs` tetap menggunakan registrasi routing dari skeleton resmi.
 - Layout dan view menggunakan MiniJinja serta template inheritance.
-- Tailwind CSS dimuat melalui entry point Vite.
+- Tailwind CSS v4 dan plugin daisyUI 5 dimuat melalui entry point CSS Vite.
 - URL internal dibuat berdasarkan path handler melalui helper `route(...)`.
 
 Bab berikutnya mengganti data statis dengan model `Product` dan database.

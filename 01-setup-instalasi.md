@@ -345,7 +345,7 @@ Jika terjadi error driver database, periksa tiga hal berikut:
 
 ## 🎨 Frontend: Tailwind CSS, Vite Plus, dan daisyUI
 
-Skeleton resmi v0.5.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. File `.env.example` juga menyediakan `APP_LOCALE` dan `APP_FALLBACK_LOCALE`; salin/pertahankan konfigurasi tersebut saat menyiapkan `.env`. Pertahankan stack frontend yang dihasilkan generator; jangan menganggap seluruh pilihan frontend skeleton lama tetap sama.
+Skeleton resmi v0.7.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. File `.env.example` juga menyediakan `APP_LOCALE` dan `APP_FALLBACK_LOCALE`; salin/pertahankan konfigurasi tersebut saat menyiapkan `.env`. Pertahankan stack frontend yang dihasilkan generator; jangan menganggap seluruh pilihan frontend skeleton lama tetap sama.
 
 Namun, dokumentasi Toko Grosir menggunakan **MiniJinja untuk server-rendered view** sebagai pendekatan tampilan utama. Kedua pendekatan tersebut perlu dibedakan:
 

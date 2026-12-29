@@ -343,7 +343,7 @@ Jika terjadi error driver database, periksa tiga hal berikut:
 
 ---
 
-## 🎨 Frontend: Tailwind CSS dan Vite Plus
+## 🎨 Frontend: Tailwind CSS, Vite Plus, dan daisyUI
 
 Skeleton resmi v0.5.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. File `.env.example` juga menyediakan `APP_LOCALE` dan `APP_FALLBACK_LOCALE`; salin/pertahankan konfigurasi tersebut saat menyiapkan `.env`. Pertahankan stack frontend yang dihasilkan generator; jangan menganggap seluruh pilihan frontend skeleton lama tetap sama.
 
@@ -369,7 +369,7 @@ Kita menggunakan **daisyUI 5** sebagai component library di atas Tailwind CSS v4
 Pasang sebagai development dependency:
 
 ~~~bash
-npm install -D daisyui@latest
+npm install -D daisyui@^5
 ~~~
 
 Buka `resources/css/app.css`. Pertahankan import Tailwind CSS yang sudah ada, lalu tambahkan plugin daisyUI:

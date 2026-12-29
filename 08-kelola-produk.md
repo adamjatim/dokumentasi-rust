@@ -8,7 +8,7 @@
 
 Produk masih dimasukkan melalui seeder. Manajer dan editor membutuhkan halaman untuk menambah, mengubah, menghapus, serta memublikasikan produk.
 
-Bab ini memakai `#[laravel::input]`, `Valid<T>`, fill struct, `create!`, dan `update!` sesuai API Laravel Rust v0.5.0.
+Bab ini memakai `#[laravel::input]`, `Valid<T>`, fill struct, `create!`, dan `update!` sesuai API Laravel Rust v0.7.0.
 
 ## 🧾 Input Produk
 

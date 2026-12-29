@@ -89,13 +89,15 @@ Gunakan custom filter `idr` dari Bab 2 untuk seluruh nilai harga. Filter ini men
 Middleware `share_context` dari Bab 6 sudah membagikan `user` ke view. Pada kartu produk, gunakan kondisi berikut:
 
 ~~~html
-{% if user and user.role == "member" and product.member_price %}
-    <p class="font-semibold">{{ product.member_price|idr }}</p>
-    <p class="text-sm line-through text-slate-400">{{ product.price|idr }}</p>
-    <span>Harga Member</span>
-{% else %}
-    <p>{{ product.price|idr }}</p>
-{% endif %}
+<div class="flex flex-col gap-1">
+    {% if user and user.role == "member" and product.member_price %}
+        <span class="badge badge-primary badge-outline w-fit">Harga Member</span>
+        <p class="text-xl font-bold text-primary">{{ product.member_price|idr }}</p>
+        <p class="text-sm text-base-content/50 line-through">{{ product.price|idr }}</p>
+    {% else %}
+        <p class="text-xl font-bold text-primary">{{ product.price|idr }}</p>
+    {% endif %}
+</div>
 ~~~
 
 Aturan bisnisnya: pengunjung tanpa session login melihat `price`. Pengguna yang login melihat `member_price` jika kolom itu berisi nilai. Jika `member_price` adalah `None`, gunakan harga normal.

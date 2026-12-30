@@ -394,7 +394,7 @@ Tambahkan route ke `src/routes/web.rs`. Pastikan `Authenticate` dipasang sebelum
 route
     .prefix("/gudang")
     .middleware(Authenticate)
-    .middleware(require_role(&["gudang", "admin"]))
+    .middleware(require_role::require_role(&["gudang", "admin"]))
     .group(|route| {
         route.get("/", gudang::index);
         route.post("/receive", gudang::receive);
@@ -404,7 +404,7 @@ route
 route
     .prefix("/etalase")
     .middleware(Authenticate)
-    .middleware(require_role(&["penata_barang", "admin"]))
+    .middleware(require_role::require_role(&["penata_barang", "admin"]))
     .group(|route| {
         route.get("/", etalase::index);
         route.post("/adjust", etalase::adjust);
@@ -413,7 +413,7 @@ route
 route
     .prefix("/stok")
     .middleware(Authenticate)
-    .middleware(require_role(&["gudang", "penata_barang", "admin"]))
+    .middleware(require_role::require_role(&["gudang", "penata_barang", "admin"]))
     .group(|route| {
         route.get("/riwayat", stock_history::index);
     });

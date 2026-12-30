@@ -141,11 +141,7 @@ pub async fn show(session: Session) -> laravel::Result<View> {
             continue;
         }
 
-        let price = if let Some(override_price) = product.member_price {
-            override_price
-        } else {
-            product.price - product.member_discount
-        };
+        let price = (product.price - product.member_discount).max(0);
         let subtotal = price * item.quantity;
         total += subtotal;
         rows.push(OnlineCartRow {
@@ -288,11 +284,7 @@ pub async fn store_order(
                 laravel::abort!(422, "Produk tidak tersedia atau stok tidak cukup.");
             }
 
-            let price = if let Some(override_price) = product.member_price {
-            override_price
-        } else {
-            product.price - product.member_discount
-        };
+            let price = (product.price - product.member_discount).max(0);
             let subtotal = price * item.quantity;
             total += subtotal;
             lines.push((item.clone(), product, price, subtotal));

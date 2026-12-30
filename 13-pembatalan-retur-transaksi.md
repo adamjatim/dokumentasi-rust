@@ -357,7 +357,7 @@ route.middleware(Authenticate).group(|route| {
 
     route
         .prefix("/admin")
-        .middleware(require_role(&["admin", "kasir"]))
+        .middleware(require_role::require_role(&["admin", "kasir"]))
         .group(|route| {
             route.post("/returns", returns::store_return);
         });

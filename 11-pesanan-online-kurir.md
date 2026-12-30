@@ -578,7 +578,7 @@ route
     .group(|route| {
         route
             .prefix("/keranjang")
-            .middleware(require_role(&["member"]))
+            .middleware(require_role::require_role(&["member"]))
             .group(|route| {
                 route.get("/", online_cart::show);
                 route.post("/items", online_cart::add);
@@ -596,7 +596,7 @@ route
 
         route
             .prefix("/kurir")
-            .middleware(require_role(&["kurir", "admin"]))
+            .middleware(require_role::require_role(&["kurir", "admin"]))
             .group(|route| {
                 route.post("/pesanan/{order}/shipping", courier_orders::mark_shipping);
                 route.post("/pesanan/{order}/delivered", courier_orders::mark_delivered);
@@ -605,7 +605,7 @@ route
 
         route
             .prefix("/admin")
-            .middleware(require_role(&["admin"]))
+            .middleware(require_role::require_role(&["admin"]))
             .group(|route| {
                 route.post("/pesanan/{order}/kurir", courier_orders::assign);
                 route.get("/pesanan/{order}", orders::show);

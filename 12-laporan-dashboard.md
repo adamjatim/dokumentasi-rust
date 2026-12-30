@@ -20,7 +20,7 @@ Gunakan role string yang konsisten:
 - `manajer` — membaca laporan bisnis.
 - `kasir`, `gudang`, `penata_barang`, `kurir`, dan `member` — sesuai tanggung jawab masing-masing.
 
-Lindungi semua route laporan dengan `Authenticate` dan `require_role(&["manajer", "admin"])`. Jangan menggunakan role `basic`; role default aplikasi adalah `member`.
+Lindungi semua route laporan dengan `Authenticate` dan `require_role::require_role(&["manajer", "admin"])`. Jangan menggunakan role `basic`; role default aplikasi adalah `member`.
 
 ## 📊 KPI Dashboard
 

@@ -240,7 +240,7 @@ pub fn routes(route: &mut Router) {
 
 Pemanggilan `require_role::require_role(...)` penting: `require_role` pertama adalah modul, sedangkan `require_role` setelah operator `::` adalah konstruktor middleware yang dihasilkan oleh atribut `#[middleware]`. Jangan memanggil `require_role(...)` tanpa namespace modul dari file route ini.
 
-Route `/admin` sementara diarahkan ke `dashboard::show`, sehingga tidak membutuhkan `dashboard::show`, modul admin, atau view admin yang belum dibuat. Setelah handler admin benar-benar tersedia, ganti handler placeholder tersebut dan tambahkan deklarasi modulnya. Fallback 404 bawaan skeleton tetap dipertahankan setelah grup ini. Jika route katalog sudah terdaftar sebelumnya, jangan mendaftarkannya dua kali; pindahkan deklarasinya ke dalam grup `share_context`.
+Route `/admin` sementara diarahkan ke `dashboard::show`, sehingga tidak membutuhkan handler admin terpisah, modul admin, atau view admin yang belum dibuat. Setelah handler admin benar-benar tersedia, ganti handler placeholder tersebut dan tambahkan deklarasi modulnya. Fallback 404 bawaan skeleton tetap dipertahankan setelah grup ini. Jika route katalog sudah terdaftar sebelumnya, jangan mendaftarkannya dua kali; pindahkan deklarasinya ke dalam grup `share_context`.
 
 ## 🌱 Akun Uji
 

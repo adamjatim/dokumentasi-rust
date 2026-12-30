@@ -71,8 +71,6 @@ Buat atau ubah `src/http/middleware/require_role.rs`:
 ~~~rust
 use laravel::auth::Auth;
 use laravel::http::{middleware, Next, Request, Response};
-use laravel::prelude::*;
-
 use crate::models::User;
 
 #[middleware]
@@ -112,6 +110,8 @@ Buat `src/http/middleware/share_context.rs`:
 
 ~~~rust
 use laravel::http::{middleware, Next, Request, Response};
+use laravel::prelude::*;
+
 use crate::models::User;
 
 #[middleware]

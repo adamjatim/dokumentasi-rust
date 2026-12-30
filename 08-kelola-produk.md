@@ -41,7 +41,6 @@ pub struct StoreProduct {
 
     #[validate(min_value(0))]
     pub member_discount: i64,
-    pub member_price: Option<i64>,
 
     #[validate(required, min_value(0))]
     pub stock: i64,
@@ -64,14 +63,13 @@ pub struct UpdateProduct {
 
     #[validate(min_value(0))]
     pub member_discount: i64,
-    pub member_price: Option<i64>,
 
     #[validate(required, min_value(0))]
     pub stock: i64,
 }
 ~~~
 
-Fill struct membatasi kolom yang dapat diisi dari request. Field seperti `published_at`, `id`, dan timestamps tidak dapat ditentukan pengguna melalui form ini. Validasi bisnis tambahan wajib memastikan `member_discount <= price` dan `member_price <= price` jika override diisi; jangan hanya mengandalkan validasi minimum nol.
+Fill struct membatasi kolom yang dapat diisi dari request. Field seperti `published_at`, `id`, dan timestamps tidak dapat ditentukan pengguna melalui form ini. Handler wajib memvalidasi hubungan kedua field: `member_discount` tidak boleh negatif dan tidak boleh melebihi `price`. Validasi `min_value(0)` saja belum cukup untuk aturan lintas-field.
 
 `#[validate(authenticated)]` memastikan hanya pengguna login yang dapat mengirim input. Pembatasan role tetap dilakukan oleh middleware route. Validasi bukan pengganti otorisasi.
 
@@ -238,12 +236,7 @@ Contoh form create di `resources/views/admin/products/create.html`:
         <fieldset class="fieldset w-full">
             <legend class="fieldset-legend">Potongan member (Rupiah)</legend>
             <input class="input w-full" type="number" name="member_discount" value="{{ old("member_discount", "0") }}" min="0" required>
-            <p class="label">Potongan otomatis dari harga normal jika override kosong.</p>
-        </fieldset>
-        <fieldset class="fieldset w-full">
-            <legend class="fieldset-legend">Harga member override (opsional)</legend>
-            <input class="input w-full" type="number" name="member_price" value="{{ old("member_price", "") }}" min="0">
-            <p class="label">Isi hanya jika ingin menetapkan harga member final secara manual.</p>
+            <p class="label">Harga member dihitung otomatis: harga normal dikurangi potongan ini.</p>
         </fieldset>
         <fieldset class="fieldset w-full">
             <legend class="fieldset-legend">Stok awal</legend>

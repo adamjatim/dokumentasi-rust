@@ -40,6 +40,7 @@ pub struct StoreProduct {
     pub price: i64,
 
     #[validate(min_value(0))]
+    pub member_discount: i64,
     pub member_price: Option<i64>,
 
     #[validate(required, min_value(0))]
@@ -62,6 +63,7 @@ pub struct UpdateProduct {
     pub price: i64,
 
     #[validate(min_value(0))]
+    pub member_discount: i64,
     pub member_price: Option<i64>,
 
     #[validate(required, min_value(0))]
@@ -234,7 +236,7 @@ Contoh form create di `resources/views/admin/products/create.html`:
             <input class="input w-full" type="number" name="price" value="{{ old("price", "") }}" min="100" required>
         </fieldset>
         <fieldset class="fieldset w-full">
-            <legend class="fieldset-legend">Harga member (opsional)</legend>
+            <legend class="fieldset-legend">Potongan member dan harga override</legend>
             <input class="input w-full" type="number" name="member_price" value="{{ old("member_price", "") }}" min="0">
         </fieldset>
         <fieldset class="fieldset w-full">
@@ -261,7 +263,7 @@ laravel route:list
 npm run dev
 ~~~
 
-Uji sebagai admin/editor dan pastikan guest maupun member biasa tidak dapat membuka `/admin/products`. Uji SKU duplikat, harga negatif, dan submit form tanpa CSRF token.
+Uji sebagai admin/editor dan pastikan guest maupun member biasa tidak dapat membuka `/admin/products`. Uji SKU duplikat, harga negatif, potongan lebih besar dari harga normal, override yang melebihi harga normal, dan submit form tanpa CSRF token.
 
 ## 🧯 Catatan Jebakan
 

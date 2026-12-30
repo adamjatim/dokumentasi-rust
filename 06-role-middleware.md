@@ -134,6 +134,60 @@ pub mod require_role;
 pub mod share_context;
 ~~~
 
+## 🧭 Navbar Berdasarkan Status Login
+
+Layout utama dibuat pada Bab 2. Sekarang perbarui bagian `<div class="flex-none gap-2">` di dalam navbar pada `resources/views/layouts/app.html` agar membaca variabel global `user` yang dibagikan oleh middleware `share_context`.
+
+Ganti isi bagian tersebut dengan:
+
+~~~html
+<div class="flex-none gap-2">
+    <a href="/" class="btn btn-ghost btn-sm">Beranda</a>
+    <a href="{{ route("products::index") }}" class="btn btn-ghost btn-sm">Katalog</a>
+
+    {% if user %}
+        <a href="{{ route("dashboard::show") }}" class="btn btn-ghost btn-sm">Dashboard</a>
+
+        {% if user.role == "admin" or user.role == "editor" %}
+            <a href="/admin" class="btn btn-ghost btn-sm">Panel Pengelolaan</a>
+        {% endif %}
+
+        <div class="dropdown dropdown-end">
+            <button type="button" tabindex="0" class="btn btn-outline btn-sm">
+                {{ user.name }}
+                <span aria-hidden="true">▾</span>
+            </button>
+            <ul tabindex="0" class="menu dropdown-content z-40 mt-3 w-52 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+                <li class="menu-title">
+                    <span>{{ user.role }}</span>
+                </li>
+                <li>
+                    <a href="{{ route("dashboard::show") }}">Dashboard</a>
+                </li>
+                <li>
+                    <a href="{{ route("products::index") }}">Katalog Produk</a>
+                </li>
+                <li>
+                    <form method="POST" action="{{ route("auth::logout") }}">
+                        {{ csrf_field() }}
+                        <button type="submit" class="w-full text-left">Keluar</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    {% else %}
+        <a href="{{ route("auth::show_login") }}" class="btn btn-ghost btn-sm">Masuk</a>
+        <a href="{{ route("register::create") }}" class="btn btn-primary btn-sm">Daftar</a>
+    {% endif %}
+</div>
+~~~
+
+Kondisi `{% if user %}` membedakan pengguna yang sudah login dari guest. Pengguna login mendapatkan tautan Dashboard dan menu akun, sedangkan guest mendapatkan tombol Masuk dan Daftar. Tautan Panel Pengelolaan hanya muncul untuk role admin/editor. Ini hanya mengatur tampilan; keamanan route tetap wajib dijaga oleh middleware `Authenticate` dan `require_role`.
+
+Logout tetap menggunakan form POST dengan `csrf_field()`, bukan tautan GET, karena logout mengubah session. Jangan menampilkan tombol Keluar sebagai link biasa.
+
+**Catatan nama route:** helper `route(...)` harus memakai path handler yang terdaftar pada aplikasi. Pastikan nama `dashboard::show`, `auth::show_login`, dan `register::create` sesuai output `laravel route:list`. Jika suffix handler berbeda, sesuaikan dengan nama aktualnya.
+
 ## 🧭 Dashboard
 
 Buat `src/http/handlers/dashboard.rs`:

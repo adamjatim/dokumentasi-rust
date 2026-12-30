@@ -315,7 +315,7 @@ Untuk field nullable seperti `Option<String>`, tulis `Some("Sembako")` secara la
 
 `create!` mengembalikan model yang sudah tersimpan, termasuk primary key dan timestamps. Field yang dihilangkan menerima nilai NULL atau default database. Karena `id` dan timestamps dikelola oleh framework/database, kita tidak mengisi `id: 0` secara manual.
 
-Daftarkan modul seeder di `database/seeders/mod.rs`:
+Daftarkan modul seeder di `database/seeders/mod.rs` tanpa menghapus fungsi default `database()` bawaan skeleton:
 
 ~~~rust
 pub mod product_seeder;
@@ -326,11 +326,14 @@ Direktori `database/seeders` sudah dipasang sebagai modul `seeders` oleh skeleto
 
 Seeder produk dapat dijalankan secara terpisah dengan `laravel db:seed products`, atau dipanggil dari seeder default. Untuk alur tutorial yang konsisten, gunakan seeder default: fungsi `database()` memanggil `products().await?`. Akun uji akan ditambahkan pada Bab 6 ke fungsi `database()` yang sama melalui `demo_users().await?`; jangan membuat fungsi `database()` kedua.
 
-~~~rust
-// database/seeders/database.rs
-use super::products;
+Buka `database/seeders/mod.rs` yang sudah disediakan skeleton. **Jangan membuat `database.rs` atau fungsi `database()` kedua.** Setelah modul produk didaftarkan dan fungsi `products` di-re-export, tambahkan pemanggilannya ke fungsi default yang sudah ada:
 
-#[seeder(default, without_events)]
+~~~rust
+// database/seeders/mod.rs
+pub mod product_seeder;
+pub use product_seeder::products;
+
+// Di dalam fungsi #[seeder(default, without_events)] yang sudah ada:
 pub async fn database() -> laravel::Result<()> {
     products().await?;
 

@@ -67,7 +67,21 @@ Ubah seeder `products` di `database/seeders/product_seeder.rs` agar menyertakan 
 
 Field ini perlu disertakan dalam setiap ekspresi `create!` untuk produk baru. Pada tahap Bab 7, model masih memakai field `stock`; **jangan menggantinya menjadi `stock_etalase` pada bab ini**. Pemisahan stok gudang dan etalase baru dilakukan pada migration Bab 10.
 
-Untuk data seeder yang sudah ada dari Bab 3, tambahkan nilai `member_price` pada setiap produk. Gunakan nilai harga member yang sesuai untuk produk yang ingin diberi diskon, dan `None` untuk produk tanpa harga khusus. Jangan mengubah field `stock` pada tahap ini. Seeder awal memakai unique SKU, jadi jangan menjalankan ulang seeder pada data yang sama tanpa strategi upsert atau reset database pengembangan.
+Untuk data seeder yang sudah ada dari Bab 3, tambahkan nilai `member_price` pada setiap produk. Gunakan nilai harga member yang sesuai untuk produk yang ingin diberi diskon, dan `None` untuk produk tanpa harga khusus. Jangan mengubah field `stock` pada tahap ini. Contoh satu record setelah diperbarui:
+
+~~~rust
+Product {
+    sku: "BRS-5KG",
+    name: "Beras Premium 5kg",
+    category: Some("Sembako"),
+    price: 68_000,
+    member_price: Some(60_000),
+    stock: 50,
+    published_at: Some(laravel::now()),
+},
+~~~
+
+Terapkan field `member_price` pada seluruh record seeder, bukan hanya record contoh di atas. Seeder awal memakai unique SKU, jadi jangan menjalankan ulang seeder pada data yang sama tanpa strategi upsert atau reset database pengembangan.
 
 Untuk mengisi data yang sudah ada, gunakan SQL/update terkontrol atau seeder yang melakukan update/upsert. Jangan menghapus data produksi hanya untuk memperbarui contoh.
 

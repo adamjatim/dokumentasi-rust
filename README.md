@@ -85,7 +85,7 @@ Bab 11–14 menyentuh alur lintas fitur dan skema yang lebih kompleks. Jangan me
 
 1. **Mulai dari skeleton resmi v0.7.0.** Pertahankan bootstrap, konfigurasi, dan struktur yang dibuat generator.
 2. **Gunakan satu sumber kebenaran untuk skema.** Jika field berubah, perbarui migration, model, handler, seeder, view, dan test.
-3. **Harga dan stok selalu diverifikasi di server.** Jangan mempercayai nominal atau ketersediaan yang dikirim browser.
+3. **Harga dan stok selalu diverifikasi di server.** Harga normal disimpan pada `price`; diskon member disimpan sebagai nominal `member_discount` dan harga member dihitung sebagai `price - member_discount`. Jangan menyimpan harga member sebagai field ketiga atau mempercayai nominal dari browser.
 4. **Gunakan transaksi untuk operasi multi-tabel.** Order, order items, stok, dan ledger harus konsisten.
 5. **Otorisasi di server.** Menyembunyikan tombol pada template bukan pengganti middleware/policy.
 6. **Jangan mengarang API.** Jika sebuah API belum ditemukan di dokumentasi resmi v0.7.0, jangan menuliskannya sebagai contoh yang siap disalin.

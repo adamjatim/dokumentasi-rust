@@ -194,14 +194,10 @@ Tambahkan modul dashboard pada `src/http/handlers/mod.rs`. Pertahankan seluruh d
 
 ~~~rust
 // src/http/handlers/mod.rs
-pub mod auth;
 pub mod dashboard;
-pub mod products;
-pub mod register;
-pub mod welcome;
 ~~~
 
-Sesuaikan daftar tersebut dengan modul yang sudah ada di proyek; jangan mendeklarasikan modul yang sama dua kali.
+Tambahkan deklarasi tersebut satu kali saja. Pertahankan deklarasi modul lain yang sudah ada dari bab sebelumnya.
 
 ## 🧩 Route
 

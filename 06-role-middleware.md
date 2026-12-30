@@ -275,6 +275,8 @@ Daftarkan modul dan re-export fungsi seeder di `database/seeders/mod.rs`. **Gabu
 
 ~~~rust
 // database/seeders/mod.rs
+// Pertahankan modul database bawaan skeleton.
+pub mod database;
 pub mod demo_users;
 pub mod product_seeder;
 

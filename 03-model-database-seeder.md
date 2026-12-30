@@ -329,24 +329,18 @@ Ada dua cara menjalankan seeder:
 1. Jalankan seeder produk secara terpisah dengan `laravel db:seed products`.
 2. Jalankan otomatis setiap kali seeder default dipanggil dengan memanggil `products().await?` dari fungsi `database()`.
 
-Contoh jika ingin produk dan user contoh dibuat bersama oleh `laravel db:seed`:
+Pada tahap ini, seeder default cukup memanggil seeder produk. Akun uji akan ditambahkan pada Bab 6; saat itu fungsi `database()` yang sama diperluas untuk memanggil `demo_users().await?`. Jangan membuat fungsi `database()` kedua.
 
 ~~~rust
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
     products().await?;
 
-    create!(User::factory() {
-        name: "Test User",
-        email: "test@example.com",
-    })
-    .await?;
-
     Ok(())
 }
 ~~~
 
-Pilih salah satu alur sesuai kebutuhan. Jangan memanggil `products()` dari `database()` sekaligus menjalankan `laravel db:seed products` jika tidak ingin seeder produk dieksekusi dua kali.
+Pilih satu alur. Jika `database()` memanggil `products()`, jalankan `laravel db:seed` saja dan jangan sekaligus menjalankan `laravel db:seed products`, agar data produk tidak dimasukkan dua kali.
 
 ## 🚀 Jalankan Migration dan Seeder
 

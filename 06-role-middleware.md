@@ -98,7 +98,7 @@ route
     .prefix("/admin")
     .middleware(require_role::require_role(&["admin", "editor"]))
     .group(|route| {
-        route.get("/", admin::index);
+        route.get("/", dashboard::show);
     });
 ~~~
 
@@ -173,7 +173,7 @@ Atribut `#[laravel::auth::page(home)]` menandai halaman tujuan pengguna yang sud
 
                 <div class="flex flex-wrap gap-2">
                     {% if user.role == "admin" or user.role == "editor" %}
-                        <a class="btn btn-primary" href="{{ route("admin::index") }}">Panel pengelolaan</a>
+                        <a class="btn btn-primary" href="/admin">Panel pengelolaan</a>
                     {% else %}
                         <a class="btn btn-primary" href="{{ route("products::index") }}">Lihat katalog</a>
                     {% endif %}
@@ -190,7 +190,18 @@ Atribut `#[laravel::auth::page(home)]` menandai halaman tujuan pengguna yang sud
 {% endblock %}
 ~~~
 
-Tambahkan handler dashboard dan admin placeholder, serta deklarasikan modulnya pada `src/http/handlers/mod.rs`.
+Tambahkan modul dashboard pada `src/http/handlers/mod.rs`. Pertahankan seluruh deklarasi modul yang sudah ada, lalu pastikan modul dashboard ikut didaftarkan. Belum perlu membuat modul admin atau view admin pada tahap ini; route `/admin` sementara menggunakan handler dashboard sebagai placeholder sampai fitur panel admin dibangun pada bab berikutnya.
+
+~~~rust
+// src/http/handlers/mod.rs
+pub mod auth;
+pub mod dashboard;
+pub mod products;
+pub mod register;
+pub mod welcome;
+~~~
+
+Sesuaikan daftar tersebut dengan modul yang sudah ada di proyek; jangan mendeklarasikan modul yang sama dua kali.
 
 ## 🧩 Route
 
@@ -200,7 +211,7 @@ Gabungkan route berikut dengan route yang sudah ada di `src/routes/web.rs`:
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, auth, dashboard, products, register, welcome};
+use crate::http::handlers::{auth, dashboard, products, register, welcome};
 use crate::http::middleware::{require_role, share_context};
 
 pub fn routes(route: &mut Router) {
@@ -223,7 +234,7 @@ pub fn routes(route: &mut Router) {
         route
             .prefix("/admin")
             .middleware(Authenticate)
-            .middleware(require_role_middleware(&["admin", "editor"]))
+            .middleware(require_role::require_role(&["admin", "editor"]))
             .group(|route| {
                 route.get("/", admin::index);
             });
@@ -231,7 +242,9 @@ pub fn routes(route: &mut Router) {
 }
 ~~~
 
-Fallback 404 bawaan skeleton tetap dipertahankan setelah grup ini. Jika route katalog sudah terdaftar sebelumnya, jangan mendaftarkannya dua kali; pindahkan deklarasinya ke dalam grup `share_context`.
+Pemanggilan `require_role::require_role(...)` penting: `require_role` pertama adalah modul, sedangkan `require_role` setelah operator `::` adalah konstruktor middleware yang dihasilkan oleh atribut `#[middleware]`. Jangan memanggil `require_role(...)` tanpa namespace modul dari file route ini.
+
+Route `/admin` sementara diarahkan ke `dashboard::show`, sehingga tidak membutuhkan `admin::index`, modul admin, atau view admin yang belum dibuat. Setelah handler admin benar-benar tersedia, ganti handler placeholder tersebut dan tambahkan deklarasi modulnya. Fallback 404 bawaan skeleton tetap dipertahankan setelah grup ini. Jika route katalog sudah terdaftar sebelumnya, jangan mendaftarkannya dua kali; pindahkan deklarasinya ke dalam grup `share_context`.
 
 ## 🌱 Akun Uji
 

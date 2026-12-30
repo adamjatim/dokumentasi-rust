@@ -24,7 +24,8 @@ use laravel::db::Transaction;
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("products", |table| {
-            table.integer("member_discount").default(0);\n            table.integer("member_price").nullable();
+            table.integer("member_discount").default(0);
+            table.integer("member_price").nullable();
         })
         .await
 }
@@ -44,7 +45,8 @@ pub struct Product {
     pub name: String,
     pub category: Option<String>,
     pub price: i64,
-    pub member_price: Option<i64>,
+    pub member_discount: i64,
+    pub member_price: Option<i64>, // harga final override; NULL berarti gunakan potongan nominal
     pub stock: i64,
     pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,

@@ -588,7 +588,7 @@ route
 
         route
             .prefix("/pesanan")
-            .middleware(require_role(&["member"]))
+            .middleware(require_role::require_role(&["member"]))
             .group(|route| {
                 route.post("/checkout", orders::store_order);
                 route.get("/{order}", orders::show);

@@ -71,8 +71,6 @@ Buat atau ubah `src/http/middleware/require_role.rs`:
 ~~~rust
 use laravel::auth::Auth;
 use laravel::http::{middleware, Next, Request, Response};
-use laravel::prelude::*;
-
 use crate::models::User;
 
 #[middleware]
@@ -98,7 +96,7 @@ Parameter layanan seperti `Auth<User>` diletakkan sebelum `request`, sedangkan p
 ~~~rust
 route
     .prefix("/admin")
-    .middleware(require_role(&["admin", "editor"]))
+    .middleware(require_role_middleware(&["admin", "editor"]))
     .group(|route| {
         route.get("/", admin::index);
     });
@@ -136,7 +134,7 @@ Daftarkan kedua modul di `src/http/middleware/mod.rs`:
 pub mod require_role;
 pub mod share_context;
 
-pub use require_role::require_role;
+pub use require_role::require_role as require_role_middleware;
 pub use share_context::share_context;
 ~~~
 
@@ -207,7 +205,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{admin, auth, dashboard, products, register, welcome};
-use crate::http::middleware::{require_role, share_context};
+use crate::http::middleware::{require_role_middleware, share_context};
 
 pub fn routes(route: &mut Router) {
     route.middleware(share_context).group(|route| {

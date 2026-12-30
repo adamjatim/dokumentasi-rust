@@ -271,27 +271,21 @@ pub async fn demo_users() -> laravel::Result<()> {
 }
 ~~~
 
-Daftarkan modul dan re-export fungsi seeder di `database/seeders/mod.rs`. **Gabungkan dengan deklarasi yang sudah ada; jangan mengganti atau menduplikasi modul `database`:**
+Daftarkan modul dan re-export fungsi seeder di `database/seeders/mod.rs`. **Pertahankan fungsi `database()` bawaan skeleton di file yang sama; jangan membuat `database.rs`, modul `database`, atau fungsi default kedua:**
 
 ~~~rust
 // database/seeders/mod.rs
-// Pertahankan modul database bawaan skeleton.
-pub mod database;
 pub mod demo_users;
 pub mod product_seeder;
 
-// Re-export untuk dipanggil oleh seeder default.
 pub use demo_users::demo_users;
 pub use product_seeder::products;
 ~~~
 
-Kemudian buka fungsi `database()` yang sudah ada pada seeder default (jangan membuat fungsi kedua) dan panggil kedua seeder:
+Di dalam fungsi `database()` bawaan yang sudah ada pada file `mod.rs`, panggil kedua seeder:
 
 ~~~rust
-// database/seeders/database.rs
-use super::{demo_users, products};
-
-// Pertahankan atribut #[seeder(default, without_events)] yang sudah ada.
+// database/seeders/mod.rs
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
     products().await?;
@@ -300,6 +294,8 @@ pub async fn database() -> laravel::Result<()> {
     Ok(())
 }
 ~~~
+
+Pertahankan import dan kode skeleton lain yang sudah ada. Deklarasi modul dan re-export di atas berada dalam modul yang sama dengan fungsi default, sehingga fungsi tersebut dapat memanggil `products()` dan `demo_users()` secara langsung.
 
 Pastikan import/re-export `products` dan `demo_users` tersedia sesuai struktur modul skeleton. Setelah itu jalankan migration dan seeder default:
 

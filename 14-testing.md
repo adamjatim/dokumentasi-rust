@@ -117,7 +117,20 @@ Kirim permintaan cancel kedua kali. Stok tidak boleh bertambah lagi. Ini mencega
 
 Jika order item memiliki quantity 3, retur quantity 4 harus ditolak. Retur yang berhasil harus tercatat dan menambah stok gudang, bukan stok etalase.
 
-### 5. Kurir hanya boleh melakukan transisi status yang sah
+### 5. Harga member harus dihitung dari harga normal
+
+Gunakan produk dengan `price = 68_000` dan `member_discount = 8_000`. Pastikan guest dan kasir dikenai harga `68_000`, sedangkan member dikenai `60_000`. Pastikan juga:
+
+- `member_discount = 0` menghasilkan harga member sama dengan harga normal.
+- `member_discount = price` menghasilkan harga member nol jika kebijakan bisnis mengizinkannya.
+- `member_discount > price` ditolak oleh validasi server.
+- Nilai diskon negatif ditolak.
+- Harga pada `order_items.price` menyimpan harga final saat checkout, bukan dihitung ulang saat riwayat order dibuka.
+- Perubahan `price` atau `member_discount` setelah transaksi tidak mengubah snapshot transaksi lama.
+
+POS harus selalu menggunakan `product.price`; diskon member tidak diterapkan pada transaksi kasir kecuali kebijakan POS diubah secara eksplisit.
+
+### 6. Kurir hanya boleh melakukan transisi status yang sah
 
 Uji transisi berikut:
 

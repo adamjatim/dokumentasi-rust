@@ -244,9 +244,10 @@ Route `/admin` sementara diarahkan ke `dashboard::show`, sehingga tidak membutuh
 
 ## 🌱 Akun Uji
 
-Untuk akun demo, buat fungsi seeder terpisah menggunakan `#[seeder]` dan `create!`. Jangan membuat struct yang mengimplementasikan trait Seeder:
+Buat file `database/seeders/demo_users.rs`. Untuk akun demo, gunakan fungsi seeder terpisah dengan `#[seeder]` dan `create!`; jangan membuat struct yang mengimplementasikan trait Seeder:
 
 ~~~rust
+// database/seeders/demo_users.rs
 use laravel::db::seeder;
 use laravel::model::create;
 
@@ -270,14 +271,39 @@ pub async fn demo_users() -> laravel::Result<()> {
 }
 ~~~
 
-Tambahkan `pub mod demo_users;` ke `database/seeders/mod.rs` tanpa menghapus seeder bawaan `database`, lalu jalankan:
+Daftarkan modul dan re-export fungsi seeder di `database/seeders/mod.rs`. **Gabungkan dengan deklarasi yang sudah ada; jangan mengganti atau menduplikasi modul `database`:**
+
+~~~rust
+// database/seeders/mod.rs
+pub mod demo_users;
+pub mod product_seeder;
+
+// Re-export untuk dipanggil oleh seeder default.
+pub use demo_users::demo_users;
+pub use product_seeder::products;
+~~~
+
+Kemudian buka fungsi `database()` yang sudah ada pada seeder default (jangan membuat fungsi kedua) dan panggil kedua seeder:
+
+~~~rust
+// Pertahankan atribut #[seeder(default, without_events)] yang sudah ada.
+#[seeder(default, without_events)]
+pub async fn database() -> laravel::Result<()> {
+    products().await?;
+    demo_users().await?;
+
+    Ok(())
+}
+~~~
+
+Pastikan import/re-export `products` dan `demo_users` tersedia sesuai struktur modul skeleton. Setelah itu jalankan migration dan seeder default:
 
 ~~~bash
 laravel migrate
-laravel db:seed demo_users
+laravel db:seed
 ~~~
 
-Jalankan seeder hanya pada database pengembangan yang sesuai. Gunakan kredensial demo ini hanya untuk lingkungan lokal.
+Jalankan seeder hanya pada database pengembangan yang sesuai. Seeder ini menggunakan email unik dan bukan idempoten; jalankan pertama kali pada database kosong atau setelah memastikan akun dengan email tersebut belum ada. Gunakan kredensial demo ini hanya untuk lingkungan lokal, dan ganti/hapus sebelum deployment. Karena seeder default kini memanggil `products()` dan `demo_users()`, jangan menjalankan kedua seeder tersebut lagi secara terpisah setelah `laravel db:seed`.
 
 ## 🧯 Catatan Jebakan
 

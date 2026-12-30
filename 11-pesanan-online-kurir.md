@@ -141,7 +141,11 @@ pub async fn show(session: Session) -> laravel::Result<View> {
             continue;
         }
 
-        let price = product.member_price.unwrap_or(product.price);
+        let price = if let Some(override_price) = product.member_price {
+            override_price
+        } else {
+            product.price - product.member_discount
+        };
         let subtotal = price * item.quantity;
         total += subtotal;
         rows.push(OnlineCartRow {
@@ -284,7 +288,11 @@ pub async fn store_order(
                 laravel::abort!(422, "Produk tidak tersedia atau stok tidak cukup.");
             }
 
-            let price = product.member_price.unwrap_or(product.price);
+            let price = if let Some(override_price) = product.member_price {
+            override_price
+        } else {
+            product.price - product.member_discount
+        };
             let subtotal = price * item.quantity;
             total += subtotal;
             lines.push((item.clone(), product, price, subtotal));
@@ -619,7 +627,7 @@ Setiap form POST/PATCH/DELETE pada route web wajib menyertakan CSRF token. Handl
 
 ## 🧯 Catatan Jebakan
 
-- **Harga berubah setelah produk masuk keranjang** — hitung ulang dari database saat checkout.
+- **Harga berubah setelah produk masuk keranjang** — hitung ulang dari database saat checkout; member memakai override jika ada, selain itu harga normal dikurangi potongan member.
 - **Stok tidak cukup** — validasi seluruh item dalam transaksi sebelum menulis order.
 - **Order tercipta sebagian** — seluruh insert dan update stok harus atomik.
 - **Keranjang kasir dan online bercampur** — gunakan key session berbeda.

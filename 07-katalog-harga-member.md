@@ -6,7 +6,7 @@
 
 ## 🎯 Konteks
 
-Semua pengunjung saat ini melihat harga normal. Toko grosir ingin memberi harga khusus kepada pelanggan yang sudah memiliki akun. Bab ini menambahkan potongan nominal member (`member_discount`), harga member override opsional (`member_price`), dan halaman detail produk.
+Semua pengunjung saat ini melihat harga normal. Toko grosir ingin memberi potongan nominal khusus kepada pelanggan yang sudah memiliki akun. Bab ini menambahkan `member_discount` dan halaman detail produk. Harga member selalu dihitung otomatis dari `price - member_discount`; tidak ada kolom harga member terpisah.
 
 ## 🗄️ Migration — Tambah Aturan Harga Member
 
@@ -25,7 +25,6 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("products", |table| {
             table.integer("member_discount").default(0);
-            table.integer("member_price").nullable();
         })
         .await
 }
@@ -35,7 +34,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 ## 🧱 Update Model Product
 
-Tambahkan dua field berikut ke `src/models/product.rs`, tepat setelah `price`:
+Tambahkan field berikut ke `src/models/product.rs`, tepat setelah `price`:
 
 ~~~rust
 #[model]
@@ -46,7 +45,6 @@ pub struct Product {
     pub category: Option<String>,
     pub price: i64,
     pub member_discount: i64,
-    pub member_price: Option<i64>, // harga final override; NULL berarti gunakan potongan nominal
     pub stock: i64,
     pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -58,7 +56,7 @@ Pertahankan field yang sudah ada. Kolom nullable dipetakan menjadi `Option<i64>`
 
 ## 🌱 Data Seeder Tetap Satu Sumber
 
-**Jangan mengubah atau menjalankan ulang seeder 25 produk dari Bab 3 hanya untuk menambahkan aturan harga member.** Migration di atas menambahkan `member_discount` dengan default `0` dan `member_price` nullable. Record yang sudah ada otomatis memakai harga normal sampai admin mengatur diskon atau override melalui halaman kelola produk.
+**Jangan mengubah atau menjalankan ulang seeder 25 produk dari Bab 3 hanya untuk menambahkan aturan harga member.** Migration di atas menambahkan `member_discount` dengan default `0`. Record yang sudah ada otomatis memakai harga normal sampai admin mengatur nominal potongan melalui halaman kelola produk.
 
 Artinya:
 - Bab 3 tetap menjadi satu-satunya tempat untuk membuat 25 data produk awal.
@@ -72,11 +70,10 @@ Contoh konfigurasi satu produk setelah migration (ini **contoh perubahan record*
 SKU: BRS-5KG
 Harga normal: Rp68.000
 Potongan member: Rp8.000
-Harga member override: kosong
 Harga member efektif: Rp60.000
 ~~~
 
-Jika admin mengisi harga override Rp57.000, harga member efektif menjadi Rp57.000 dan `member_discount` tidak dipakai untuk perhitungan produk tersebut. Kosongkan override untuk kembali menggunakan harga normal dikurangi potongan.
+Admin hanya perlu mengisi nominal potongan. Tidak ada input harga member final; aplikasi menghitungnya dari harga normal dikurangi potongan.
 
 ## 🔎 Sembunyikan Produk Draft dari Katalog Publik
 
@@ -100,11 +97,7 @@ Middleware `share_context` dari Bab 6 sudah membagikan `user` ke view. Pada kart
 ~~~html
 <div class="flex flex-col gap-1">
     {% if user and user.role == "member" %}
-        {% if product.member_price is not none %}
-            {% set effective_member_price = product.member_price %}
-        {% else %}
-            {% set effective_member_price = product.price - product.member_discount %}
-        {% endif %}
+        {% set effective_member_price = product.price - product.member_discount %}
         <span class="badge badge-primary badge-outline w-fit">Harga Member</span>
         <p class="text-xl font-bold text-primary">{{ effective_member_price|idr }}</p>
         {% if effective_member_price < product.price %}
@@ -116,7 +109,7 @@ Middleware `share_context` dari Bab 6 sudah membagikan `user` ke view. Pada kart
 </div>
 ~~~
 
-Aturan bisnisnya: guest dan role selain `member` melihat `price`. Member melihat `member_price` jika override diisi; jika kosong, gunakan `price - member_discount`. Migration memberi `member_discount` nilai default nol, sehingga produk tanpa konfigurasi diskon tetap memakai harga normal.
+Aturan bisnisnya: guest dan role selain `member` melihat `price`. Member melihat hasil `price - member_discount`. Migration memberi `member_discount` nilai default nol, sehingga produk tanpa konfigurasi diskon tetap memakai harga normal.
 
 Untuk harga yang digunakan pada perhitungan transaksi, jangan hanya mengandalkan kondisi template. Handler yang menghitung transaksi harus menentukan harga berdasarkan pengguna dan mengambil nilai harga dari database.
 
@@ -187,11 +180,7 @@ Buat `resources/views/products/show.html`:
             <div class="divider my-1"></div>
 
             {% if user and user.role == "member" %}
-                {% if product.member_price is not none %}
-                    {% set effective_member_price = product.member_price %}
-                {% else %}
-                    {% set effective_member_price = product.price - product.member_discount %}
-                {% endif %}
+                {% set effective_member_price = product.price - product.member_discount %}
                 <div>
                     <p class="text-sm text-base-content/60">Harga khusus member</p>
                     <p class="text-3xl font-bold text-primary">{{ effective_member_price|idr }}</p>
@@ -244,11 +233,11 @@ Periksa `GET /katalog/{product}` dan uji katalog sebagai guest serta sebagai use
 
 ## 🧯 Catatan Jebakan
 
-- **Harga member salah** — pastikan override `member_price` didahulukan; jika kosong, hitung `price - member_discount`.
+- **Harga member salah** — pastikan aplikasi menghitung `price - member_discount` dan memvalidasi agar potongan tidak melebihi harga normal.
 - **Produk draft terlihat publik** — detail handler dan query katalog harus memeriksa `published_at`.
-- **Harga member tidak muncul** — pastikan `share_context` berjalan pada route katalog; harga member juga dapat dihitung dari `member_discount` ketika `member_price` bernilai NULL.
+- **Harga member tidak muncul** — pastikan `share_context` berjalan pada route katalog dan `member_discount` tersedia pada model serta hasil query.
 - **Seeder gagal karena SKU duplikat** — seeder contoh bukan operasi upsert.
 
 ## ✅ Ringkasan Bab 7
 
-Katalog kini memiliki harga normal, potongan member nominal, override harga member, halaman detail produk, serta route model binding. Bab berikutnya membangun CRUD produk dengan validasi input yang aman.
+Katalog kini memiliki harga normal, potongan nominal member yang dihitung otomatis, halaman detail produk, serta route model binding. Bab berikutnya membangun CRUD produk dengan validasi input yang aman.

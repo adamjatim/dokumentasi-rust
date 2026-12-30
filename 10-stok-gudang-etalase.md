@@ -46,7 +46,6 @@ pub struct Product {
     pub category: Option<String>,
     pub price: i64,
     pub member_discount: i64,
-    pub member_price: Option<i64>,
     #[default]
     pub stock_gudang: i64,
     pub stock_etalase: i64,
@@ -349,8 +348,7 @@ Product {
     name: "Beras 5kg",
     category: Some("Sembako"),
     price: 65_000,
-member_discount: 8_000,
-    member_price: None,
+member_discount: 0,
     stock_gudang: 0,
     stock_etalase: 50,
     published_at: Some(laravel::now()),
@@ -367,7 +365,7 @@ Form CRUD Bab 8 sebelumnya mengelola field `stock`. Setelah perubahan model, uba
 #[laravel::input(fills = Product)]
 #[validate(authenticated)]
 pub struct StoreProduct {
-    // field SKU, nama, kategori, harga, dan harga member tetap sama
+    // field SKU, nama, kategori, harga normal, dan potongan member tetap sama
     #[validate(required, min_value(0))]
     pub stock_gudang: i64,
 }

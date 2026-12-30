@@ -270,7 +270,7 @@ laravel route:list
 npm run dev
 ~~~
 
-Uji sebagai admin/editor dan pastikan guest maupun member biasa tidak dapat membuka `/admin/products`. Uji SKU duplikat, harga negatif, potongan lebih besar dari harga normal, override yang melebihi harga normal, dan submit form tanpa CSRF token.
+Uji sebagai admin/editor dan pastikan guest maupun member biasa tidak dapat membuka `/admin/products`. Uji SKU duplikat, harga negatif, potongan negatif, potongan lebih besar dari harga normal, serta submit form tanpa CSRF token.
 
 ## 🧯 Catatan Jebakan
 

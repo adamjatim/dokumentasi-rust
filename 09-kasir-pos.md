@@ -311,7 +311,7 @@ pub async fn store_order(
                 laravel::abort!(404, "Produk tidak ditemukan.");
             };
 
-            if item.quantity <= 0 || product.published_at.is_none() || product.stock_etalase < item.quantity {
+            if item.quantity <= 0 || product.published_at.is_none() || product.stock < item.quantity {
                 laravel::abort!(422, "Produk tidak tersedia atau stok tidak cukup.");
             }
 
@@ -339,7 +339,7 @@ pub async fn store_order(
             })
             .await?;
 
-            update!(product { stock_etalase -= item.quantity }).await?;
+            update!(product { stock -= item.quantity }).await?;
         }
 
         Ok(order.id)

@@ -45,7 +45,7 @@ pub struct Product {
     pub category: Option<String>,
     pub price: i64,
     pub member_price: Option<i64>,
-    pub stock_etalase: i64,
+    pub stock: i64,
     pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -65,7 +65,9 @@ Ubah seeder `products` di `database/seeders/product_seeder.rs` agar menyertakan 
 | Gula Pasir 1kg | 18000 | 16500 |
 | Tepung Terigu 1kg | 12000 | 11000 |
 
-Field ini perlu disertakan dalam setiap ekspresi `create!` untuk produk baru. Seeder awal memakai unique SKU, jadi jangan menjalankan ulang seeder pada data yang sama tanpa strategi upsert atau reset database pengembangan.
+Field ini perlu disertakan dalam setiap ekspresi `create!` untuk produk baru. Pada tahap Bab 7, model masih memakai field `stock`; **jangan menggantinya menjadi `stock_etalase` pada bab ini**. Pemisahan stok gudang dan etalase baru dilakukan pada migration Bab 10.
+
+Untuk data seeder yang sudah ada dari Bab 3, tambahkan nilai `member_price` pada setiap produk. Gunakan nilai harga member yang sesuai untuk produk yang ingin diberi diskon, dan `None` untuk produk tanpa harga khusus. Jangan mengubah field `stock` pada tahap ini. Seeder awal memakai unique SKU, jadi jangan menjalankan ulang seeder pada data yang sama tanpa strategi upsert atau reset database pengembangan.
 
 Untuk mengisi data yang sudah ada, gunakan SQL/update terkontrol atau seeder yang melakukan update/upsert. Jangan menghapus data produksi hanya untuk memperbarui contoh.
 
@@ -164,7 +166,7 @@ Buat `resources/views/products/show.html`:
         <div class="card-body gap-4">
             <div class="flex flex-wrap gap-2">
                 <span class="badge badge-outline">{{ product.category or "Tanpa Kategori" }}</span>
-                <span class="badge badge-success badge-outline">Stok {{ product.stock_etalase }}</span>
+                <span class="badge badge-success badge-outline">Stok {{ product.stock }}</span>
             </div>
             <h1 class="text-3xl font-bold">{{ product.name }}</h1>
             <p class="text-sm text-base-content/60">SKU: {{ product.sku }}</p>
@@ -195,8 +197,8 @@ Buat `resources/views/products/show.html`:
         <div class="card-body">
             <h2 class="card-title">Informasi ketersediaan</h2>
             <div class="stat px-0">
-                <div class="stat-title">Stok etalase</div>
-                <div class="stat-value text-primary">{{ product.stock_etalase }}</div>
+                <div class="stat-title">Stok tersedia</div>
+                <div class="stat-value text-primary">{{ product.stock }}</div>
                 <div class="stat-desc">Unit tersedia untuk penjualan</div>
             </div>
             <a href="{{ route("products::index") }}" class="btn btn-outline">Kembali ke katalog</a>

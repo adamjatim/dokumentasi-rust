@@ -246,7 +246,7 @@ Periksa `GET /katalog/{product}` dan uji katalog sebagai guest serta sebagai use
 
 - **Harga member salah** — pastikan override `member_price` didahulukan; jika kosong, hitung `price - member_discount`.
 - **Produk draft terlihat publik** — detail handler dan query katalog harus memeriksa `published_at`.
-- **Harga member tidak muncul** — pastikan `share_context` berjalan pada route katalog dan `member_price` tidak NULL.
+- **Harga member tidak muncul** — pastikan `share_context` berjalan pada route katalog; harga member juga dapat dihitung dari `member_discount` ketika `member_price` bernilai NULL.
 - **Seeder gagal karena SKU duplikat** — seeder contoh bukan operasi upsert.
 
 ## ✅ Ringkasan Bab 7

@@ -71,7 +71,7 @@ pub struct UpdateProduct {
 }
 ~~~
 
-Fill struct membatasi kolom yang dapat diisi dari request. Field seperti `published_at`, `id`, dan timestamps tidak dapat ditentukan pengguna melalui form ini.
+Fill struct membatasi kolom yang dapat diisi dari request. Field seperti `published_at`, `id`, dan timestamps tidak dapat ditentukan pengguna melalui form ini. Validasi bisnis tambahan wajib memastikan `member_discount <= price` dan `member_price <= price` jika override diisi; jangan hanya mengandalkan validasi minimum nol.
 
 `#[validate(authenticated)]` memastikan hanya pengguna login yang dapat mengirim input. Pembatasan role tetap dilakukan oleh middleware route. Validasi bukan pengganti otorisasi.
 
@@ -236,8 +236,14 @@ Contoh form create di `resources/views/admin/products/create.html`:
             <input class="input w-full" type="number" name="price" value="{{ old("price", "") }}" min="100" required>
         </fieldset>
         <fieldset class="fieldset w-full">
-            <legend class="fieldset-legend">Potongan member dan harga override</legend>
+            <legend class="fieldset-legend">Potongan member (Rupiah)</legend>
+            <input class="input w-full" type="number" name="member_discount" value="{{ old("member_discount", "0") }}" min="0" required>
+            <p class="label">Potongan otomatis dari harga normal jika override kosong.</p>
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Harga member override (opsional)</legend>
             <input class="input w-full" type="number" name="member_price" value="{{ old("member_price", "") }}" min="0">
+            <p class="label">Isi hanya jika ingin menetapkan harga member final secara manual.</p>
         </fieldset>
         <fieldset class="fieldset w-full">
             <legend class="fieldset-legend">Stok awal</legend>

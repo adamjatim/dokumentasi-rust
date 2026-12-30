@@ -288,6 +288,9 @@ pub use product_seeder::products;
 Kemudian buka fungsi `database()` yang sudah ada pada seeder default (jangan membuat fungsi kedua) dan panggil kedua seeder:
 
 ~~~rust
+// database/seeders/database.rs
+use super::{demo_users, products};
+
 // Pertahankan atribut #[seeder(default, without_events)] yang sudah ada.
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {

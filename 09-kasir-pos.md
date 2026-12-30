@@ -422,7 +422,7 @@ Tambahkan ke route yang sudah dilindungi `Authenticate` dan role kasir/admin:
 route
     .prefix("/kasir")
     .middleware(Authenticate)
-    .middleware(require_role(&["kasir", "admin"]))
+    .middleware(require_role::require_role(&["kasir", "admin"]))
     .group(|route| {
         route.get("/", kasir::index);
         route.post("/add", kasir::add_to_cart);

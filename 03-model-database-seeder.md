@@ -327,6 +327,9 @@ Direktori `database/seeders` sudah dipasang sebagai modul `seeders` oleh skeleto
 Seeder produk dapat dijalankan secara terpisah dengan `laravel db:seed products`, atau dipanggil dari seeder default. Untuk alur tutorial yang konsisten, gunakan seeder default: fungsi `database()` memanggil `products().await?`. Akun uji akan ditambahkan pada Bab 6 ke fungsi `database()` yang sama melalui `demo_users().await?`; jangan membuat fungsi `database()` kedua.
 
 ~~~rust
+// database/seeders/database.rs
+use super::products;
+
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
     products().await?;
@@ -341,10 +344,10 @@ Untuk alur utama tutorial, jalankan `laravel db:seed` setelah fungsi default did
 
 ~~~bash
 laravel migrate
-laravel db:seed products
+laravel db:seed
 ~~~
 
-Jika fungsi `database()` sudah memanggil `products()`, gunakan `laravel db:seed` untuk menjalankan seeder default.
+Perintah tersebut menjalankan seeder default `database()`, yang memanggil `products()`. Pastikan fungsi default mengimpor fungsi seeder dari modul induknya.
 
 ## 🔄 Update Handler — Baca dari Database
 

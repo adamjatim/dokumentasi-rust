@@ -174,15 +174,15 @@ Tambahkan grup ini pada `src/routes/web.rs`:
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, admin_products, published_products};
+use crate::http::handlers::{admin_products, dashboard, published_products};
 use crate::http::middleware::require_role;
 
 route
     .prefix("/admin")
     .middleware(Authenticate)
-    .middleware(require_role(&["admin", "editor"]))
+    .middleware(require_role::require_role(&["admin", "editor"]))
     .group(|route| {
-        route.get("/", admin::index);
+        route.get("/", dashboard::show);
         route.get("/products", admin_products::index);
         route.get("/products/create", admin_products::create);
         route.post("/products", admin_products::store);
@@ -194,7 +194,7 @@ route
     });
 ~~~
 
-Pastikan `admin::index` sudah dibuat pada Bab 6. Middleware Authenticate menjaga guest, sedangkan `require_role` memeriksa admin/editor.
+Route root `/admin` memakai `dashboard::show` yang sudah dibuat pada Bab 6; jangan mengimpor atau memanggil `admin::index` karena modul tersebut belum didefinisikan. Middleware `Authenticate` menjaga guest, sedangkan middleware `require_role` memeriksa admin/editor.
 
 ## 🎨 Form dan CSRF
 

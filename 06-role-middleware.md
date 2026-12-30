@@ -96,7 +96,7 @@ Parameter layanan seperti `Auth<User>` diletakkan sebelum `request`, sedangkan p
 ~~~rust
 route
     .prefix("/admin")
-    .middleware(require_role_middleware(&["admin", "editor"]))
+    .middleware(require_role::require_role(&["admin", "editor"]))
     .group(|route| {
         route.get("/", admin::index);
     });
@@ -110,7 +110,6 @@ Buat `src/http/middleware/share_context.rs`:
 
 ~~~rust
 use laravel::http::{middleware, Next, Request, Response};
-use laravel::prelude::*;
 
 use crate::models::User;
 
@@ -133,9 +132,6 @@ Daftarkan kedua modul di `src/http/middleware/mod.rs`:
 ~~~rust
 pub mod require_role;
 pub mod share_context;
-
-pub use require_role::require_role as require_role_middleware;
-pub use share_context::share_context as share_context_middleware;
 ~~~
 
 ## 🧭 Dashboard
@@ -205,10 +201,10 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{admin, auth, dashboard, products, register, welcome};
-use crate::http::middleware::{require_role_middleware, share_context_middleware};
+use crate::http::middleware::{require_role, share_context};
 
 pub fn routes(route: &mut Router) {
-    route.middleware(share_context_middleware).group(|route| {
+    route.middleware(share_context::share_context).group(|route| {
         route.get("/", welcome::show);
         route.get("/katalog", products::index);
 

@@ -350,7 +350,7 @@ laravel migrate
 laravel db:seed
 ~~~
 
-Perintah tersebut menjalankan seeder default `database()`, yang memanggil `products()`. Pastikan fungsi default mengimpor fungsi seeder dari modul induknya.
+Perintah tersebut menjalankan seeder default `database()`, yang memanggil `products()`. Karena `products` di-re-export pada `database/seeders/mod.rs` yang sama, fungsi default dapat memanggilnya langsung tanpa import tambahan.
 
 ## 🔄 Update Handler — Baca dari Database
 

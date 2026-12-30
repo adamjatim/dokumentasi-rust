@@ -97,6 +97,10 @@ pub async fn create() -> View {
 }
 
 pub async fn store(Valid(input): Valid<StoreProduct>) -> laravel::Result<Redirect> {
+    if input.member_discount > input.price {
+        invalid!(member_discount => "Potongan member tidak boleh melebihi harga normal.");
+    }
+
     create!(Product {
         published_at: None,
         ..input
@@ -117,6 +121,10 @@ pub async fn update(
     mut product: Product,
     Valid(input): Valid<UpdateProduct>,
 ) -> laravel::Result<Redirect> {
+    if input.member_discount > input.price {
+        invalid!(member_discount => "Potongan member tidak boleh melebihi harga normal.");
+    }
+
     let duplicate = Product::query()
         .filter(Product::sku.eq(&input.sku))
         .filter(Product::id.ne(product.id))
@@ -236,7 +244,7 @@ Contoh form create di `resources/views/admin/products/create.html`:
         <fieldset class="fieldset w-full">
             <legend class="fieldset-legend">Potongan member (Rupiah)</legend>
             <input class="input w-full" type="number" name="member_discount" value="{{ old("member_discount", "0") }}" min="0" required>
-            <p class="label">Harga member dihitung otomatis: harga normal dikurangi potongan ini.</p>
+            <p class="label">Harga member dihitung otomatis: harga normal dikurangi potongan ini. Nilainya tidak disimpan terpisah.</p>
         </fieldset>
         <fieldset class="fieldset w-full">
             <legend class="fieldset-legend">Stok awal</legend>

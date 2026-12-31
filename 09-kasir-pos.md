@@ -416,9 +416,22 @@ Filter hanya untuk tampilan. Jangan mengubah `order.total`, `item.price`, atau `
 
 ## 🧭 Route POS
 
-Tambahkan ke route yang sudah dilindungi `Authenticate` dan role kasir/admin:
+Handler pada `src/http/handlers/kasir.rs` sudah dibuat pada bagian keranjang dan checkout di atas. Sebelum route memanggil handler tersebut, daftarkan modulnya pada `src/http/handlers/mod.rs`:
 
 ~~~rust
+// src/http/handlers/mod.rs
+pub mod kasir;
+~~~
+
+Setelah modul terdaftar, tambahkan ke route yang dilindungi `Authenticate` dan role kasir/admin:
+
+~~~rust
+use laravel::auth::Authenticate;
+use laravel::prelude::*;
+
+use crate::http::handlers::kasir;
+use crate::http::middleware::require_role;
+
 route
     .prefix("/kasir")
     .middleware(Authenticate)
@@ -434,7 +447,6 @@ route
     });
 ~~~
 
-Deklarasikan `pub mod kasir;` pada `src/http/handlers/mod.rs`.
 
 Setiap form POST di view harus menyertakan `{{ csrf_field() }}`. Form perubahan jumlah dan hapus item juga harus memakai CSRF token.
 

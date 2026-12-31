@@ -109,7 +109,7 @@ Gunakan `update!` untuk memperbarui model dan `create!` untuk membuat ledger. Ja
 
 ### Handler pembatalan
 
-Tambahkan input dan handler berikut pada modul `order_actions`. Route harus berada di grup yang memerlukan autentikasi. Route model binding memasok `Order`; kepemilikan diperiksa di server, bukan dari ID user yang dikirim browser.
+Buat file `src/http/handlers/order_actions.rs`, lalu letakkan input dan handler berikut di dalamnya. Route nantinya berada di grup yang memerlukan autentikasi. Route model binding memasok `Order`; kepemilikan diperiksa di server, bukan dari ID user yang dikirim browser.
 
 ```rust
 use laravel::auth::Auth;
@@ -234,7 +234,7 @@ pub struct StoreReturnInput {
 }
 ```
 
-Handler berikut mengunci order agar dua retur paralel untuk order yang sama tidak dapat melampaui quantity pembelian:
+Buat atau lengkapi file `src/http/handlers/returns.rs`. Handler berikut mengunci order agar dua retur paralel untuk order yang sama tidak dapat melampaui quantity pembelian:
 
 ```rust
 use laravel::auth::Auth;
@@ -341,7 +341,23 @@ Daftarkan handler dan route setelah membuat file modul:
 - `src/http/handlers/returns.rs` — `store_return`.
 - `src/models/returns.rs` — model `Return`.
 
-Pada `src/http/handlers/mod.rs`, tambahkan `pub mod order_actions;` dan `pub mod returns;`. Pada `src/models/mod.rs`, tambahkan `pub mod returns;` serta `pub use returns::Return;`.
+Setelah file handler dan model dibuat, daftarkan modul sebelum route memanggilnya.
+
+Pada `src/http/handlers/mod.rs`:
+
+```rust
+pub mod order_actions;
+pub mod returns;
+```
+
+Pada `src/models/mod.rs`:
+
+```rust
+pub mod returns;
+pub use returns::Return;
+```
+
+Pertahankan deklarasi modul lain yang sudah ada dan hindari deklarasi ganda.
 
 Tambahkan route pada `src/routes/web.rs`:
 

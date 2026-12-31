@@ -12,7 +12,7 @@ Bab ini memakai `#[laravel::input]`, `Valid<T>`, fill struct, `create!`, dan `up
 
 ## 🧾 Input Produk
 
-Buat `src/http/handlers/admin_products.rs` dan deklarasikan modulnya pada `src/http/handlers/mod.rs`.
+Buat file `src/http/handlers/admin_products.rs` terlebih dahulu. Deklarasi modul `admin_products` dan `published_products` dilakukan bersama-sama pada bagian Publish dan Unpublish, setelah kedua file handler tersedia dan sebelum route didaftarkan.
 
 Di file handler, definisikan input:
 

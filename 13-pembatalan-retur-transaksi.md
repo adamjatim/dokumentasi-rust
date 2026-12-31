@@ -82,7 +82,14 @@ pub struct Return {
 }
 ```
 
-Daftarkan `pub mod returns;` dan `pub use returns::Return;` pada `src/models/mod.rs`. Field `created_at` diisi saat insert karena tabel retur tidak memiliki `updated_at` atau default timestamp.
+Setelah membuat `src/models/returns.rs`, daftarkan modelnya pada `src/models/mod.rs` sebelum handler retur menggunakan `Return`:
+
+```rust
+pub mod returns;
+pub use returns::Return;
+```
+
+Field `created_at` diisi saat insert karena tabel retur tidak memiliki `updated_at` atau default timestamp.
 
 Nama model `Return` mengikuti tabel `returns`. Pastikan migration, model, handler, dan test menggunakan nama serta tipe kolom yang sama.
 
@@ -350,14 +357,7 @@ pub mod order_actions;
 pub mod returns;
 ```
 
-Pada `src/models/mod.rs`:
-
-```rust
-pub mod returns;
-pub use returns::Return;
-```
-
-Pertahankan deklarasi modul lain yang sudah ada dan hindari deklarasi ganda.
+Model `Return` sudah didaftarkan pada `src/models/mod.rs` sebelum handler retur dibuat. Jangan menambahkan `pub mod returns;` atau `pub use returns::Return;` untuk kedua kalinya. Pertahankan deklarasi modul lain yang sudah ada.
 
 Tambahkan route pada `src/routes/web.rs`:
 

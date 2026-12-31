@@ -153,7 +153,7 @@ Validasi SKU saat create menggunakan `unique(Product::sku)`. Saat update, query 
 
 ## 📣 Publish dan Unpublish
 
-Pisahkan aksi publikasi menjadi sub-resource `published_products`, bukan menambah custom verb ke handler produk:
+Pisahkan aksi publikasi menjadi sub-resource `published_products`, bukan menambah custom verb ke handler produk. Buat file `src/http/handlers/published_products.rs`:
 
 ~~~rust
 use laravel::model::update;
@@ -172,7 +172,15 @@ pub async fn destroy(mut product: Product) -> laravel::Result<Redirect> {
 }
 ~~~
 
-Deklarasikan `pub mod admin_products;` dan `pub mod published_products;` pada `src/http/handlers/mod.rs`.
+Setelah kedua file handler dibuat, daftarkan keduanya pada `src/http/handlers/mod.rs` sebelum route di bawah ditulis:
+
+~~~rust
+// src/http/handlers/mod.rs
+pub mod admin_products;
+pub mod published_products;
+~~~
+
+Pertahankan deklarasi modul lain yang sudah ada dan jangan menduplikasi deklarasi jika salah satunya sudah terdaftar.
 
 ## 🧭 Route Admin
 

@@ -386,11 +386,53 @@ Untuk form edit, gunakan `stock_gudang`. Jangan izinkan form admin mengubah stok
 
 Pada view katalog dan detail produk, ganti tampilan `product.stock` menjadi `product.stock_etalase`.
 
+## 🧾 Riwayat Pergerakan Stok
+
+Buat handler `stock_history::index`:
+
+~~~rust
+use laravel::prelude::*;
+use laravel::view::View;
+
+use crate::models::StockMovement;
+
+pub async fn index() -> laravel::Result<View> {
+    let movements = StockMovement::query()
+        .order_by(StockMovement::id.desc())
+        .limit(100)
+        .get()
+        .await?;
+
+    Ok(view("stock_history.index", data! {
+        title => "Riwayat Pergerakan Stok",
+        movements,
+    }))
+}
+~~~
+
+
 ## 🧭 Route dan Role
+
+Ketiga file handler (`gudang.rs`, `etalase.rs`, dan `stock_history.rs`) harus sudah dibuat sebelum route didaftarkan. Setelah itu, ekspor modul pada `src/http/handlers/mod.rs`:
+
+~~~rust
+// src/http/handlers/mod.rs
+pub mod gudang;
+pub mod etalase;
+pub mod stock_history;
+~~~
+
+Pertahankan deklarasi modul lain dan jangan menduplikasi deklarasi yang sudah ada.
 
 Tambahkan route ke `src/routes/web.rs`. Pastikan `Authenticate` dipasang sebelum middleware role:
 
 ~~~rust
+use laravel::auth::Authenticate;
+use laravel::prelude::*;
+
+use crate::http::handlers::{etalase, gudang, stock_history};
+use crate::http::middleware::require_role;
+
 route
     .prefix("/gudang")
     .middleware(Authenticate)
@@ -420,30 +462,6 @@ route
 ~~~
 
 Tambahkan modul handler `gudang`, `etalase`, dan `stock_history` pada `src/http/handlers/mod.rs`. Pastikan nilai role yang dibuat oleh seeder sama persis dengan nilai yang diperiksa middleware.
-
-## 🧾 Riwayat Pergerakan Stok
-
-Buat handler `stock_history::index`:
-
-~~~rust
-use laravel::prelude::*;
-use laravel::view::View;
-
-use crate::models::StockMovement;
-
-pub async fn index() -> laravel::Result<View> {
-    let movements = StockMovement::query()
-        .order_by(StockMovement::id.desc())
-        .limit(100)
-        .get()
-        .await?;
-
-    Ok(view("stock_history.index", data! {
-        title => "Riwayat Pergerakan Stok",
-        movements,
-    }))
-}
-~~~
 
 View dapat membaca `m.type` untuk nilai kolom yang berasal dari field Rust `r#type`. Jika akses atribut tersebut bentrok dengan parser template, gunakan akses item `m["type"]`.
 

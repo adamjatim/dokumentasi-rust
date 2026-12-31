@@ -329,11 +329,9 @@ Seeder produk dapat dijalankan secara terpisah dengan `laravel db:seed products`
 Buka `database/seeders/mod.rs` yang sudah disediakan skeleton. **Jangan membuat `database.rs` atau fungsi `database()` kedua.** Setelah modul produk didaftarkan dan fungsi `products` di-re-export, tambahkan pemanggilannya ke fungsi default yang sudah ada:
 
 ~~~rust
-// database/seeders/mod.rs
-pub mod product_seeder;
-pub use product_seeder::products;
-
-// Di dalam fungsi #[seeder(default, without_events)] yang sudah ada:
+// Tambahkan hanya isi ini ke fungsi database() yang sudah ada.
+// Deklarasi pub mod product_seeder dan re-export products di atas
+// tetap dipakai; jangan ditulis ulang untuk kedua kalinya.
 pub async fn database() -> laravel::Result<()> {
     products().await?;
 

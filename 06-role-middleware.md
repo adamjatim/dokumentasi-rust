@@ -64,6 +64,71 @@ pub struct User {
 
 Kolom `role` memiliki default database `member`. Atribut `#[default]` pada field model memberi tahu macro model bahwa database menyediakan nilai default, sehingga field dapat diabaikan saat membuat record baru.
 
+## 🧭 Dashboard
+
+Buat `src/http/handlers/dashboard.rs`:
+
+~~~rust
+use laravel::prelude::*;
+use laravel::view::View;
+
+#[laravel::auth::page(home)]
+pub async fn show() -> View {
+    view("dashboard.index", data! {
+        title => "Dashboard",
+    })
+}
+~~~
+
+Atribut `#[laravel::auth::page(home)]` menandai halaman tujuan pengguna yang sudah login. Buat view `resources/views/dashboard/index.html`:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-8">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Ringkasan akun</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+</div>
+
+{% if user %}
+    <section class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-sm text-base-content/60">Selamat datang kembali,</p>
+                    <h2 class="text-2xl font-bold">{{ user.name }}</h2>
+                    <div class="mt-2 badge badge-primary badge-outline">{{ user.role }}</div>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    {% if user.role == "admin" or user.role == "editor" %}
+                        <a class="btn btn-primary" href="/admin">Panel pengelolaan</a>
+                    {% else %}
+                        <a class="btn btn-primary" href="{{ route("products::index") }}">Lihat katalog</a>
+                    {% endif %}
+
+                    <form method="POST" action="{{ route("auth::logout") }}">
+                        {{ csrf_field() }}
+                        <button type="submit" class="btn btn-ghost">Keluar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endif %}
+{% endblock %}
+~~~
+
+Tambahkan modul dashboard pada `src/http/handlers/mod.rs`. Pertahankan seluruh deklarasi modul yang sudah ada, lalu pastikan modul dashboard ikut didaftarkan. Belum perlu membuat modul admin atau view admin pada tahap ini; route `/admin` sementara menggunakan handler dashboard sebagai placeholder sampai fitur panel admin dibangun pada bab berikutnya.
+
+~~~rust
+// src/http/handlers/mod.rs
+pub mod dashboard;
+~~~
+
+Tambahkan deklarasi tersebut satu kali saja. Pertahankan deklarasi modul lain yang sudah ada dari bab sebelumnya.
+
 ## 🛡️ Middleware require_role
 
 Buat atau ubah `src/http/middleware/require_role.rs`:
@@ -91,18 +156,7 @@ pub async fn require_role(
 }
 ~~~
 
-Parameter layanan seperti `Auth<User>` diletakkan sebelum `request`, sedangkan parameter konfigurasi middleware diletakkan setelah `next`. Saat mendaftarkan middleware, kita hanya mengirim daftar role:
-
-~~~rust
-route
-    .prefix("/admin")
-    .middleware(require_role::require_role(&["admin", "editor"]))
-    .group(|route| {
-        route.get("/", dashboard::show);
-    });
-~~~
-
-Middleware menghentikan request dengan status 403 jika pengguna tidak memiliki role yang sesuai. Route yang memerlukan login juga sebaiknya diletakkan di dalam grup `Authenticate` agar guest diarahkan ke halaman login.
+Parameter layanan seperti `Auth<User>` diletakkan sebelum `request`, sedangkan parameter konfigurasi middleware diletakkan setelah `next`. Middleware ini akan dipasang pada route di bagian **Route** setelah handler dashboard dibuat dan seluruh modul terkait didaftarkan. Jangan menulis pemanggilan `dashboard::show` sebelum file `dashboard.rs` serta ekspor modulnya tersedia.
 
 ## 🌐 Middleware share_context
 
@@ -187,71 +241,6 @@ Kondisi `{% if user %}` membedakan pengguna yang sudah login dari guest. Penggun
 Logout tetap menggunakan form POST dengan `csrf_field()`, bukan tautan GET, karena logout mengubah session. Jangan menampilkan tombol Keluar sebagai link biasa.
 
 **Catatan nama route:** helper `route(...)` harus memakai path handler yang terdaftar pada aplikasi. Pastikan nama `dashboard::show`, `auth::show_login`, dan `register::create` sesuai output `laravel route:list`. Jika suffix handler berbeda, sesuaikan dengan nama aktualnya.
-
-## 🧭 Dashboard
-
-Buat `src/http/handlers/dashboard.rs`:
-
-~~~rust
-use laravel::prelude::*;
-use laravel::view::View;
-
-#[laravel::auth::page(home)]
-pub async fn show() -> View {
-    view("dashboard.index", data! {
-        title => "Dashboard",
-    })
-}
-~~~
-
-Atribut `#[laravel::auth::page(home)]` menandai halaman tujuan pengguna yang sudah login. Buat view `resources/views/dashboard/index.html`:
-
-~~~html
-{% extends "layouts.app" %}
-
-{% block content %}
-<div class="mb-8">
-    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Ringkasan akun</p>
-    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
-</div>
-
-{% if user %}
-    <section class="card card-border bg-base-100 shadow-sm">
-        <div class="card-body">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <p class="text-sm text-base-content/60">Selamat datang kembali,</p>
-                    <h2 class="text-2xl font-bold">{{ user.name }}</h2>
-                    <div class="mt-2 badge badge-primary badge-outline">{{ user.role }}</div>
-                </div>
-
-                <div class="flex flex-wrap gap-2">
-                    {% if user.role == "admin" or user.role == "editor" %}
-                        <a class="btn btn-primary" href="/admin">Panel pengelolaan</a>
-                    {% else %}
-                        <a class="btn btn-primary" href="{{ route("products::index") }}">Lihat katalog</a>
-                    {% endif %}
-
-                    <form method="POST" action="{{ route("auth::logout") }}">
-                        {{ csrf_field() }}
-                        <button type="submit" class="btn btn-ghost">Keluar</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </section>
-{% endif %}
-{% endblock %}
-~~~
-
-Tambahkan modul dashboard pada `src/http/handlers/mod.rs`. Pertahankan seluruh deklarasi modul yang sudah ada, lalu pastikan modul dashboard ikut didaftarkan. Belum perlu membuat modul admin atau view admin pada tahap ini; route `/admin` sementara menggunakan handler dashboard sebagai placeholder sampai fitur panel admin dibangun pada bab berikutnya.
-
-~~~rust
-// src/http/handlers/mod.rs
-pub mod dashboard;
-~~~
-
-Tambahkan deklarasi tersebut satu kali saja. Pertahankan deklarasi modul lain yang sudah ada dari bab sebelumnya.
 
 ## 🧩 Route
 

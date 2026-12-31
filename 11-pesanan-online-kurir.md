@@ -220,7 +220,7 @@ pub async fn remove(
 
 ## 🧾 Checkout — Implementasi Transaksi
 
-Buat input checkout untuk alamat dan nomor telepon. Jangan menerima harga atau total dari browser:
+Buat atau lengkapi file `src/http/handlers/orders.rs`. Handler checkout dan detail order pada bagian ini berada di file yang sama. Mulai dengan input checkout untuk alamat dan nomor telepon; jangan menerima harga atau total dari browser:
 
 ```rust
 #[laravel::input]
@@ -564,7 +564,16 @@ Gunakan role konsisten yang diperkenalkan pada Bab 6:
 - `kurir` untuk petugas pengiriman.
 - `admin` untuk pengawasan dan penugasan kurir.
 
-Daftarkan `pub mod online_cart;`, `pub mod orders;`, dan `pub mod courier_orders;` pada `src/http/handlers/mod.rs`. Tempatkan helper session dan handler keranjang pada `online_cart.rs`, handler checkout/detail pada `orders.rs`, dan penugasan/status kurir pada `courier_orders.rs`. Tambahkan route ke `src/routes/web.rs`:
+Setelah ketiga file handler selesai dibuat, daftarkan modul pada `src/http/handlers/mod.rs`:
+
+```rust
+// src/http/handlers/mod.rs
+pub mod online_cart;
+pub mod orders;
+pub mod courier_orders;
+```
+
+Tempatkan helper session dan handler keranjang pada `online_cart.rs`, handler checkout/detail pada `orders.rs`, serta penugasan/status kurir pada `courier_orders.rs`. Pertahankan deklarasi modul lain yang sudah ada. Baru setelah modul-modul ini terdaftar, tambahkan route ke `src/routes/web.rs`:
 
 ```rust
 use laravel::auth::Authenticate;

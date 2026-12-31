@@ -388,7 +388,7 @@ Pada view katalog dan detail produk, ganti tampilan `product.stock` menjadi `pro
 
 ## 🧾 Riwayat Pergerakan Stok
 
-Buat handler `stock_history::index`:
+Buat file `src/http/handlers/stock_history.rs`, lalu definisikan handler `index` di dalamnya:
 
 ~~~rust
 use laravel::prelude::*;
@@ -461,7 +461,7 @@ route
     });
 ~~~
 
-Tambahkan modul handler `gudang`, `etalase`, dan `stock_history` pada `src/http/handlers/mod.rs`. Pastikan nilai role yang dibuat oleh seeder sama persis dengan nilai yang diperiksa middleware.
+Pastikan nilai role yang dibuat oleh seeder sama persis dengan nilai yang diperiksa middleware.
 
 View dapat membaca `m.type` untuk nilai kolom yang berasal dari field Rust `r#type`. Jika akses atribut tersebut bentrok dengan parser template, gunakan akses item `m["type"]`.
 

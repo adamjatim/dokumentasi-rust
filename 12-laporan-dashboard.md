@@ -159,6 +159,8 @@ Pisahkan handler dashboard dan laporan jika file mulai terlalu besar. Rute yang 
 
 Kirim hanya data yang diperlukan template. Terapkan pagination atau batas hasil pada tabel laporan; jangan mengambil seluruh riwayat transaksi tanpa batas. Filter tanggal dan limit harus divalidasi sebelum digunakan pada query.
 
+**Urutan implementasi handler:** daftar URL di atas adalah rancangan endpoint, bukan potongan route yang siap didaftarkan. `sales_totals` dan `top_products` pada bagian sebelumnya baru merupakan helper/query laporan, belum menjadi HTTP handler untuk merender dashboard. Buat file handler dashboard/laporan, definisikan fungsi-fungsi HTTP yang menyiapkan data view, lalu ekspor modulnya pada `src/http/handlers/mod.rs`. Baru setelah seluruh handler dan modul tersedia, daftarkan route ke `src/routes/web.rs`. Jangan menulis referensi seperti `manager_dashboard::show` sebelum fungsi tersebut benar-benar dibuat.
+
 ### Contoh view dashboard manajer
 
 Buat `resources/views/manager/index.html`. Contoh berikut mengasumsikan handler mengirim variabel agregat yang disebutkan di Bab ini. Sesuaikan nama field dengan struct hasil query yang benar-benar digunakan:

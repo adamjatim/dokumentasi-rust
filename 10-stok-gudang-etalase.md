@@ -702,11 +702,13 @@ Jika query hanya mengambil 100 catatan terbaru, tampilkan keterangan batas terse
 ## 🚀 Verifikasi
 
 ~~~bash
-laravel migrate
 cargo check
+laravel migrate
 laravel route:list
 npm run dev
 ~~~
+
+Jalankan `cargo check` lebih dahulu. Jika masih muncul `can't create a Product without ...`, jangan lanjutkan migration: pastikan setiap initializer produk di seeder sudah memiliki `member_discount: 0` dan `stock_etalase: 0`. Setelah compile berhasil, baru jalankan migration.
 
 Uji alur berikut:
 

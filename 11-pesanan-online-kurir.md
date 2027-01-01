@@ -590,6 +590,7 @@ Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama denga
         </section>
 
         <div class="space-y-5">
+            {% if order.order_type == "online" %}
             <section class="card card-border bg-base-100 shadow-sm">
                 <div class="card-body">
                     <h2 class="card-title">Informasi pengiriman</h2>
@@ -622,6 +623,14 @@ Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama denga
                     </div>
                 </div>
             </section>
+            {% else %}
+            <section class="card card-border bg-base-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title">Informasi transaksi</h2>
+                    <p class="text-sm text-base-content/60">Transaksi ini dibuat melalui kasir POS dan tidak memerlukan alamat pengiriman maupun penugasan kurir.</p>
+                </div>
+            </section>
+            {% endif %}
 
             {% if can_assign_courier %}
             <section class="card card-border bg-base-100 shadow-sm">

@@ -19,7 +19,7 @@ table.integer("stock").default(0);
 table.integer("stock_etalase").default(0);
 ~~~
 
-Jangan membuat file migration `split_product_stock_locations`. Ketika database dibangun ulang, migration `create_products_table` harus langsung menghasilkan kedua kolom: `stock` untuk saldo gudang dan `stock_etalase` untuk saldo etalase.
+Tidak perlu membuat migration alter baru. Ketika database dibangun ulang, migration `create_products_table` harus langsung menghasilkan kedua kolom: `stock` untuk saldo gudang dan `stock_etalase` untuk saldo etalase.
 
 Kolom `stock` dari Bab 3 tetap dipertahankan sebagai stok gudang. Kolom `stock_etalase` baru dimulai dari nol. Petugas gudang kemudian memindahkan barang ke etalase melalui handler `send_to_etalase`; jangan menyalin atau memindahkan saldo secara otomatis saat migration.
 

@@ -74,31 +74,31 @@ Atribut `#[laravel::auth::page(home)]` menandai halaman tujuan pengguna yang sud
 {% extends "layouts.app" %}
 
 {% block content %}
-<div class="mb-8">
-    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Ringkasan akun</p>
-    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+<div mb-8>
+    <p text-sm font-semibold uppercase tracking-wider text-zinc-900>Ringkasan akun</p>
+    <h1 mt-1 text-3xl font-bold>{{ title }}</h1>
 </div>
 
 {% if user %}
-    <section class="card card-border bg-base-100 shadow-sm">
-        <div class="card-body">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <section panel>
+        <div p-5 space-y-4>
+            <div flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between>
                 <div>
-                    <p class="text-sm text-base-content/60">Selamat datang kembali,</p>
-                    <h2 class="text-2xl font-bold">{{ user.name }}</h2>
-                    <div class="mt-2 badge badge-primary badge-outline">{{ user.role }}</div>
+                    <p text-sm text-zinc-500>Selamat datang kembali,</p>
+                    <h2 text-2xl font-bold>{{ user.name }}</h2>
+                    <div mt-2 badge badge-neutral>{{ user.role }}</div>
                 </div>
 
-                <div class="flex flex-wrap gap-2">
+                <div flex flex-wrap gap-2>
                     {% if user.role == "admin" or user.role == "editor" %}
-                        <a class="btn btn-primary" href="/admin">Panel pengelolaan</a>
+                        <a btn btn-primary href="/admin">Panel pengelolaan</a>
                     {% else %}
-                        <a class="btn btn-primary" href="{{ route("products::index") }}">Lihat katalog</a>
+                        <a btn btn-primary href="{{ route("products::index") }}">Lihat katalog</a>
                     {% endif %}
 
                     <form method="POST" action="{{ route("auth::logout") }}">
                         {{ csrf_field() }}
-                        <button type="submit" class="btn btn-ghost">Keluar</button>
+                        <button type="submit" btn btn-ghost>Keluar</button>
                     </form>
                 </div>
             </div>
@@ -106,8 +106,8 @@ Atribut `#[laravel::auth::page(home)]` menandai halaman tujuan pengguna yang sud
     </section>
 {% endif %}
 {% endblock %}
-~~~
 
+~~~
 Tambahkan modul dashboard pada `src/http/handlers/mod.rs`. Pertahankan seluruh deklarasi modul yang sudah ada, lalu pastikan modul dashboard ikut didaftarkan. Belum perlu membuat modul admin atau view admin pada tahap ini; route `/admin` sementara menggunakan handler dashboard sebagai placeholder sampai fitur panel admin dibangun pada bab berikutnya.
 
 ~~~rust
@@ -183,47 +183,32 @@ Layout utama dibuat pada Bab 2. Sekarang perbarui bagian `<div class="flex-none 
 Ganti isi bagian tersebut dengan:
 
 ~~~html
-<div class="flex-none gap-2">
-    <a href="/" class="btn btn-ghost btn-sm">Beranda</a>
-    <a href="{{ route("products::index") }}" class="btn btn-ghost btn-sm">Katalog</a>
-
+<div class="flex items-center gap-2">
+    <a href="/" class="rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900">Beranda</a>
+    <a href="{{ route("products::index") }}" class="rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900">Katalog</a>
     {% if user %}
-        <a href="{{ route("dashboard::show") }}" class="btn btn-ghost btn-sm">Dashboard</a>
-
+        <a href="{{ route("dashboard::show") }}" class="rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900">Dashboard</a>
         {% if user.role == "admin" or user.role == "editor" %}
-            <a href="/admin" class="btn btn-ghost btn-sm">Panel Pengelolaan</a>
+            <a href="/admin" class="rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900">Panel Pengelolaan</a>
         {% endif %}
-
-        <div class="dropdown dropdown-end">
-            <button type="button" tabindex="0" class="btn btn-outline btn-sm">
-                {{ user.name }}
-                <span aria-hidden="true">▾</span>
-            </button>
-            <ul tabindex="0" class="menu dropdown-content z-40 mt-3 w-52 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
-                <li class="menu-title">
-                    <span>{{ user.role }}</span>
-                </li>
-                <li>
-                    <a href="{{ route("dashboard::show") }}">Dashboard</a>
-                </li>
-                <li>
-                    <a href="{{ route("products::index") }}">Katalog Produk</a>
-                </li>
-                <li>
-                    <form method="POST" action="{{ route("auth::logout") }}">
-                        {{ csrf_field() }}
-                        <button type="submit" class="w-full text-left">Keluar</button>
-                    </form>
-                </li>
-            </ul>
-        </div>
+        <details class="relative">
+            <summary class="btn btn-secondary btn-sm list-none cursor-pointer">{{ user.name }} <span aria-hidden="true">▾</span></summary>
+            <div class="absolute right-0 z-40 mt-2 w-52 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-sm">
+                <p class="px-3 py-2 text-xs font-medium text-zinc-500">{{ user.role }}</p>
+                <a class="block rounded px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50" href="{{ route("dashboard::show") }}">Dashboard</a>
+                <a class="block rounded px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50" href="{{ route("products::index") }}">Katalog Produk</a>
+                <form method="POST" action="{{ route("auth::logout") }}">
+                    {{ csrf_field() }}
+                    <button type="submit" class="btn btn-ghost btn-sm w-full justify-start">Keluar</button>
+                </form>
+            </div>
+        </details>
     {% else %}
         <a href="{{ route("auth::show_login") }}" class="btn btn-ghost btn-sm">Masuk</a>
         <a href="{{ route("register::create") }}" class="btn btn-primary btn-sm">Daftar</a>
     {% endif %}
 </div>
 ~~~
-
 Kondisi `{% if user %}` membedakan pengguna yang sudah login dari guest. Pengguna login mendapatkan tautan Dashboard dan menu akun, sedangkan guest mendapatkan tombol Masuk dan Daftar. Tautan Panel Pengelolaan hanya muncul untuk role admin/editor. Ini hanya mengatur tampilan; keamanan route tetap wajib dijaga oleh middleware `Authenticate` dan `require_role`.
 
 Logout tetap menggunakan form POST dengan `csrf_field()`, bukan tautan GET, karena logout mengubah session. Jangan menampilkan tombol Keluar sebagai link biasa.

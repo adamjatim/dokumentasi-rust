@@ -83,8 +83,8 @@ Setelah terdaftar, gunakan filter `idr` pada template:
 
 ~~~html
 {{ product.price|idr }}
-~~~
 
+~~~
 Contoh hasil: `3500` menjadi `Rp3.500`, `17500` menjadi `Rp17.500`, dan `125000` menjadi `Rp125.000`. Nilai negatif ditampilkan sebagai `-Rp...`. Filter ini hanya mengubah representasi saat render; nilai asli tetap integer untuk perhitungan.
 
 ### Data untuk template
@@ -208,8 +208,8 @@ Untuk handler katalog, path lengkapnya kurang lebih **app::http::handlers::produ
 
 ~~~html
 <a href="{{ route("products::index") }}">Katalog</a>
-~~~
 
+~~~
 Jika URI berubah dari **/katalog** menjadi **/produk**, link yang dibuat melalui helper handler tetap mengikuti route tersebut. Untuk URL yang gagal dibuat, periksa nama handler pada output **laravel route:list**.
 
 ### Redirect route
@@ -229,45 +229,38 @@ Buat `resources/views/layouts/app.html`:
 
 ~~~html
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f8fafc">
+    <meta name="theme-color" content="#f6f6f4">
     <title>{{ title }} — {{ app_name }}</title>
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700">
     {{ vite("resources/css/app.css") }}
 </head>
-<body class="min-h-screen bg-base-200 text-base-content">
-    <div class="min-h-screen">
-        <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100/95 backdrop-blur">
-            <nav class="navbar mx-auto max-w-7xl px-4 sm:px-6" aria-label="Navigasi utama">
-                <div class="flex-1">
-                    <a href="{{ route("products::index") }}" class="btn btn-ghost gap-2 px-2 text-lg font-bold">
-                        <span class="text-primary">▦</span>
-                        <span>{{ app_name }}</span>
-                    </a>
-                </div>
-                <div class="flex-none gap-2">
-                    <a href="{{ route("products::index") }}" class="btn btn-ghost btn-sm">Katalog</a>
-                </div>
-            </nav>
-        </header>
-
-        <main class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-            {% block content %}{% endblock %}
-        </main>
-
-        <footer class="border-t border-base-300 bg-base-100">
-            <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-base-content/60 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <span class="font-semibold text-base-content">{{ app_name }}</span>
-                <span>Sistem Informasi Toko Grosir</span>
-            </div>
-        </footer>
-    </div>
+<body class="flex min-h-screen flex-col bg-[#f6f6f4] font-sans text-zinc-900">
+    <header class="border-b border-zinc-200 bg-white">
+        <nav class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6" aria-label="Navigasi utama">
+            <a href="{{ route("products::index") }}" class="flex items-center gap-2 text-base font-semibold tracking-tight text-zinc-900">
+                <span class="inline-block h-2.5 w-2.5 rounded-xs bg-zinc-900" aria-hidden="true"></span>
+                <span>{{ app_name }}</span>
+            </a>
+            <a href="{{ route("products::index") }}" class="rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900">Katalog</a>
+        </nav>
+    </header>
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="border-t border-zinc-200 bg-white">
+        <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <span>{{ app_name }}</span>
+            <span>Sistem Informasi Toko Grosir</span>
+        </div>
+    </footer>
 </body>
 </html>
 ~~~
-
 `app_name` dan `app_url` tersedia sebagai global template dari konfigurasi aplikasi. Nilai `app_name` berasal dari `APP_NAME`; tidak perlu dikirim berulang dari setiap handler.
 
 Template anak mewarisi layout dengan dot notation:
@@ -278,11 +271,11 @@ Template anak mewarisi layout dengan dot notation:
 {% block content %}
     <h1>{{ title }}</h1>
 {% endblock %}
-~~~
 
+~~~
 Nama layout `layouts.app` menunjuk ke file `resources/views/layouts/app.html`.
 
-### Memuat CSS melalui Vite dan daisyUI
+### Memuat CSS melalui Vite dan Tailwind CSS
 
 Skeleton v0.7.0 memakai `resources/js/app.tsx` sebagai entry point Vite dan file tersebut mengimpor `resources/css/app.css`. Jika halaman MiniJinja memuat CSS secara langsung, daftarkan file CSS itu sebagai entry point tambahan pada `vite.config.ts`:
 
@@ -298,8 +291,8 @@ Pertahankan plugin dan konfigurasi lain dari skeleton. Di layout, helper menerim
 
 ~~~html
 {{ vite("resources/css/app.css") }}
-~~~
 
+~~~
 Setiap entry point yang dipanggil oleh helper harus tercantum di `input` konfigurasi Vite. Pada Bab 2 navbar sengaja hanya menampilkan tautan publik Katalog karena route autentikasi belum dibuat. Setelah Bab 5 dan Bab 6, navbar akan diperbarui untuk menampilkan Masuk/Daftar bagi guest, serta Dashboard, menu akun, dan Keluar bagi pengguna yang sudah login. Kondisi tersebut membaca variabel `user` dari middleware `share_context`, bukan dari setiap handler.
 
 ## 🖼️ View Katalog
@@ -310,33 +303,33 @@ Buat `resources/views/products/index.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<div class="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+<div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
     <div>
-        <p class="mb-2 text-sm font-medium uppercase tracking-wider text-primary">Pilihan kebutuhan harian</p>
-        <h1 class="text-3xl font-bold tracking-tight">{{ title }}</h1>
-        <p class="mt-2 text-base-content/60">Temukan produk kebutuhan grosir dengan mudah.</p>
+        <h1 class="text-2xl font-semibold tracking-tight text-zinc-900">{{ title }}</h1>
+        <p class="mt-1 text-sm text-zinc-500">Temukan produk kebutuhan grosir dengan mudah.</p>
     </div>
-    <span class="badge badge-outline badge-lg">{{ products | length }} produk</span>
+    <span class="text-xs font-medium text-zinc-500">{{ products | length }} produk</span>
 </div>
 
-<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
     {% for product in products %}
-    <article class="card border border-base-300 bg-base-100 shadow-sm transition-shadow hover:shadow-md">
-        <div class="card-body gap-3">
+    <article class="panel flex flex-col justify-between p-4 transition-colors hover:border-zinc-300">
+        <div>
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <h2 class="card-title text-lg">{{ product.name }}</h2>
-                    <p class="text-sm text-base-content/60">Produk pilihan Toko Grosir</p>
+                    <h2 class="text-base font-semibold leading-snug text-zinc-900">{{ product.name }}</h2>
+                    <p class="mt-1 text-sm text-zinc-500">Produk pilihan Toko Grosir</p>
                 </div>
-                <span class="badge badge-primary badge-outline">Tersedia</span>
+                <span class="badge badge-success">Tersedia</span>
             </div>
-            <div class="divider my-0"></div>
+        </div>
+        <div class="mt-4 border-t border-zinc-100 pt-3">
             <div class="flex items-end justify-between gap-3">
                 <div>
-                    <p class="text-xs text-base-content/60">Harga satuan</p>
-                    <p class="text-xl font-bold text-primary">{{ product.price|idr }}</p>
+                    <p class="text-xs text-zinc-500">Harga satuan</p>
+                    <p class="mt-1 text-xl font-semibold tabular-nums text-zinc-900">{{ product.price|idr }}</p>
                 </div>
-                <span class="badge badge-outline">Produk katalog</span>
+                <span class="badge badge-neutral">Produk katalog</span>
             </div>
         </div>
     </article>
@@ -344,7 +337,6 @@ Buat `resources/views/products/index.html`:
 </div>
 {% endblock %}
 ~~~
-
 Variabel `title` dan `products` berasal dari `data!` di handler. MiniJinja dapat melakukan iterasi terhadap `Vec<ProductPreview>` dan mengakses field melalui notasi titik seperti `product.name`.
 
 Template meng-escape nilai output secara otomatis. Jangan menampilkan input pengguna sebagai HTML mentah tanpa sanitasi.
@@ -371,55 +363,18 @@ Buat direktori **resources/views/errors/** jika belum tersedia. Lalu buat **reso
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f8fafc">
+    <meta name="theme-color" content="#f6f6f4">
     <title>{{ status }} — {{ message }}</title>
     <style>
         * { box-sizing: border-box; }
-        body {
-            min-height: 100vh;
-            margin: 0;
-            display: grid;
-            place-items: center;
-            padding: 24px;
-            background: #f8fafc;
-            color: #172033;
-            font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-        }
-        main {
-            width: min(100%, 560px);
-            padding: 48px;
-            border: 1px solid #e2e8f0;
-            border-radius: 24px;
-            background: #fff;
-            box-shadow: 0 20px 60px rgb(15 23 42 / 8%);
-            text-align: center;
-        }
-        .brand {
-            color: #64748b;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: .18em;
-            text-transform: uppercase;
-        }
-        .status {
-            margin: 24px 0 8px;
-            color: #e11d48;
-            font-size: clamp(64px, 15vw, 96px);
-            font-weight: 800;
-            line-height: 1;
-        }
-        h1 { margin: 16px 0 8px; font-size: 24px; }
-        p { color: #64748b; line-height: 1.7; }
-        a {
-            display: inline-flex;
-            margin-top: 20px;
-            padding: 12px 18px;
-            border-radius: 12px;
-            background: #e11d48;
-            color: #fff;
-            font-weight: 700;
-            text-decoration: none;
-        }
+        body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; background: #f6f6f4; color: #18181b; font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+        main { width: min(100%, 560px); padding: 40px 32px; border: 1px solid #e4e4e7; border-radius: 8px; background: #fff; text-align: center; }
+        .brand { color: #71717a; font-size: 12px; font-weight: 600; letter-spacing: .08em; }
+        .status { margin: 24px 0 8px; color: #18181b; font-size: clamp(56px, 15vw, 88px); font-weight: 600; line-height: 1; }
+        h1 { margin: 16px 0 8px; font-size: 24px; font-weight: 600; }
+        p { color: #71717a; line-height: 1.6; }
+        a { display: inline-flex; margin-top: 20px; padding: 9px 14px; border-radius: 6px; background: #18181b; color: #fff; font-size: 14px; font-weight: 500; text-decoration: none; }
+        a:hover { background: #27272a; }
     </style>
 </head>
 <body>
@@ -433,7 +388,6 @@ Buat direktori **resources/views/errors/** jika belum tersedia. Lalu buat **reso
 </body>
 </html>
 ~~~
-
 Template ini sengaja berdiri sendiri dan tidak mewarisi **layouts.app**. Dengan demikian, halaman error tidak bergantung pada variabel **title**, navbar, route helper, atau komponen layout yang mungkin justru menjadi sumber error. CSS sederhana ditulis langsung agar halaman tetap bisa ditampilkan tanpa menunggu entry point Vite.
 
 ### 2. Buat fallback untuk seluruh 4xx dan 5xx
@@ -518,7 +472,7 @@ Untuk menjalankan server, queue worker, dan Vite sesuai script skeleton:
 npm run dev
 ~~~
 
-Buka `http://127.0.0.1:8000/katalog`. Halaman seharusnya menampilkan empat produk dengan komponen daisyUI dan utility Tailwind. Tema terang digunakan sebagai default melalui `data-theme="light"`. Jika ingin menjalankan server Rust saja, gunakan `cargo run`, tetapi Vite tetap harus berjalan agar CSS dapat diperbarui selama development.
+Buka `http://127.0.0.1:8000/katalog`. Halaman seharusnya menampilkan empat produk dalam panel putih dengan border netral, tipografi Instrument Sans, serta latar `#f6f6f4`. Gaya komponen berasal dari `resources/css/app.css`. Jika ingin menjalankan server Rust saja, gunakan `cargo run`, tetapi Vite tetap harus berjalan agar CSS dapat diperbarui selama development.
 
 ## 🧯 Masalah yang Sering Ditemui
 
@@ -538,7 +492,7 @@ Pada akhir bab ini:
 - Halaman error HTML menggunakan view spesifik seperti `errors/404.html` serta fallback `errors/4xx.html` dan `errors/5xx.html`.
 - Request API/JSON tetap menerima error JSON, sedangkan status 3xx merupakan redirect dan bukan halaman error.
 - Layout dan view menggunakan MiniJinja serta template inheritance.
-- Tailwind CSS v4 dan plugin daisyUI 5 dimuat melalui entry point CSS Vite.
+- Tailwind CSS v4 memindai template MiniJinja melalui `@source '../views'` dan menyediakan komponen UI bersama melalui `resources/css/app.css`.
 - URL internal dibuat berdasarkan path handler melalui helper `route(...)`.
 
 Bab berikutnya mengganti data statis dengan model `Product` dan database.

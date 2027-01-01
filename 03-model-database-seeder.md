@@ -376,7 +376,7 @@ pub async fn index() -> laravel::Result<View> {
 
 `Product::query()` membuat query builder bertipe. `get().await?` menjalankan query dan menghasilkan `Vec<Product>`. Karena model otomatis mendukung `Serialize`, hasilnya dapat langsung diberikan ke `data!`.
 
-View `resources/views/products/index.html` dari Bab 2 tetap dapat menggunakan `product.name` dan `product.price|idr`. Filter `idr` didaftarkan sekali pada Bab 2 melalui konfigurasi MiniJinja, sehingga tetap tersedia setelah sumber data berpindah dari handler statis ke database. Harga tetap disimpan dan dihitung sebagai integer rupiah. Template katalog mewarisi `layouts.app`, sehingga navbar, tema, dan komponen daisyUI dari layout utama otomatis digunakan tanpa menyalin CSS ke setiap view. Terapkan pola `{% extends "layouts.app" %}` pada template baru agar seluruh halaman tetap konsisten.
+View `resources/views/products/index.html` dari Bab 2 tetap dapat menggunakan `product.name` dan `product.price|idr`. Filter `idr` didaftarkan sekali pada Bab 2 melalui konfigurasi MiniJinja, sehingga tetap tersedia setelah sumber data berpindah dari handler statis ke database. Harga tetap disimpan dan dihitung sebagai integer rupiah. Template katalog mewarisi `layouts.app`, sehingga navbar dan komponen UI netral dari layout serta stylesheet utama otomatis digunakan tanpa menyalin CSS ke setiap view. Terapkan pola `{% extends "layouts.app" %}` pada template baru agar seluruh halaman tetap konsisten.
 
 ## 🧯 Catatan Jebakan
 

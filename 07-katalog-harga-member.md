@@ -82,20 +82,20 @@ Gunakan custom filter `idr` dari Bab 2 untuk seluruh nilai harga. Filter ini men
 Middleware `share_context` dari Bab 6 sudah membagikan `user` ke view. Pada kartu produk, gunakan kondisi berikut:
 
 ~~~html
-<div class="flex flex-col gap-1">
+<div flex flex-col gap-1>
     {% if user and user.role == "member" %}
         {% set effective_member_price = product.price - product.member_discount %}
-        <span class="badge badge-primary badge-outline w-fit">Harga Member</span>
-        <p class="text-xl font-bold text-primary">{{ effective_member_price|idr }}</p>
+        <span badge badge-neutral w-fit>Harga Member</span>
+        <p text-xl font-bold text-zinc-900>{{ effective_member_price|idr }}</p>
         {% if effective_member_price < product.price %}
-            <p class="text-sm text-base-content/50 line-through">{{ product.price|idr }}</p>
+            <p text-sm text-zinc-500 line-through>{{ product.price|idr }}</p>
         {% endif %}
     {% else %}
-        <p class="text-xl font-bold text-primary">{{ product.price|idr }}</p>
+        <p text-xl font-bold text-zinc-900>{{ product.price|idr }}</p>
     {% endif %}
 </div>
-~~~
 
+~~~
 Aturan bisnisnya: guest dan role selain `member` melihat `price`. Member melihat hasil `price - member_discount`. Migration memberi `member_discount` nilai default nol, sehingga produk tanpa konfigurasi diskon tetap memakai harga normal.
 
 Untuk harga yang digunakan pada perhitungan transaksi, jangan hanya mengandalkan kondisi template. Handler yang menghitung transaksi harus menentukan harga berdasarkan pengguna dan mengambil nilai harga dari database.
@@ -103,9 +103,9 @@ Untuk harga yang digunakan pada perhitungan transaksi, jangan hanya mengandalkan
 Pada card katalog yang dibuat di Bab 2, ganti placeholder label produk dengan tautan detail setelah route `products::show` didaftarkan:
 
 ~~~html
-<a href="{{ route("products::show", product) }}" class="btn btn-primary btn-sm">Lihat detail</a>
-~~~
+<a href="{{ route("products::show", product) }}" btn btn-primary btn-sm>Lihat detail</a>
 
+~~~
 Dengan begitu setiap kartu mengarah ke detail produk yang benar, bukan kembali ke halaman katalog.
 
 ## 🔎 Detail Produk
@@ -146,65 +146,56 @@ Buat `resources/views/products/show.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<div class="mb-6">
-    <div class="breadcrumbs text-sm">
-        <ul>
-            <li><a href="{{ route("products::index") }}">Katalog</a></li>
-            <li>{{ product.name }}</li>
-        </ul>
-    </div>
-</div>
+<nav class="mb-6 text-sm text-zinc-500" aria-label="Breadcrumb">
+    <ol class="flex items-center gap-2">
+        <li><a class="hover:text-zinc-900 hover:underline" href="{{ route("products::index") }}">Katalog</a></li>
+        <li aria-hidden="true">/</li>
+        <li class="text-zinc-900" aria-current="page">{{ product.name }}</li>
+    </ol>
+</nav>
 
-<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-    <section class="card card-border bg-base-100 shadow-sm">
-        <div class="card-body gap-4">
-            <div class="flex flex-wrap gap-2">
-                <span class="badge badge-outline">{{ product.category or "Tanpa Kategori" }}</span>
-                <span class="badge badge-success badge-outline">Stok {{ product.stock }}</span>
-            </div>
-            <h1 class="text-3xl font-bold">{{ product.name }}</h1>
-            <p class="text-sm text-base-content/60">SKU: {{ product.sku }}</p>
-            <div class="divider my-1"></div>
-
+<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <section class="panel space-y-4 p-6">
+        <div class="flex flex-wrap gap-2">
+            <span class="badge badge-neutral">{{ product.category or "Tanpa Kategori" }}</span>
+            <span class="badge badge-success">Stok {{ product.stock }}</span>
+        </div>
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-zinc-900">{{ product.name }}</h1>
+            <p class="mt-1 text-sm text-zinc-500">SKU: {{ product.sku }}</p>
+        </div>
+        <div class="border-t border-zinc-100 pt-4">
             {% if user and user.role == "member" %}
                 {% set effective_member_price = product.price - product.member_discount %}
-                <div>
-                    <p class="text-sm text-base-content/60">Harga khusus member</p>
-                    <p class="text-3xl font-bold text-primary">{{ effective_member_price|idr }}</p>
-                    {% if effective_member_price < product.price %}
-                        <p class="text-sm text-base-content/50 line-through">{{ product.price|idr }}</p>
-                    {% endif %}
-                </div>
-                <span class="badge badge-primary">Harga Member</span>
+                <p class="text-sm text-zinc-500">Harga khusus member</p>
+                <p class="mt-1 text-3xl font-semibold tabular-nums text-zinc-900">{{ effective_member_price|idr }}</p>
+                {% if effective_member_price < product.price %}
+                    <p class="mt-1 text-sm text-zinc-400 line-through">{{ product.price|idr }}</p>
+                {% endif %}
+                <span class="badge badge-neutral mt-3">Harga Member</span>
             {% else %}
-                <div>
-                    <p class="text-sm text-base-content/60">Harga satuan</p>
-                    <p class="text-3xl font-bold text-primary">{{ product.price|idr }}</p>
-                </div>
+                <p class="text-sm text-zinc-500">Harga satuan</p>
+                <p class="mt-1 text-3xl font-semibold tabular-nums text-zinc-900">{{ product.price|idr }}</p>
                 {% if not user %}
-                    <div role="alert" class="alert alert-info">
-                        <span><a class="link link-hover font-semibold" href="{{ route("auth::show_login") }}">Masuk</a> untuk melihat harga member.</span>
+                    <div role="alert" class="mt-4 rounded-md border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
+                        <a class="font-medium text-zinc-900 underline hover:no-underline" href="{{ route("auth::show_login") }}">Masuk</a> untuk melihat harga member.
                     </div>
                 {% endif %}
             {% endif %}
         </div>
     </section>
-
-    <aside class="card card-border h-fit bg-base-100 shadow-sm">
-        <div class="card-body">
-            <h2 class="card-title">Informasi ketersediaan</h2>
-            <div class="stat px-0">
-                <div class="stat-title">Stok tersedia</div>
-                <div class="stat-value text-primary">{{ product.stock }}</div>
-                <div class="stat-desc">Unit tersedia untuk penjualan</div>
-            </div>
-            <a href="{{ route("products::index") }}" class="btn btn-outline">Kembali ke katalog</a>
+    <aside class="panel h-fit space-y-4 p-5">
+        <h2 class="text-base font-semibold tracking-tight">Informasi ketersediaan</h2>
+        <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">Stok tersedia</p>
+            <p class="mt-1 text-3xl font-semibold tabular-nums text-zinc-900">{{ product.stock }}</p>
+            <p class="mt-1 text-xs text-zinc-500">Unit tersedia untuk penjualan</p>
         </div>
+        <a href="{{ route("products::index") }}" class="btn btn-secondary w-full">Kembali ke katalog</a>
     </aside>
 </div>
 {% endblock %}
 ~~~
-
 ## 🧩 Modul dan Verifikasi
 
 Pastikan handler products tetap terdaftar pada `src/http/handlers/mod.rs`. Jalankan:

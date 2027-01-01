@@ -25,24 +25,37 @@ async fn the_application_returns_a_successful_response(app: Application) {
 }
 ```
 
-`#[laravel::test]` menyiapkan konteks test framework. Parameter `Application` adalah aplikasi yang akan menerima request simulasi. Assertion dilakukan pada response yang dikembalikan oleh request.
+`#[laravel::test]` menyiapkan konteks test framework. Untuk unit test ringan yang tidak membutuhkan aplikasi, fungsi dapat tidak memiliki parameter. Ketika test menerima `Application`, harness membuat aplikasi baru khusus test dan menjalankan test di dalam scope aplikasi tersebut. Assertion dilakukan pada response yang dikembalikan oleh request.
 
-Untuk route yang menerima JSON, gunakan builder `.json(...)` dan assertion yang sesuai dengan kontrak endpoint. Contoh validation test resmi:
+Untuk form web, gunakan builder `.form(...)` dan nyatakan halaman asal request melalui `.from(...)`. Pada tutorial ini checkout online adalah form member di `/keranjang` yang mengirim alamat dan nomor telepon ke `POST /pesanan/checkout`. Test berikut mengirim nilai kosong untuk memeriksa validasi kedua field:
 
 ```rust
+use app::models::User;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn checkout_requires_a_valid_quantity(app: Application) {
-    app.post("/keranjang/checkout")
-        .json(json!({ "quantity": 0 }))
+async fn checkout_requires_shipping_details(app: Application) -> laravel::Result<()> {
+    let member = create!(User {
+        name: "Member Test",
+        email: "checkout-test@example.test",
+        password: "password",
+        role: "member",
+    })
+    .await?;
+
+    app.post("/pesanan/checkout")
+        .acting_as(&member)
+        .from("/keranjang")
+        .form([("address", ""), ("phone", "")])
         .await
-        .assert_status(422)
-        .assert_invalid(&["quantity"]);
+        .assert_redirect_back_with_errors(&["address", "phone"]);
+
+    Ok(())
 }
 ```
 
-Assertion `assert_status` dan `assert_invalid` tersedia pada test response. Sesuaikan field dan route dengan endpoint aplikasi.
+Test memakai user ber-role `member` karena route checkout memang dibatasi untuk member. `.from("/keranjang")` membuat redirect validasi kembali ke halaman yang memuat form checkout. Untuk endpoint JSON, gunakan `.json(...)` dan assertion status/validasi JSON yang sesuai; jangan mengirim payload JSON ke form web hanya karena field-nya sama.
 
 ## 👤 Menguji route yang membutuhkan autentikasi
 

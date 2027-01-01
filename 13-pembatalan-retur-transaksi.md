@@ -16,7 +16,7 @@ Aturan terpenting: satu aksi bisnis tidak boleh meninggalkan setengah perubahan.
 
 ## 🗄️ Migration — Kolom Pembatalan
 
-Jangan membuat migration alter baru untuk tabel `orders`. Buka kembali file migration `create_orders_table` yang dibuat pada Bab 9 dan sudah diperbarui pada Bab 11a. Di dalam closure `create("orders", ...)`, tambahkan dua kolom berikut setelah kolom pengiriman dan sebelum `timestamps()`:
+Tambahkan kolom pembatalan berikut pada migration `create_orders_table` yang dibuat pada Bab 9 dan diperbarui pada Bab 11a. Letakkan setelah kolom pengiriman dan sebelum `timestamps()`:
 
 ~~~rust
 table.timestamp("cancelled_at").nullable();
@@ -526,7 +526,7 @@ cargo check
 laravel migrate:fresh --seed
 ~~~
 
-Pastikan database development yang dipilih memang boleh dibangun ulang. Sifat destruktif dan batas penggunaan `migrate:fresh --seed` dijelaskan pada Prinsip Implementasi di README.
+Jalankan verifikasi ini pada database development khusus tutorial setelah seluruh migration selesai diperbarui. Batas operasional pembangunan ulang database dijelaskan pada README.
 
 ## 🧯 Catatan Jebakan
 

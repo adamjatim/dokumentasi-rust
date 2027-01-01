@@ -12,27 +12,15 @@ Bab ini menambahkan kolom role, middleware untuk membatasi route, dan dashboard 
 
 ## 🗄️ Migration — Tambah Kolom role
 
-Buat migration:
-
-~~~bash
-laravel make:migration add_role_to_users_table
-~~~
-
-Isi fungsi `migrate` pada file baru:
+Jangan membuat migration alter baru untuk tabel `users`. Buka migration asal dari skeleton yang membuat tabel `users` (file `create_users_table`), lalu tambahkan kolom `role` di dalam closure `create("users", ...)`, sebelum `timestamps()`:
 
 ~~~rust
-use laravel::db::Transaction;
-
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .alter("users", |table| {
-            table.string("role").default("member");
-        })
-        .await
-}
+table.string("role").default("member");
 ~~~
 
-Migration v0.7.0 menggunakan `alter` untuk mengubah tabel yang sudah ada. Migration bersifat forward-only; jangan menambahkan `down()` atau mengandalkan perintah rollback.
+Pastikan field `role` hanya ditambahkan satu kali. Model `User` juga harus menandai field tersebut dengan `#[default]` agar initializer yang menggunakan macro `create!` dapat menghilangkannya.
+
+Setelah migration dan model diperbarui, jalankan `cargo check`, lalu `laravel migrate:fresh --seed`. Perintah ini menghapus seluruh data pada database development yang dipilih, membangun ulang skema, lalu menjalankan seeder default. Jangan gunakan pada database produksi atau database yang datanya ingin dipertahankan.
 
 ## 🧱 Update Model User
 
@@ -340,14 +328,7 @@ pub async fn database() -> laravel::Result<()> {
 
 Pertahankan import dan kode skeleton lain yang sudah ada. Deklarasi modul dan re-export di atas berada dalam modul yang sama dengan fungsi default, sehingga fungsi tersebut dapat memanggil `products()` dan `demo_users()` secara langsung.
 
-Pastikan import/re-export `products` dan `demo_users` tersedia sesuai struktur modul skeleton. Setelah itu jalankan migration dan seeder default:
-
-~~~bash
-laravel migrate
-laravel db:seed
-~~~
-
-Jalankan seeder hanya pada database pengembangan yang sesuai. Seeder ini menggunakan email unik dan bukan idempoten; jalankan pertama kali pada database kosong atau setelah memastikan akun dengan email tersebut belum ada. Gunakan kredensial demo ini hanya untuk lingkungan lokal, dan ganti/hapus sebelum deployment. Karena seeder default kini memanggil `products()` dan `demo_users()`, jangan menjalankan kedua seeder tersebut lagi secara terpisah setelah `laravel db:seed`.
+Pastikan import/re-export `products` dan `demo_users` tersedia sesuai struktur modul skeleton. Setelah modul seeder, model, dan migration diperbarui, gunakan `laravel migrate:fresh --seed` untuk membuat ulang database development dan menjalankan seeder default satu kali. Seeder demo memakai email unik dan bukan idempoten; fresh seed memastikan akun contoh dibuat pada database kosong. Gunakan kredensial demo ini hanya untuk lingkungan lokal, dan ganti/hapus sebelum deployment.
 
 ## 🧯 Catatan Jebakan
 

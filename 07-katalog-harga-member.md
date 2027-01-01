@@ -44,6 +44,7 @@ pub struct Product {
     pub name: String,
     pub category: Option<String>,
     pub price: i64,
+    #[default]
     pub member_discount: i64,
     pub stock: i64,
     pub published_at: Option<Timestamp>,
@@ -74,6 +75,10 @@ Harga member efektif: Rp60.000
 ~~~
 
 Admin hanya perlu mengisi nominal potongan. Tidak ada input harga member final; aplikasi menghitungnya dari harga normal dikurangi potongan.
+
+Karena kolom `member_discount` dibuat dengan default database `0`, tandai field model dengan `#[default]` seperti pada definisi `Product` di atas. Ini menyelaraskan metadata model dengan migration.
+
+**Pembaruan source seeder (wajib untuk compile):** buka `database/seeders/product_seeder.rs` dan tambahkan `member_discount: 0,` pada **setiap** initializer `Product { ... }`, tepat setelah field `price`. Lakukan untuk seluruh 25 produk. Ini bukan perubahan data contoh atau instruksi untuk menjalankan seeder ulang pada database yang sudah ada; ini memperbarui source Rust agar semua initializer tetap lengkap terhadap model terbaru. Macro `create!` memeriksa kolom model saat compile, sehingga perubahan model perlu diikuti pembaruan initializer seeder.
 
 ## 🔎 Sembunyikan Produk Draft dari Katalog Publik
 

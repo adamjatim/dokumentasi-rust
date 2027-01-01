@@ -42,7 +42,13 @@ Dashboard dapat menampilkan metrik berikut:
 
 ## 🧮 Query Agregasi
 
-Agregasi dilakukan di database menggunakan query builder Laravel Rust. Contoh berikut dapat ditempatkan pada handler atau service laporan. Parameter `start_at` dan `end_at` harus sudah divalidasi dan berupa `laravel::time::Timestamp`.
+Agregasi dilakukan di database menggunakan query builder Laravel Rust. Buat file **src/http/handlers/manager_reports.rs** untuk helper query laporan ini. Letakkan import berikut satu kali di bagian paling atas file, lalu letakkan fungsi `sales_totals` dan `top_products` di bawahnya. Parameter `start_at` dan `end_at` harus sudah divalidasi dan berupa `laravel::time::Timestamp`.
+
+~~~rust
+use laravel::db::{self, col};
+use laravel::time::Timestamp;
+use serde::Serialize;
+~~~
 
 ### Pendapatan dan jumlah order
 
@@ -92,12 +98,6 @@ Tempatkan helper laporan \`sales_totals\` dan \`top_products\` pada **src/http/h
 DTO hasil query harus mendukung dua hal: \`db::FromRow\` untuk pemetaan baris hasil database dan \`Serialize\` agar dapat dikirim ke view MiniJinja. Gunakan bentuk berikut:
 
 ~~~rust
-// Imports berada satu kali di bagian atas manager_reports.rs:
-//
-// use laravel::db::{self, col};
-// use laravel::time::Timestamp;
-// use serde::Serialize;
-
 #[derive(Debug, db::FromRow, Serialize)]
 pub struct ProductSales {
     pub product_id: i64,

@@ -23,7 +23,7 @@ Tidak perlu membuat migration alter baru. Ketika database dibangun ulang, migrat
 
 Kolom `stock` dari Bab 3 tetap dipertahankan sebagai stok gudang. Kolom `stock_etalase` baru dimulai dari nol. Petugas gudang kemudian memindahkan barang ke etalase melalui handler `send_to_etalase`; jangan menyalin atau memindahkan saldo secara otomatis saat migration.
 
-Setelah model dan migration asal diperbarui, jalankan `cargo check`, lalu `laravel migrate:fresh --seed`. Perintah ini menghapus seluruh data pada database development yang dipilih, membangun semua tabel dari migration saat ini, dan menjalankan seeder default. Gunakan hanya pada database tutorial/development; jangan pernah menjalankannya pada database produksi atau database yang datanya ingin dipertahankan.
+Selesaikan seluruh perubahan model, migration tabel ledger, handler, view, dan integrasi POS pada bab ini sebelum menjalankan verifikasi database. Perintah `laravel migrate:fresh --seed` dijalankan pada bagian Verifikasi di akhir bab agar seluruh tabel baru ikut dibuat.
 
 ## 🧱 Update Model Product
 

@@ -34,7 +34,7 @@ Dashboard dapat menampilkan metrik berikut:
 | Jumlah order | Banyaknya order sesuai filter periode dan status |
 | Pendapatan POS | Total transaksi dengan `order_type = 'pos'` |
 | Pendapatan online | Total transaksi online sesuai aturan status pembayaran |
-| Nilai stok gudang | `SUM(stock_gudang × harga biaya)` jika harga biaya tersedia |
+| Nilai stok gudang | `SUM(stock × harga biaya)` jika harga biaya tersedia |
 | Nilai stok etalase | `SUM(stock_etalase × harga biaya)` jika harga biaya tersedia |
 | Stok kritis | Produk yang jumlah stoknya di bawah ambang batas operasional |
 
@@ -139,12 +139,12 @@ Konversikan input tanggal yang telah divalidasi menjadi tipe `Timestamp` yang di
 Laporan stok menampilkan setidaknya:
 
 - SKU dan nama produk.
-- `stock_gudang`.
-- `stock_etalase`.
+- `stock` — saldo gudang (tampilkan dengan label "Stok Gudang").
+- `stock_etalase` — saldo etalase yang siap dijual.
 - Ambang stok minimum.
 - Status normal/kritis.
 
-Jangan mencampur stok gudang dan stok etalase. Kasir hanya menjual dari etalase; petugas gudang mengisi etalase melalui perpindahan stok yang tercatat di `stock_movements`.
+Jangan mencampur stok gudang dan stok etalase. Pada model `Product`, gunakan `stock` untuk gudang dan `stock_etalase` untuk etalase. Kasir hanya menjual dari etalase; petugas gudang mengisi etalase melalui perpindahan stok yang tercatat di `stock_movements`.
 
 Ambang stok kritis sebaiknya berasal dari konfigurasi atau field produk, bukan angka yang ditanam permanen di handler. Validasi bahwa ambang tidak negatif.
 

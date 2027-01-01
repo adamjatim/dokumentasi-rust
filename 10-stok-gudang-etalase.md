@@ -18,7 +18,7 @@ Buat migration:
 laravel make:migration split_product_stock_locations
 ~~~
 
-Gunakan `alter` untuk menambahkan stok gudang dan mengganti nama kolom lama `stock` menjadi `stock_etalase`. Dengan demikian nilai stok yang sudah ada tetap menjadi stok etalase:
+Gunakan `alter` hanya untuk menambahkan kolom baru `stock_etalase`. **Pertahankan kolom database `stock` yang sudah dibuat pada Bab 3; mulai bab ini kolom tersebut berarti saldo stok gudang.** Jangan rename atau drop kolom `stock`.
 
 ~~~rust
 use laravel::db::Transaction;
@@ -26,12 +26,13 @@ use laravel::db::Transaction;
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("products", |table| {
-            table.integer("stock_gudang").default(0);
-            table.rename_column("stock", "stock_etalase");
+            table.integer("stock_etalase").default(0);
         })
         .await
 }
 ~~~
+
+Migration ini mempertahankan semua nilai `products.stock` yang sudah ada sebagai stok gudang. Kolom `stock_etalase` baru dimulai dari nol. Petugas gudang kemudian memindahkan barang ke etalase melalui handler `send_to_etalase`; jangan menyalin atau memindahkan saldo secara otomatis saat migration.
 
 ## 🧱 Update Model Product
 
@@ -46,8 +47,8 @@ pub struct Product {
     pub category: Option<String>,
     pub price: i64,
     pub member_discount: i64,
+    pub stock: i64,
     #[default]
-    pub stock_gudang: i64,
     pub stock_etalase: i64,
     pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -55,7 +56,7 @@ pub struct Product {
 }
 ~~~
 
-Pertahankan import `model` dan `Timestamp` serta semua field yang sudah ada. Hapus field `stock` karena kolomnya telah diubah namanya oleh migration.
+Pertahankan field `stock` dari Bab 3; field tersebut adalah saldo gudang. Tambahkan `stock_etalase` sebagai kolom baru dengan default nol. Frasa "Stok Gudang" hanya label pada antarmuka; properti model dan kolom database tetap bernama `stock`.
 
 ## 🧾 Model StockMovement
 
@@ -171,7 +172,7 @@ pub async fn receive(
         };
 
         update!(product {
-            stock_gudang += input.quantity,
+            stock += input.quantity,
         })
         .await?;
 
@@ -207,12 +208,12 @@ pub async fn send_to_etalase(
             laravel::abort!(404);
         };
 
-        if product.stock_gudang < input.quantity {
+        if product.stock < input.quantity {
             laravel::abort!(422, "Stok gudang tidak cukup.");
         }
 
         update!(product {
-            stock_gudang -= input.quantity,
+            stock -= input.quantity,
             stock_etalase += input.quantity,
         })
         .await?;
@@ -309,6 +310,107 @@ pub async fn adjust(
 
 Contoh ini mencatat penarikan stok dari etalase, misalnya barang rusak. Jika kelak perlu penyesuaian stok gudang, buat operasi terpisah dengan otorisasi dan lokasi yang eksplisit; jangan menerima nama kolom atau lokasi sembarang dari request.
 
+## 🖥️ View Gudang dan Etalase
+
+Handler `gudang::index` dan `etalase::index` mengirim variabel `products`. Buat kedua template berikut. Saldo gudang dibaca dari `product.stock`, tetapi label yang ditampilkan adalah **Stok Gudang**.
+
+### Halaman gudang
+
+Buat `resources/views/gudang/index.html`:
+
+~~~html
+{% extends "layouts.app" %}
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">Terima barang ke gudang dan pindahkan persediaan ke etalase.</p>
+</div>
+<div class="card card-border bg-base-100 shadow-sm">
+    <div class="card-body p-0">
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead><tr><th>Produk</th><th>Stok Gudang</th><th>Stok Etalase</th><th>Penerimaan</th><th>Pemindahan</th></tr></thead>
+                <tbody>
+                {% for product in products %}
+                    <tr>
+                        <td><div class="font-semibold">{{ product.name }}</div><div class="text-xs text-base-content/60">{{ product.sku }}</div></td>
+                        <td class="font-semibold">{{ product.stock }}</td>
+                        <td>{{ product.stock_etalase }}</td>
+                        <td>
+                            <form method="POST" action="{{ route("gudang::receive") }}" class="flex min-w-48 flex-col gap-2">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <input class="input input-bordered input-sm" type="number" name="quantity" min="1" step="1" required placeholder="Jumlah diterima">
+                                <input class="input input-bordered input-sm" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
+                                <button class="btn btn-primary btn-sm" type="submit">Terima barang</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ route("gudang::send_to_etalase") }}" class="flex min-w-48 flex-col gap-2">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <input class="input input-bordered input-sm" type="number" name="quantity" min="1" max="{{ product.stock }}" step="1" required placeholder="Jumlah dipindahkan">
+                                <input class="input input-bordered input-sm" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
+                                <button class="btn btn-outline btn-sm" type="submit">Pindahkan ke etalase</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="py-10 text-center text-base-content/60">Belum ada produk.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+~~~
+
+### Halaman etalase
+
+Buat `resources/views/etalase/index.html`:
+
+~~~html
+{% extends "layouts.app" %}
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">Pantau stok etalase dan catat barang yang ditarik dari area penjualan.</p>
+</div>
+<div class="card card-border bg-base-100 shadow-sm">
+    <div class="card-body p-0">
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead><tr><th>Produk</th><th>Stok Gudang</th><th>Stok Etalase</th><th>Penyesuaian</th></tr></thead>
+                <tbody>
+                {% for product in products %}
+                    <tr>
+                        <td><div class="font-semibold">{{ product.name }}</div><div class="text-xs text-base-content/60">{{ product.sku }}</div></td>
+                        <td>{{ product.stock }}</td>
+                        <td class="font-semibold">{{ product.stock_etalase }}</td>
+                        <td>
+                            <form method="POST" action="{{ route("etalase::adjust") }}" class="flex min-w-48 flex-col gap-2">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <input class="input input-bordered input-sm" type="number" name="quantity" min="1" max="{{ product.stock_etalase }}" step="1" required placeholder="Jumlah ditarik">
+                                <input class="input input-bordered input-sm" type="text" name="note" maxlength="500" placeholder="Alasan penyesuaian">
+                                <button class="btn btn-warning btn-sm" type="submit">Catat penyesuaian</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="py-10 text-center text-base-content/60">Belum ada produk.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+~~~
+
+Kedua template mewarisi `layouts.app`, menggunakan nama properti model yang sebenarnya, dan menyertakan CSRF token pada setiap form POST. `product.stock` selalu diberi label "Stok Gudang"; teks label tidak mengubah nama properti database.
+
 ## 📉 Update Kasir — Kurangi Stok Etalase
 
 Di `kasir::store_order` dari Bab 9, ubah pemeriksaan stok menjadi `stock_etalase`. Pada loop item order, pola intinya:
@@ -336,45 +438,26 @@ create!(StockMovement {
 .await?;
 ~~~
 
-Letakkan operasi ini di dalam transaksi yang sama dengan pembuatan order dan order items. Jangan mengurangi `stock_gudang` saat transaksi kasir. Jika stok etalase tidak cukup, tolak transaksi; jangan memaksa stok menjadi nol menggunakan `max(0)`.
+Letakkan operasi ini di dalam transaksi yang sama dengan pembuatan order dan order items. Jangan mengurangi `stock` saat transaksi kasir. Jika stok etalase tidak cukup, tolak transaksi; jangan memaksa stok menjadi nol menggunakan `max(0)`.
 
-## 🌱 Update Seeder Produk
+## 🌱 Dampak pada Seeder Produk
 
-Karena model `Product` tidak lagi memiliki field `stock`, perbarui semua ekspresi `create!` pada `database/seeders/product_seeder.rs`. Nilai stok awal yang sebelumnya disimpan pada `stock` kini menjadi stok etalase:
+**Jangan mengubah nama field `stock` pada seeder Bab 3 dan jangan memindahkan nilai stok contoh ke `stock_etalase`.** Data awal yang sebelumnya berada pada satu kolom tetap disimpan sebagai saldo gudang. Field `stock_etalase` baru memiliki default nol dari migration dan atribut `#[default]` pada model.
 
-~~~rust
-Product {
-    sku: "BRS-5KG",
-    name: "Beras 5kg",
-    category: Some("Sembako"),
-    price: 68_000,
-    member_discount: 0,
-    stock_gudang: 0,
-    stock_etalase: 50,
-    published_at: Some(laravel::now()),
-}
-~~~
+Dengan demikian, seeder Bab 3 tetap menggunakan bentuk `stock: 50`, `stock: 20`, dan seterusnya. Setelah migration, petugas memindahkan barang dari gudang ke etalase melalui proses `send_to_etalase`. Proses tersebut sekaligus membuat catatan `StockMovement` bertipe `move`. Jangan mengedit data produk secara manual hanya untuk menyesuaikan nama kolom.
 
-Terapkan perubahan yang sama pada produk contoh lainnya. Field `stock_gudang` memiliki default database nol; ditulis eksplisit di sini agar pembagian stok awal terlihat jelas.
+## 🧾 Update Handler dan Form Admin Produk
 
-## 🧾 Update Form Admin Produk
+Handler `admin_products` tetap membaca saldo gudang melalui properti model `stock`. Namun setelah ledger `stock_movements` tersedia, **form CRUD produk tidak boleh menjadi jalur untuk mengubah saldo persediaan secara langsung**. Semua perubahan saldo dilakukan melalui handler gudang agar tercatat.
 
-Form CRUD Bab 8 sebelumnya mengelola field `stock`. Setelah perubahan model, ubah field input admin menjadi `stock_gudang`. Produk baru mulai dengan stok etalase nol:
+Pada `src/http/handlers/admin_products.rs`:
 
-~~~rust
-#[laravel::input(fills = Product)]
-#[validate(authenticated)]
-pub struct StoreProduct {
-    // field SKU, nama, kategori, harga normal, dan potongan member tetap sama
-    #[validate(required, min_value(0))]
-    pub stock_gudang: i64,
-}
-~~~
-
-Pada handler create, isi `stock_etalase` secara eksplisit dan gunakan fill struct untuk field yang diizinkan:
+1. Hapus field `pub stock: i64` dari `StoreProduct` dan `UpdateProduct`. Pertahankan field SKU, nama, kategori, harga, dan diskon member.
+2. Saat membuat produk, tetapkan saldo gudang dan etalase awal ke nol:
 
 ~~~rust
 create!(Product {
+    stock: 0,
     stock_etalase: 0,
     published_at: None,
     ..input
@@ -382,9 +465,30 @@ create!(Product {
 .await?;
 ~~~
 
-Untuk form edit, gunakan `stock_gudang`. Jangan izinkan form admin mengubah stok etalase karena itu dikelola oleh alur gudang/etalase.
+3. Handler `update` tetap memakai `update!(product { ..input })`; karena struct `UpdateProduct` tidak memiliki field `stock`, perubahan informasi katalog tidak dapat mengubah saldo gudang di luar ledger.
 
-Pada view katalog dan detail produk, ganti tampilan `product.stock` menjadi `product.stock_etalase`.
+Pada `resources/views/admin/products/create.html`, hapus fieldset "Stok awal" yang mengirim `name="stock"`. Ganti dengan keterangan:
+
+~~~html
+<div role="status" class="alert alert-info md:col-span-2">
+    <span>Saldo awal stok gudang dan etalase dimulai dari 0. Catat penerimaan barang melalui menu Gudang agar perubahan stok masuk ke ledger.</span>
+</div>
+~~~
+
+Pada halaman edit atau daftar produk, tampilkan saldo secara read-only dengan label antarmuka:
+
+~~~html
+<div>
+    <span class="text-sm text-base-content/60">Stok Gudang</span>
+    <p class="font-semibold">{{ product.stock }}</p>
+</div>
+<div>
+    <span class="text-sm text-base-content/60">Stok Etalase</span>
+    <p class="font-semibold">{{ product.stock_etalase }}</p>
+</div>
+~~~
+
+Perhatikan perbedaannya: nama properti tetap `product.stock`, sedangkan teks yang terlihat oleh pengguna adalah "Stok Gudang". Pada view katalog publik dan detail produk, tampilkan `product.stock_etalase`, sebab pelanggan hanya dapat membeli barang yang sudah berada di etalase.
 
 ## 🧾 Riwayat Pergerakan Stok
 
@@ -463,6 +567,22 @@ route
 
 Pastikan nilai role yang dibuat oleh seeder sama persis dengan nilai yang diperiksa middleware.
 
+Perbarui navbar pada `resources/views/layouts/app.html` (layout Bab 2 yang diperbarui pada Bab 6). Tambahkan tautan dalam blok `{% if user %}` sesuai role:
+
+~~~html
+{% if user.role == "gudang" or user.role == "admin" %}
+    <a href="{{ route("gudang::index") }}" class="btn btn-ghost btn-sm">Gudang</a>
+{% endif %}
+{% if user.role == "penata_barang" or user.role == "admin" %}
+    <a href="{{ route("etalase::index") }}" class="btn btn-ghost btn-sm">Etalase</a>
+{% endif %}
+{% if user.role == "gudang" or user.role == "penata_barang" or user.role == "admin" %}
+    <a href="{{ route("stock_history::index") }}" class="btn btn-ghost btn-sm">Riwayat Stok</a>
+{% endif %}
+~~~
+
+Ini hanya mengatur visibilitas tautan; otorisasi tetap ditegakkan oleh middleware pada masing-masing route.
+
 View dapat membaca `m.type` untuk nilai kolom yang berasal dari field Rust `r#type`. Jika akses atribut tersebut bentrok dengan parser template, gunakan akses item `m["type"]`.
 
 Buat `resources/views/stock_history/index.html` dengan komponen tabel daisyUI:
@@ -527,8 +647,8 @@ npm run dev
 
 Uji alur berikut:
 
-- Barang masuk menambah `stock_gudang` dan mencatat `in`.
-- Pemindahan mengurangi `stock_gudang`, menambah `stock_etalase`, dan mencatat `move`.
+- Barang masuk menambah `stock` dan mencatat `in`.
+- Pemindahan mengurangi `stock`, menambah `stock_etalase`, dan mencatat `move`.
 - Penjualan mengurangi `stock_etalase` dan mencatat `sale`.
 - Penyesuaian mengurangi stok etalase dan mencatat `adjustment`.
 - Role yang tidak berhak menerima 403.
@@ -536,7 +656,7 @@ Uji alur berikut:
 
 ## 🧯 Catatan Jebakan
 
-- **Field `stock` tidak ditemukan** — update seluruh handler/view ke `stock_gudang` atau `stock_etalase`.
+- **Field `stock` tidak ditemukan** — update seluruh handler/view ke `stock` atau `stock_etalase`.
 - **Ledger tidak konsisten** — update stok dan insert `StockMovement` harus berada dalam transaksi yang sama.
 - **Stok menjadi negatif** — periksa ketersediaan sebelum update.
 - **Foreign key migration gagal** — pastikan tabel `products` dan `users` telah tersedia.

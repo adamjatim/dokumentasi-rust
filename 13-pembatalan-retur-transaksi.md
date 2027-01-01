@@ -161,7 +161,7 @@ pub async fn cancel_order(
             laravel::abort!(422, "Order tidak dapat dibatalkan.");
         }
 
-        let mut items = OrderItem::query()
+        let items = OrderItem::query()
             .filter(OrderItem::order_id.eq(current.id))
             .order_by(OrderItem::product_id.asc())
             .get()

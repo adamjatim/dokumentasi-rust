@@ -238,7 +238,7 @@ Form yang dikirim ke route `web` wajib menyertakan `csrf_field()`. Untuk menampi
 
 ## 🧩 Route Autentikasi
 
-Tambahkan route pada `src/routes/web.rs`. Pertahankan route Welcome atau route katalog yang sudah ada:
+Route autentikasi dipisahkan ke modul domain tersendiri. Buat **src/routes/web/auth.rs**:
 
 ~~~rust
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
@@ -260,7 +260,24 @@ pub fn routes(route: &mut Router) {
 }
 ~~~
 
-Jika file route sudah memiliki route katalog, cukup gabungkan dua grup di atas ke fungsi yang ada; jangan mengganti seluruh file.
+Setelah file tersebut dibuat, buka **src/routes/web.rs**. Tambahkan deklarasi **mod auth;** di dekat **mod catalog;**, lalu panggil **auth::routes(route);** dari aggregator yang sudah dibuat pada Bab 2. Bentuk aggregator untuk tahap ini:
+
+~~~rust
+mod auth;
+mod catalog;
+
+use laravel::prelude::*;
+
+pub fn routes(route: &mut Router) {
+    catalog::routes(route);
+    auth::routes(route);
+
+    // Fallback harus tetap menjadi pendaftaran terakhir.
+    route.fallback(async || laravel::abort(404));
+}
+~~~
+
+Jika modul katalog atau fallback sudah ada, jangan menyalin ulang deklarasinya. Cukup tambahkan modul autentikasi satu kali dan panggil fungsinya satu kali. Bab berikutnya akan menambahkan modul route Dashboard dan Admin dengan pola yang sama.
 
 Logout menggunakan POST, bukan GET, karena mengubah state session. Form logout harus menyertakan CSRF token.
 

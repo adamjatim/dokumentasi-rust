@@ -88,7 +88,7 @@ Sesuaikan status guest dengan middleware yang digunakan. Jika route memakai `Aut
 
 ## 📦 Invariant bisnis yang wajib diuji
 
-### 0. Konsistensi dua lokasi stok
+### Kontrak skema dua lokasi stok
 
 Gunakan satu kontrak nama kolom di seluruh aplikasi:
 

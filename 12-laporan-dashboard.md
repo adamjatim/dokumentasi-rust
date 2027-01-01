@@ -53,10 +53,6 @@ use serde::Serialize;
 ### Pendapatan dan jumlah order
 
 ```rust
-use laravel::db::{self, col};
-use laravel::time::Timestamp;
-use serde::Serialize;
-
 pub async fn sales_totals(
     start_at: Timestamp,
     end_at: Timestamp,
@@ -93,7 +89,7 @@ Contoh ini menetapkan pendapatan POS pada status `completed` dan pendapatan onli
 
 ### Produk terlaris
 
-Tempatkan helper laporan `sales_totals` dan `top_products` pada **src/http/handlers/manager_reports.rs**. File ini berisi query/report helper; handler dashboard yang merender MiniJinja dapat memanggil fungsi-fungsi tersebut dan mengirim hasilnya melalui `data!`. Ekspor modul `manager_reports` satu kali pada `src/http/handlers/mod.rs`.
+Tambahkan DTO dan fungsi `top_products` berikut ke file `manager_reports.rs` yang sama. Jangan mengulang import yang sudah diletakkan di bagian awal Query Agregasi. Pastikan modul `manager_reports` diekspor satu kali pada `src/http/handlers/mod.rs`.
 
 DTO hasil query harus mendukung dua hal: `db::FromRow` untuk pemetaan baris hasil database dan `Serialize` agar dapat dikirim ke view MiniJinja. Gunakan bentuk berikut:
 

@@ -57,6 +57,8 @@ Gunakan tipe yang sama dengan model dan schema yang sudah dipakai proyek. Jika `
 
 Keranjang online harus terpisah dari keranjang kasir. Gunakan key session berbeda, misalnya `online_cart` dan `pos_cart`.
 
+**Lokasi semua potongan kode pada bagian ini adalah `src/http/handlers/online_cart.rs`.** Buat file tersebut jika belum ada. Urutkan isinya seperti ini: (1) seluruh `use` di bagian paling atas, (2) struct `CartItem`, (3) helper `read_cart` dan `write_cart`, lalu (4) input struct dan handler `show`, `add`, `update`, serta `remove` pada subbagian **Handler keranjang online** di bawah. Jadi, tiga potongan kode pada bagian ini adalah sambungan dari satu file yang sama, bukan file terpisah. Jangan menaruh helper session di `orders.rs`.
+
 Contoh struktur data keranjang:
 
 ```rust
@@ -89,7 +91,7 @@ Simpan hanya ID produk dan quantity. Harga, nama, status publikasi, dan ketersed
 
 ### Handler keranjang online
 
-Tambahkan input dan handler berikut ke `src/http/handlers/online_cart.rs`. Session hanya menyimpan ID produk dan jumlah; data harga ditampilkan dari database.
+**Lanjutkan file `src/http/handlers/online_cart.rs` yang sama.** Setelah import, `CartItem`, `read_cart`, dan `write_cart` di atas, tambahkan input struct dan seluruh handler di bawah ini. Jangan mengulang deklarasi import yang sudah ada di bagian atas file. Session hanya menyimpan ID produk dan jumlah; data harga ditampilkan dari database.
 
 ```rust
 #[derive(Serialize)]

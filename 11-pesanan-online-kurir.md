@@ -451,6 +451,10 @@ pub async fn show(
         "admin" => true,
         "member" => order.user_id == user.id as i64,
         "kurir" => order.courier_id == Some(user.id as i64),
+        "kasir" => {
+            (order.order_type == "pos" && order.status == "completed")
+                || (order.order_type == "online" && order.status == "delivered")
+        }
         _ => false,
     };
 
@@ -473,6 +477,19 @@ pub async fn show(
             && (user.role == "admin"
                 || (user.role == "kurir" && order.courier_id == Some(user.id as i64)));
 
+    let can_cancel =
+        order.order_type == "online"
+            && order.status == "pending"
+            && (user.role == "admin"
+                || (user.role == "member" && order.user_id == user.id as i64));
+
+    let return_eligible =
+        (order.order_type == "pos" && order.status == "completed")
+            || (order.order_type == "online" && order.status == "delivered");
+
+    let can_receive_return =
+        return_eligible && (user.role == "admin" || user.role == "kasir");
+
     let couriers: Vec<CourierOption> = if can_assign_courier {
         db::table("users")
             .select(["id", "name"])
@@ -491,6 +508,8 @@ pub async fn show(
         couriers,
         can_assign_courier,
         can_manage_delivery,
+        can_cancel,
+        can_receive_return,
     }))
 }
 ~~~

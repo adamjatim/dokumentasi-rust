@@ -93,9 +93,9 @@ Contoh ini menetapkan pendapatan POS pada status `completed` dan pendapatan onli
 
 ### Produk terlaris
 
-Tempatkan helper laporan \`sales_totals\` dan \`top_products\` pada **src/http/handlers/manager_reports.rs**. File ini berisi query/report helper; handler dashboard yang merender MiniJinja dapat memanggil fungsi-fungsi tersebut dan mengirim hasilnya melalui \`data!\`. Ekspor modul \`manager_reports\` satu kali pada \`src/http/handlers/mod.rs\`.
+Tempatkan helper laporan `sales_totals` dan `top_products` pada **src/http/handlers/manager_reports.rs**. File ini berisi query/report helper; handler dashboard yang merender MiniJinja dapat memanggil fungsi-fungsi tersebut dan mengirim hasilnya melalui `data!`. Ekspor modul `manager_reports` satu kali pada `src/http/handlers/mod.rs`.
 
-DTO hasil query harus mendukung dua hal: \`db::FromRow\` untuk pemetaan baris hasil database dan \`Serialize\` agar dapat dikirim ke view MiniJinja. Gunakan bentuk berikut:
+DTO hasil query harus mendukung dua hal: `db::FromRow` untuk pemetaan baris hasil database dan `Serialize` agar dapat dikirim ke view MiniJinja. Gunakan bentuk berikut:
 
 ~~~rust
 #[derive(Debug, db::FromRow, Serialize)]
@@ -138,11 +138,11 @@ pub async fn top_products(
 
 Beberapa hal yang perlu diperhatikan:
 
-- Query hanya menghitung transaksi yang dianggap selesai oleh aturan aplikasi: POS dengan status \`completed\`, serta pesanan online dengan status \`delivered\`. Order online yang masih \`pending\` atau \`shipping\` tidak masuk ranking.
-- Agregasi dikelompokkan berdasarkan \`oi.product_id\` dan nama produk saat ini dari tabel \`products\`. Dengan demikian, perubahan nama produk tidak memecah satu produk menjadi beberapa baris ranking hanya karena \`order_items.product_name\` menyimpan snapshot nama lama.
-- \`quantity_sold\` adalah jumlah unit yang dibeli sebelum retur, sedangkan \`gross_sales\` adalah penjumlahan subtotal order item sebelum pengembalian dana. Bab 12 belum mengurangi retur karena tabel \`returns\` baru diperkenalkan pada Bab 13 dan mekanisme refund uang berada di luar cakupan tutorial.
-- \`order_by(col("quantity_sold").desc())\` mengurutkan hasil dari unit terbanyak. Kolom ID menjadi pengurutan kedua agar urutan hasil konsisten ketika jumlah terjual sama.
-- \`ProductSales\` dan seluruh field-nya dibuat publik karena tipe tersebut dikembalikan oleh helper publik dan digunakan oleh handler dashboard.
+- Query hanya menghitung transaksi yang dianggap selesai oleh aturan aplikasi: POS dengan status `completed`, serta pesanan online dengan status `delivered`. Order online yang masih `pending` atau `shipping` tidak masuk ranking.
+- Agregasi dikelompokkan berdasarkan `oi.product_id` dan nama produk saat ini dari tabel `products`. Dengan demikian, perubahan nama produk tidak memecah satu produk menjadi beberapa baris ranking hanya karena `order_items.product_name` menyimpan snapshot nama lama.
+- `quantity_sold` adalah jumlah unit yang dibeli sebelum retur, sedangkan `gross_sales` adalah penjumlahan subtotal order item sebelum pengembalian dana. Bab 12 belum mengurangi retur karena tabel `returns` baru diperkenalkan pada Bab 13 dan mekanisme refund uang berada di luar cakupan tutorial.
+- `order_by(col("quantity_sold").desc())` mengurutkan hasil dari unit terbanyak. Kolom ID menjadi pengurutan kedua agar urutan hasil konsisten ketika jumlah terjual sama.
+- `ProductSales` dan seluruh field-nya dibuat publik karena tipe tersebut dikembalikan oleh helper publik dan digunakan oleh handler dashboard.
 
 
 ## 🕒 Rentang Waktu dan Timestamp

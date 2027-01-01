@@ -391,7 +391,12 @@ use crate::http::middleware::require_role;
 
 pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
-        route.post("/pesanan/{order}/cancel", order_actions::cancel_order);
+        route
+            .prefix("/pesanan")
+            .middleware(require_role::require_role(&["member", "admin"]))
+            .group(|route| {
+                route.post("/{order}/cancel", order_actions::cancel_order);
+            });
 
         route
             .prefix("/admin")

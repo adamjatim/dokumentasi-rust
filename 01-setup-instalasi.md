@@ -242,7 +242,7 @@ Beberapa file yang perlu dikenali:
 | src/main.rs | Entry point executable |
 | src/lib.rs | Deklarasi modul library aplikasi |
 | src/app.rs | Perakitan aplikasi: routing, middleware, migration, dan konfigurasi |
-| src/routes/ | Definisi route aplikasi |
+| src/routes/ | Route aplikasi; `web.rs` menjadi aggregator dan `web/` menyimpan modul route per domain |
 | src/http/handlers/ | Handler untuk menangani request |
 | src/http/middleware/ | Middleware HTTP |
 | src/models/ | Model dan representasi domain |

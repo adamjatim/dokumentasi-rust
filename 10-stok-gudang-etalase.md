@@ -70,6 +70,7 @@ pub struct Product {
     pub name: String,
     pub category: Option<String>,
     pub price: i64,
+    #[default]
     pub member_discount: i64,
     pub stock: i64,
     #[default]
@@ -474,11 +475,33 @@ create!(StockMovement {
 
 Letakkan operasi ini di dalam transaksi yang sama dengan pembuatan order dan order items. Jangan mengurangi `stock` saat transaksi kasir. Jika stok etalase tidak cukup, tolak transaksi; jangan memaksa stok menjadi nol menggunakan `max(0)`.
 
-## 🌱 Dampak pada Seeder Produk
+## 🌱 Sinkronisasi Seeder Produk
 
-**Jangan mengubah nama field `stock` pada seeder Bab 3 dan jangan memindahkan nilai stok contoh ke `stock_etalase`.** Data awal yang sebelumnya berada pada satu kolom tetap disimpan sebagai saldo gudang. Field `stock_etalase` baru memiliki default nol dari migration dan atribut `#[default]` pada model.
+Perubahan model `Product` harus diikuti pembaruan seluruh initializer `Product { ... }` pada `database/seeders/product_seeder.rs`. **Lakukan pembaruan source ini meskipun database yang sudah ada tidak perlu di-seed ulang.** Macro `create!` memeriksa kelengkapan kolom model ketika source dikompilasi.
 
-Dengan demikian, seeder Bab 3 tetap menggunakan bentuk `stock: 50`, `stock: 20`, dan seterusnya. Setelah migration, petugas memindahkan barang dari gudang ke etalase melalui proses `send_to_etalase`. Proses tersebut sekaligus membuat catatan `StockMovement` bertipe `move`. Jangan mengedit data produk secara manual hanya untuk menyesuaikan nama kolom.
+Pada setiap satu dari 25 produk, pastikan dua field berikut ditulis eksplisit:
+
+- Tambahkan `member_discount: 0,` tepat setelah `price`.
+- Tambahkan `stock_etalase: 0,` tepat setelah `stock`.
+
+Contoh bentuk akhir satu initializer:
+
+~~~rust
+Product {
+    sku: "BRS-5KG",
+    name: "Beras Premium 5kg",
+    category: Some("Sembako"),
+    price: 68_000,
+    member_discount: 0,
+    stock: 50,
+    stock_etalase: 0,
+    published_at: Some(laravel::now()),
+}
+~~~
+
+Terapkan dua field tambahan tersebut pada **semua 25 produk**, termasuk produk draft. Pertahankan setiap SKU, nama, kategori, harga, nilai `stock`, dan status publikasi yang sudah ada. Jangan mengganti `stock` menjadi nama lain dan jangan memindahkan stok awal ke `stock_etalase`.
+
+Kolom `member_discount` dan `stock_etalase` memiliki default database nol serta atribut `#[default]` pada model. Nilai eksplisit pada seeder tetap dipakai agar data awal terdokumentasi jelas dan initializer tidak bergantung pada default yang mungkin belum tercantum di model lokal. **Jangan menjalankan ulang seeder pada database yang sudah berisi produk hanya untuk menyelesaikan error compile.**
 
 ## 🧾 Update Handler dan Form Admin Produk
 

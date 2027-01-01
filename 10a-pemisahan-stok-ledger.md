@@ -548,7 +548,7 @@ Halaman detail produk pada Bab 7 dibuat sebelum stok gudang dan etalase dipisahk
 </div>
 ~~~
 
-Ganti kedua ekspresi `product.stock` pada template detail Bab 7 dengan `product.stock_etalase`, termasuk badge ketersediaan dan nilai pada panel informasi. Setelah perubahan, pencarian `product.stock` pada **resources/views/products/show.html** seharusnya tidak menemukan akses saldo gudang. Nilai `stock` hanya ditampilkan pada antarmuka internal dengan label **Stok Gudang**; halaman publik memakai **Stok etalase**.
+Ganti kedua ekspresi `product.stock` pada template detail Bab 7 dengan `product.stock_etalase`, termasuk badge ketersediaan dan nilai pada panel informasi. Setelah perubahan, pastikan tidak ada akses properti `product.stock` secara langsung pada **resources/views/products/show.html**; properti stok yang boleh dirujuk di template publik hanya `product.stock_etalase`. Nilai `stock` hanya ditampilkan pada antarmuka internal dengan label **Stok Gudang**; halaman publik memakai **Stok etalase**.
 
 
 ## ✅ Ringkasan Bab 10a

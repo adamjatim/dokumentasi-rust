@@ -326,7 +326,7 @@ pub use product_seeder::products;
 
 Direktori `database/seeders` sudah dipasang sebagai modul `seeders` oleh skeleton melalui `src/lib.rs`. Laravel menemukan fungsi yang diberi atribut `#[seeder]` setelah modulnya dikompilasi. Re-export `products` diperlukan jika seeder default akan memanggilnya.
 
-Seeder produk dapat dijalankan secara terpisah dengan `laravel db:seed products`, atau dipanggil dari seeder default. Untuk alur tutorial yang konsisten, gunakan seeder default: fungsi `database()` memanggil `products().await?`. Akun uji akan ditambahkan pada Bab 6 ke fungsi `database()` yang sama melalui `demo_users().await?`; jangan membuat fungsi `database()` kedua.
+Seeder produk dipanggil oleh seeder default: fungsi `database()` memanggil `products().await?`. Akun uji akan ditambahkan pada Bab 6 ke fungsi `database()` yang sama melalui `demo_users().await?`; jangan membuat fungsi `database()` kedua.
 
 Buka `database/seeders/mod.rs` yang sudah disediakan skeleton. **Jangan membuat `database.rs` atau fungsi `database()` kedua.** Setelah modul produk didaftarkan dan fungsi `products` di-re-export, tambahkan pemanggilannya ke fungsi default yang sudah ada:
 
@@ -341,7 +341,7 @@ pub async fn database() -> laravel::Result<()> {
 }
 ~~~
 
-Untuk alur utama tutorial, jalankan `laravel db:seed` setelah fungsi default didaftarkan. Perintah terpisah `laravel db:seed products` hanya digunakan jika memang ingin menjalankan seeder produk saja, bukan setelah seeder default yang sudah memanggilnya.
+Untuk alur tutorial, jangan menjalankan seeder secara terpisah. Setelah fungsi default didaftarkan, jalankan `laravel migrate:fresh --seed` agar database dibangun ulang dan seeder default dijalankan tepat satu kali.
 
 ## 🚀 Jalankan Migration dan Seeder
 

@@ -184,13 +184,13 @@ Pertahankan deklarasi modul lain yang sudah ada dan jangan menduplikasi deklaras
 
 ## 🧭 Route Admin
 
-Tambahkan grup ini pada `src/routes/web.rs`:
+Perbarui grup `/admin` yang sudah dibuat pada Bab 6 di `src/routes/web.rs`. **Ganti grup `/admin` lama secara keseluruhan; jangan menambahkan grup `/admin` kedua.** Pertahankan middleware `Authenticate` dan `require_role`, lalu gunakan konfigurasi lengkap berikut:
 
 ~~~rust
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin_products, dashboard, published_products};
+use crate::http::handlers::{admin_products, published_products};
 use crate::http::middleware::require_role;
 
 route
@@ -198,7 +198,7 @@ route
     .middleware(Authenticate)
     .middleware(require_role::require_role(&["admin", "editor"]))
     .group(|route| {
-        route.get("/", dashboard::show);
+        route.redirect("/", "/admin/products");
         route.get("/products", admin_products::index);
         route.get("/products/create", admin_products::create);
         route.post("/products", admin_products::store);
@@ -210,7 +210,7 @@ route
     });
 ~~~
 
-Route root `/admin` memakai `dashboard::show` yang sudah dibuat pada Bab 6; jangan mengimpor atau memanggil `admin::index` karena modul tersebut belum didefinisikan. Middleware `Authenticate` menjaga guest, sedangkan middleware `require_role` memeriksa admin/editor.
+Route root `/admin` melakukan redirect HTTP 302 ke `/admin/products`, sehingga tidak memakai ulang handler `dashboard::show` yang sudah terdaftar pada `/dashboard`. Karena grup ini menggantikan placeholder Bab 6, jangan mempertahankan atau menambahkan grup `/admin` lama secara paralel. Middleware `Authenticate` menjaga guest, sedangkan middleware `require_role` memeriksa admin/editor.
 
 ## 🎨 Form dan CSRF
 

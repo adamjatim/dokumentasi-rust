@@ -173,6 +173,7 @@ Uji handler `orders::show` dan view `resources/views/orders/show.html`:
 - Admin dapat membuka detail order.
 - Form penugasan kurir hanya muncul untuk admin pada order online berstatus `pending`.
 - Tombol mulai pengiriman/konfirmasi diterima hanya muncul untuk admin atau kurir yang berhak dan sesuai status order.
+- Order POS tidak dapat diubah menjadi `shipping` atau `delivered`, termasuk melalui request HTTP langsung.
 - Nama produk, harga, jumlah, subtotal, dan total di halaman detail berasal dari snapshot `order_items` serta `orders`, bukan harga produk terkini.
 
 Uji helper `manager_reports::top_products` dengan dataset terisolasi:

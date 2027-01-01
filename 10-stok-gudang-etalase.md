@@ -185,7 +185,7 @@ pub async fn receive(
         laravel::abort!(401);
     };
 
-    laravel::db::transaction_with_attempts(3, async |tx| {
+    laravel::db::transaction_with_attempts(3, async |_tx| {
         let Some(mut product) = Product::query()
             .filter(Product::id.eq(input.product_id))
             .lock_for_update()
@@ -228,7 +228,12 @@ pub async fn send_to_etalase(
     };
 
     laravel::db::transaction_with_attempts(3, async |tx| {
-        let Some(mut product) = Product::find(input.product_id).await? else {
+        let Some(mut product) = Product::query()
+            .filter(Product::id.eq(input.product_id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
             laravel::abort!(404);
         };
 
@@ -298,8 +303,13 @@ pub async fn adjust(
         laravel::abort!(401);
     };
 
-    db::transaction(async |_tx| {
-        let Some(mut product) = Product::find(input.product_id).await? else {
+    db::transaction_with_attempts(3, async |_tx| {
+        let Some(mut product) = Product::query()
+            .filter(Product::id.eq(input.product_id))
+            .lock_for_update()
+            .first()
+            .await?
+        else {
             laravel::abort!(404);
         };
 

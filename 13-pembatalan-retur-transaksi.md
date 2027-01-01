@@ -64,15 +64,6 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 Tabel ini tidak membutuhkan `updated_at` jika record retur diperlakukan sebagai catatan audit yang tidak diedit. Foreign key default membatasi penghapusan record yang masih dirujuk; pertahankan kebijakan ini agar data historis transaksi tidak hilang.
 
-Setelah migration `create_orders_table` dan `create_returns_table`, model, handler, serta seeder tidak lagi memiliki perubahan skema tertunda, jalankan:
-
-~~~bash
-cargo check
-laravel migrate:fresh --seed
-~~~
-
-Perintah ini menghapus seluruh data pada database development yang dipilih, membangun ulang semua tabel dari migration, lalu menjalankan seeder. Gunakan hanya pada database tutorial/development; jangan pernah pada database produksi atau database yang datanya ingin dipertahankan.
-
 Buat model `src/models/returns.rs`:
 
 ```rust
@@ -486,6 +477,17 @@ Jika stok tidak cukup untuk salah satu item, kembalikan error dari closure trans
 - Jika item kedua checkout gagal, order dan perubahan item pertama ikut rollback.
 
 Rincian pola testing ada di [Bab 14](./14-testing.md).
+
+## 🚀 Verifikasi
+
+Setelah seluruh perubahan migration, model, handler, dan view pada Bab 13 selesai, jalankan:
+
+~~~bash
+cargo check
+laravel migrate:fresh --seed
+~~~
+
+Perintah ini menghapus seluruh data pada database development yang dipilih, membangun ulang semua tabel dari migration, lalu menjalankan seeder. Gunakan hanya pada database tutorial/development; jangan pernah pada database produksi atau database yang datanya ingin dipertahankan.
 
 ## 🧯 Catatan Jebakan
 

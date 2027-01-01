@@ -492,7 +492,7 @@ Buat resources/views/kasir/index.html:
                                     <label class="sr-only" for="quantity-{{ row.product_id }}">Jumlah {{ row.name }}</label>
                                     <input
                                         id="quantity-{{ row.product_id }}"
-                                        class="input input-bordered input-sm w-20"
+                                        class="input input-sm w-20"
                                         type="number"
                                         name="quantity"
                                         min="0"

@@ -12,31 +12,18 @@ Bab ini memisahkan dua lokasi stok dan membuat ledger `stock_movements` agar set
 
 ## 🗄️ Migration — Pisahkan Stok
 
-Buat migration:
-
-~~~bash
-laravel make:migration split_product_stock_locations
-~~~
-
-Gunakan `alter` hanya untuk menambahkan kolom baru `stock_etalase`. **Pertahankan kolom database `stock` yang sudah dibuat pada Bab 3; mulai bab ini kolom tersebut berarti saldo stok gudang.** Jangan rename atau drop kolom `stock`.
+Pada tutorial ini, perubahan struktur tabel yang sudah ada dilakukan dengan mengedit migration asal, bukan membuat migration alter baru. Buka file `create_products_table` yang dibuat pada Bab 3 dan sudah diperbarui pada Bab 7. Di dalam closure `create("products", ...)`, tambahkan kolom `stock_etalase` setelah `stock`:
 
 ~~~rust
-use laravel::db::Transaction;
-
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .alter("products", |table| {
-            table.integer("stock_etalase").default(0);
-        })
-        .await
-}
+table.integer("stock").default(0);
+table.integer("stock_etalase").default(0);
 ~~~
 
-Migration ini mempertahankan semua nilai `products.stock` yang sudah ada sebagai stok gudang. Kolom `stock_etalase` baru dimulai dari nol. Petugas gudang kemudian memindahkan barang ke etalase melalui handler `send_to_etalase`; jangan menyalin atau memindahkan saldo secara otomatis saat migration.
+Jangan membuat file migration `split_product_stock_locations`. Ketika database dibangun ulang, migration `create_products_table` harus langsung menghasilkan kedua kolom: `stock` untuk saldo gudang dan `stock_etalase` untuk saldo etalase.
 
-Migration ini adalah satu-satunya jalur skema yang digunakan dalam tutorial. Tabel `products` sudah dibuat pada Bab 3 dan sudah memiliki kolom `stock`; migration ini hanya menambahkan `stock_etalase`. Tidak ada rename atau migration koreksi kolom stok pada alur tutorial.
+Kolom `stock` dari Bab 3 tetap dipertahankan sebagai stok gudang. Kolom `stock_etalase` baru dimulai dari nol. Petugas gudang kemudian memindahkan barang ke etalase melalui handler `send_to_etalase`; jangan menyalin atau memindahkan saldo secara otomatis saat migration.
 
-Skema akhir harus memiliki kedua kolom tersebut: `stock` untuk saldo gudang dan `stock_etalase` untuk saldo etalase.
+Setelah model dan migration asal diperbarui, jalankan `cargo check`, lalu `laravel migrate:fresh --seed`. Perintah ini menghapus seluruh data pada database development yang dipilih, membangun semua tabel dari migration saat ini, dan menjalankan seeder default. Gunakan hanya pada database tutorial/development; jangan pernah menjalankannya pada database produksi atau database yang datanya ingin dipertahankan.
 
 ## 🧱 Update Model Product
 
@@ -823,7 +810,7 @@ Uji alur berikut:
 
 ## 🧯 Catatan Jebakan
 
-- **Migration stok gagal** — pastikan tabel `products` sudah dibuat pada Bab 3 dan migration `split_product_stock_locations` hanya menambahkan `stock_etalase`; kolom `stock` harus tetap dipertahankan.
+- **Kolom `stock_etalase` tidak ditemukan** — pastikan kolom tersebut sudah ditambahkan pada file migration `create_products_table` yang asli, lalu jalankan `laravel migrate:fresh --seed` pada database development yang benar.
 - **Ledger tidak konsisten** — update stok dan insert `StockMovement` harus berada dalam transaksi yang sama.
 - **Stok menjadi negatif** — periksa ketersediaan sebelum update.
 - **Foreign key migration gagal** — pastikan tabel `products` dan `users` telah tersedia.

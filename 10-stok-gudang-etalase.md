@@ -611,34 +611,230 @@ Karena `UpdateProduct` tidak lagi memiliki field `stock`, form edit tidak dapat 
 
 ### D. Sesuaikan tiga template admin
 
-Buka file berikut satu per satu:
+Pada Bab 8, ketiga template dibuat ketika produk masih memiliki satu saldo stok dan form CRUD admin masih boleh mengirim field stok. Sekarang aturan tersebut berubah: admin hanya mengelola identitas dan harga produk, sedangkan saldo stok hanya berubah melalui proses Gudang/Etalase.
 
-- `resources/views/admin/products/create.html`: hapus seluruh fieldset/input stok awal yang mengirim `name="stock"`. Ganti dengan pemberitahuan bahwa produk baru dimulai dengan stok gudang dan etalase nol.
-- `resources/views/admin/products/edit.html`: hapus input stok yang mengirim `name="stock"`. Tampilkan saldo gudang dan etalase sebagai teks read-only, bukan input form.
-- `resources/views/admin/products/index.html`: ubah judul kolom `Stok` menjadi `Stok Gudang`, lalu tambahkan kolom `Stok Etalase`.
+**Buka setiap file lalu ganti seluruh isinya** dengan versi di bawah. Jangan hanya menambahkan potongan baru ke template lama, karena field stok lama harus benar-benar dihapus.
 
-Gunakan blok tampilan read-only berikut pada halaman edit, di luar form input yang dikirim ke handler:
+#### 1. Form tambah produk
 
-~~~html
-<div>
-    <span class="text-sm text-base-content/60">Stok Gudang</span>
-    <p class="font-semibold">{{ product.stock }}</p>
-</div>
-<div>
-    <span class="text-sm text-base-content/60">Stok Etalase</span>
-    <p class="font-semibold">{{ product.stock_etalase }}</p>
-</div>
-~~~
-
-Untuk form create, gunakan pemberitahuan berikut sebagai pengganti input stok:
+Buka **resources/views/admin/products/create.html** dan ganti seluruh isinya:
 
 ~~~html
-<div role="status" class="alert alert-info md:col-span-2">
-    <span>Saldo awal stok gudang dan etalase dimulai dari 0. Catat penerimaan barang melalui menu Gudang agar perubahan stok masuk ke ledger.</span>
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-6">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Administrasi katalog</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">Lengkapi informasi produk sebelum menyimpannya.</p>
 </div>
+
+{% if error("sku") %}<div role="alert" class="alert alert-error mb-3">{{ error("sku") }}</div>{% endif %}
+{% if error("name") %}<div role="alert" class="alert alert-error mb-3">{{ error("name") }}</div>{% endif %}
+{% if error("price") %}<div role="alert" class="alert alert-error mb-3">{{ error("price") }}</div>{% endif %}
+{% if error("member_discount") %}<div role="alert" class="alert alert-error mb-3">{{ error("member_discount") }}</div>{% endif %}
+
+<form method="POST" action="{{ route("admin_products::store") }}" class="card card-border max-w-3xl bg-base-100 shadow-sm">
+    {{ csrf_field() }}
+    <div class="card-body grid grid-cols-1 gap-4 md:grid-cols-2">
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">SKU</legend>
+            <input class="input w-full" name="sku" value="{{ old("sku", "") }}" required placeholder="SKU produk">
+        </fieldset>
+
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Nama produk</legend>
+            <input class="input w-full" name="name" value="{{ old("name", "") }}" required placeholder="Nama produk">
+        </fieldset>
+
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Kategori</legend>
+            <input class="input w-full" name="category" value="{{ old("category", "") }}" placeholder="Kategori">
+        </fieldset>
+
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Harga normal (Rupiah)</legend>
+            <input class="input w-full" type="number" name="price" value="{{ old("price", "") }}" min="100" required>
+        </fieldset>
+
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Potongan member (Rupiah)</legend>
+            <input class="input w-full" type="number" name="member_discount" value="{{ old("member_discount", "0") }}" min="0" required>
+            <p class="label">Harga member dihitung dari harga normal dikurangi potongan ini.</p>
+        </fieldset>
+
+        <div role="status" class="alert alert-info md:col-span-2">
+            <span>Saldo awal Stok Gudang dan Stok Etalase dimulai dari 0. Catat penerimaan barang melalui menu Gudang agar perubahan stok masuk ke ledger.</span>
+        </div>
+    </div>
+
+    <div class="card-actions justify-end border-t border-base-300 px-6 py-4">
+        <button type="submit" class="btn btn-primary">Simpan produk</button>
+    </div>
+</form>
+{% endblock %}
 ~~~
 
-Perhatikan perbedaannya: nama properti tetap `product.stock`, sedangkan teks yang terlihat oleh pengguna adalah "Stok Gudang". Pada view katalog publik dan detail produk, tampilkan `product.stock_etalase`, sebab pelanggan hanya dapat membeli barang yang sudah berada di etalase.
+Perhatikan bahwa form ini **tidak memiliki input bernama stock maupun stock_etalase**. Nilai awal gudang diatur oleh handler create produk menjadi nol, sedangkan etalase memakai default model/database nol.
+
+#### 2. Form edit produk
+
+Buka **resources/views/admin/products/edit.html** dan ganti seluruh isinya:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-6">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Administrasi katalog</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">{{ product.sku }} — {{ product.name }}</p>
+</div>
+
+<div class="mb-6 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
+        <div class="stat-title">Stok Gudang</div>
+        <div class="stat-value text-2xl">{{ product.stock }}</div>
+        <div class="stat-desc">Dikelola melalui menu Gudang</div>
+    </div>
+
+    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
+        <div class="stat-title">Stok Etalase</div>
+        <div class="stat-value text-2xl">{{ product.stock_etalase }}</div>
+        <div class="stat-desc">Dikelola melalui pemindahan/penyesuaian stok</div>
+    </div>
+</div>
+
+<form method="POST" action="{{ route("admin_products::update", product) }}" class="card card-border max-w-3xl bg-base-100 shadow-sm">
+    {{ csrf_field() }}
+    <input type="hidden" name="_method" value="PATCH">
+
+    <div class="card-body grid grid-cols-1 gap-4 md:grid-cols-2">
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">SKU</legend>
+            <input class="input w-full" name="sku" value="{{ old("sku", product.sku) }}" required>
+        </fieldset>
+
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Nama produk</legend>
+            <input class="input w-full" name="name" value="{{ old("name", product.name) }}" required>
+        </fieldset>
+
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Kategori</legend>
+            <input class="input w-full" name="category" value="{{ old("category", product.category or "") }}">
+        </fieldset>
+
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Harga normal (Rupiah)</legend>
+            <input class="input w-full" type="number" name="price" value="{{ old("price", product.price) }}" min="100" required>
+        </fieldset>
+
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Potongan member (Rupiah)</legend>
+            <input class="input w-full" type="number" name="member_discount" value="{{ old("member_discount", product.member_discount) }}" min="0" required>
+        </fieldset>
+    </div>
+
+    <div class="card-actions justify-end border-t border-base-300 px-6 py-4">
+        <a href="{{ route("admin_products::index") }}" class="btn btn-ghost">Batal</a>
+        <button type="submit" class="btn btn-primary">Simpan perubahan</button>
+    </div>
+</form>
+{% endblock %}
+~~~
+
+Saldo stok ditampilkan **di luar form** dan tidak memakai elemen input. Dengan begitu, request update produk tidak mengirim nilai stok meskipun seseorang mengubah HTML dari browser.
+
+#### 3. Daftar produk admin
+
+Buka **resources/views/admin/products/index.html** dan ganti seluruh isinya:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Administrasi katalog</p>
+        <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    </div>
+    <a href="{{ route("admin_products::create") }}" class="btn btn-primary">Tambah produk</a>
+</div>
+
+<div class="card card-border bg-base-100 shadow-sm">
+    <div class="card-body p-0">
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Produk</th>
+                        <th>Harga Normal</th>
+                        <th>Potongan Member</th>
+                        <th>Stok Gudang</th>
+                        <th>Stok Etalase</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr>
+                        <td>
+                            <div class="font-semibold">{{ product.name }}</div>
+                            <div class="text-xs text-base-content/60">{{ product.sku }}</div>
+                        </td>
+                        <td class="whitespace-nowrap">{{ product.price|idr }}</td>
+                        <td class="whitespace-nowrap">{{ product.member_discount|idr }}</td>
+                        <td class="font-semibold">{{ product.stock }}</td>
+                        <td>{{ product.stock_etalase }}</td>
+                        <td>
+                            {% if product.published_at %}
+                                <span class="badge badge-success">Published</span>
+                            {% else %}
+                                <span class="badge badge-ghost">Draft</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ route("admin_products::edit", product) }}" class="btn btn-ghost btn-sm">Edit</a>
+                                {% if product.published_at %}
+                                    <form method="POST" action="{{ route("published_products::destroy", product) }}">
+                                        {{ csrf_field() }}
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <button type="submit" class="btn btn-outline btn-sm">Unpublish</button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{{ route("published_products::store", product) }}">
+                                        {{ csrf_field() }}
+                                        <button type="submit" class="btn btn-outline btn-sm">Publish</button>
+                                    </form>
+                                {% endif %}
+                                <form method="POST" action="{{ route("admin_products::destroy", product) }}">
+                                    {{ csrf_field() }}
+                                    <input type="hidden" name="_method" value="DELETE">
+                                    <button type="submit" class="btn btn-ghost btn-sm text-error">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="py-10 text-center text-base-content/60">Belum ada produk.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+~~~
+
+Perubahan penting pada tabel adalah dua kolom terpisah:
+
+- **Stok Gudang** membaca nilai dari **product.stock**.
+- **Stok Etalase** membaca nilai dari **product.stock_etalase**.
+
+Sesudah mengganti ketiga file, cari teks **name="stock"** pada direktori template admin produk. Hasil pencarian seharusnya kosong. Stok tidak lagi dapat dimodifikasi melalui form CRUD produk; gunakan menu Gudang dan Etalase agar setiap perubahannya tercatat di **stock_movements**.
 
 ## 🧾 Riwayat Pergerakan Stok
 

@@ -216,81 +216,81 @@ Handler `online_cart::show` merender `online_cart.index` dan mengirim `rows` ser
 {% extends "layouts.app" %}
 
 {% block content %}
-<div class="mx-auto max-w-4xl">
-    <div class="mb-6">
-        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Belanja online</p>
-        <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
-        <p class="mt-2 text-sm text-base-content/60">Periksa produk dan jumlah sebelum mengirim pesanan.</p>
+<div mx-auto max-w-4xl>
+    <div mb-6>
+        <p text-sm font-semibold uppercase tracking-wider text-zinc-900>Belanja online</p>
+        <h1 mt-1 text-3xl font-bold>{{ title }}</h1>
+        <p mt-2 text-sm text-zinc-500>Periksa produk dan jumlah sebelum mengirim pesanan.</p>
     </div>
 
-    <section class="card card-border bg-base-100 shadow-sm">
-        <div class="card-body">
+    <section panel>
+        <div p-5 space-y-4>
             {% if rows %}
-                <div class="space-y-4">
+                <div space-y-4>
                     {% for row in rows %}
-                        <div class="flex flex-col justify-between gap-4 border-b border-base-300 pb-4 sm:flex-row sm:items-center">
-                            <div class="min-w-0">
-                                <h2 class="font-semibold">{{ row.name }}</h2>
-                                <p class="mt-1 text-sm text-base-content/60">{{ row.price|idr }} / unit</p>
-                                <p class="mt-1 font-semibold">{{ row.subtotal|idr }}</p>
+                        <div flex flex-col justify-between gap-4 border-b border-zinc-200 pb-4 sm:flex-row sm:items-center>
+                            <div min-w-0>
+                                <h2 font-semibold>{{ row.name }}</h2>
+                                <p mt-1 text-sm text-zinc-500>{{ row.price|idr }} / unit</p>
+                                <p mt-1 font-semibold>{{ row.subtotal|idr }}</p>
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-2">
-                                <form method="POST" action="{{ route("online_cart::update") }}" class="flex items-center gap-2">
+                            <div flex flex-wrap items-center gap-2>
+                                <form method="POST" action="{{ route("online_cart::update") }}" flex items-center gap-2>
                                     {{ csrf_field() }}
                                     <input type="hidden" name="_method" value="PATCH">
                                     <input type="hidden" name="product_id" value="{{ row.product_id }}">
-                                    <label class="sr-only" for="online-quantity-{{ row.product_id }}">Jumlah {{ row.name }}</label>
-                                    <input id="online-quantity-{{ row.product_id }}" class="input input-bordered input-sm w-20" type="number" name="quantity" min="0" max="999" value="{{ row.quantity }}" required>
-                                    <button type="submit" class="btn btn-outline btn-sm">Ubah</button>
+                                    <label sr-only for="online-quantity-{{ row.product_id }}">Jumlah {{ row.name }}</label>
+                                    <input id="online-quantity-{{ row.product_id }}" field-input-sm w-20 type="number" name="quantity" min="0" max="999" value="{{ row.quantity }}" required>
+                                    <button type="submit" btn btn-secondary btn-sm>Ubah</button>
                                 </form>
 
                                 <form method="POST" action="{{ route("online_cart::remove", row.product_id) }}">
                                     {{ csrf_field() }}
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="btn btn-ghost btn-sm text-error">Hapus</button>
+                                    <button type="submit" btn btn-ghost btn-sm text-red-700>Hapus</button>
                                 </form>
                             </div>
                         </div>
                     {% endfor %}
                 </div>
 
-                <div class="flex items-center justify-between gap-4 border-t border-base-300 pt-4">
-                    <span class="font-semibold">Total sementara</span>
-                    <strong class="text-2xl text-primary">{{ total|idr }}</strong>
+                <div flex items-center justify-between gap-4 border-t border-zinc-200 pt-4>
+                    <span font-semibold>Total sementara</span>
+                    <strong text-2xl text-zinc-900>{{ total|idr }}</strong>
                 </div>
 
-                <form method="POST" action="{{ route("orders::store_order") }}" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                <form method="POST" action="{{ route("orders::store_order") }}" mt-4 grid grid-cols-1 gap-4 md:grid-cols-2>
                     {{ csrf_field() }}
-                    <div class="md:col-span-2">
-                        <h2 class="text-lg font-semibold">Informasi pengiriman</h2>
-                        <p class="mt-1 text-sm text-base-content/60">Pastikan alamat dan nomor telepon dapat digunakan kurir.</p>
+                    <div md:col-span-2>
+                        <h2 text-lg font-semibold>Informasi pengiriman</h2>
+                        <p mt-1 text-sm text-zinc-500>Pastikan alamat dan nomor telepon dapat digunakan kurir.</p>
                     </div>
-                    <fieldset class="fieldset md:col-span-2">
-                        <legend class="fieldset-legend">Alamat lengkap</legend>
-                        <textarea class="textarea textarea-bordered w-full" name="address" rows="3" maxlength="500" required placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan"></textarea>
+                    <fieldset space-y-1.5 md:col-span-2>
+                        <legend field-label>Alamat lengkap</legend>
+                        <textarea field-textarea w-full name="address" rows="3" maxlength="500" required placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan"></textarea>
                     </fieldset>
-                    <fieldset class="fieldset">
-                        <legend class="fieldset-legend">Nomor telepon</legend>
-                        <input class="input input-bordered w-full" type="tel" name="phone" maxlength="30" required placeholder="Nomor yang dapat dihubungi">
+                    <fieldset space-y-1.5>
+                        <legend field-label>Nomor telepon</legend>
+                        <input field-input w-full type="tel" name="phone" maxlength="30" required placeholder="Nomor yang dapat dihubungi">
                     </fieldset>
-                    <div class="card-actions items-end justify-end md:col-span-2">
-                        <button type="submit" class="btn btn-primary">Buat pesanan COD</button>
+                    <div flex items-end justify-end gap-2 md:col-span-2>
+                        <button type="submit" btn btn-primary>Buat pesanan COD</button>
                     </div>
                 </form>
             {% else %}
-                <div role="status" class="rounded-box bg-base-200 p-8 text-center">
-                    <h2 class="font-semibold">Keranjang masih kosong</h2>
-                    <p class="mt-1 text-sm text-base-content/60">Tambahkan produk dari katalog sebelum checkout.</p>
-                    <a href="{{ route("products::index") }}" class="btn btn-primary mt-4">Lihat katalog</a>
+                <div role="status" rounded-md bg-zinc-50 p-8 text-center>
+                    <h2 font-semibold>Keranjang masih kosong</h2>
+                    <p mt-1 text-sm text-zinc-500>Tambahkan produk dari katalog sebelum checkout.</p>
+                    <a href="{{ route("products::index") }}" btn btn-primary mt-4>Lihat katalog</a>
                 </div>
             {% endif %}
         </div>
     </section>
 </div>
 {% endblock %}
-~~~
 
+~~~
 Form update dan hapus memakai method spoofing karena HTML hanya mengirim POST. Form checkout mengirim alamat dan nomor telepon sebagai input `OnlineCheckout`; harga, subtotal, dan stok tetap dihitung ulang oleh handler dari database.
 
 
@@ -524,69 +524,69 @@ Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama denga
 {% extends "layouts.app" %}
 
 {% block content %}
-<div class="mx-auto max-w-5xl">
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+<div mx-auto max-w-5xl>
+    <div mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between>
         <div>
             {% if order.order_type == "online" %}
-                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Pesanan online</p>
+                <p text-sm font-semibold uppercase tracking-wider text-zinc-900>Pesanan online</p>
             {% else %}
-                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Transaksi kasir</p>
+                <p text-sm font-semibold uppercase tracking-wider text-zinc-900>Transaksi kasir</p>
             {% endif %}
-            <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
-            <p class="mt-2 text-sm text-base-content/60">
+            <h1 mt-1 text-3xl font-bold>{{ title }}</h1>
+            <p mt-2 text-sm text-zinc-500>
                 Nomor pesanan:
                 {% if order.order_number %}
-                    <span class="font-semibold text-base-content">{{ order.order_number }}</span>
+                    <span font-semibold text-zinc-900>{{ order.order_number }}</span>
                 {% else %}
-                    <span class="font-semibold text-base-content">#{{ order.id }}</span>
+                    <span font-semibold text-zinc-900>#{{ order.id }}</span>
                 {% endif %}
             </p>
         </div>
 
         {% if order.status == "pending" %}
-            <span class="badge badge-warning badge-lg">Menunggu diproses</span>
+            <span badge badge-warning>Menunggu diproses</span>
         {% elif order.status == "shipping" %}
-            <span class="badge badge-info badge-lg">Dalam pengiriman</span>
+            <span badge badge-neutral>Dalam pengiriman</span>
         {% elif order.status == "delivered" %}
-            <span class="badge badge-success badge-lg">Telah diterima</span>
+            <span badge badge-success>Telah diterima</span>
         {% elif order.status == "cancelled" %}
-            <span class="badge badge-error badge-lg">Dibatalkan</span>
+            <span badge badge-danger>Dibatalkan</span>
         {% else %}
-            <span class="badge badge-ghost badge-lg">{{ order.status }}</span>
+            <span badge badge-neutral>{{ order.status }}</span>
         {% endif %}
     </div>
 
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <section class="card card-border bg-base-100 shadow-sm lg:col-span-2">
-            <div class="card-body">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 class="card-title">Item pesanan</h2>
-                    <span class="badge badge-outline">{{ items | length }} item</span>
+    <div grid grid-cols-1 gap-5 lg:grid-cols-3>
+        <section panel lg:col-span-2>
+            <div p-5 space-y-4>
+                <div flex items-center justify-between gap-3>
+                    <h2 font-semibold tracking-tight>Item pesanan</h2>
+                    <span badge>{{ items | length }} item</span>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="table">
+                <div overflow-x-auto>
+                    <table table-clean>
                         <thead>
                             <tr>
                                 <th>Produk</th>
-                                <th class="text-right">Harga</th>
-                                <th class="text-center">Jumlah</th>
-                                <th class="text-right">Subtotal</th>
+                                <th text-right>Harga</th>
+                                <th text-center>Jumlah</th>
+                                <th text-right>Subtotal</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for item in items %}
                             <tr>
-                                <td class="min-w-40">
-                                    <span class="font-medium">{{ item.product_name }}</span>
+                                <td min-w-40>
+                                    <span font-medium>{{ item.product_name }}</span>
                                 </td>
-                                <td class="whitespace-nowrap text-right">{{ item.price|idr }}</td>
-                                <td class="text-center">{{ item.quantity }}</td>
-                                <td class="whitespace-nowrap text-right font-semibold">{{ item.subtotal|idr }}</td>
+                                <td whitespace-nowrap text-right>{{ item.price|idr }}</td>
+                                <td text-center>{{ item.quantity }}</td>
+                                <td whitespace-nowrap text-right font-semibold>{{ item.subtotal|idr }}</td>
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="4" class="py-8 text-center text-base-content/60">
+                                <td colspan="4" py-8 text-center text-zinc-500>
                                     Tidak ada item pada pesanan ini.
                                 </td>
                             </tr>
@@ -595,106 +595,106 @@ Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama denga
                     </table>
                 </div>
 
-                <div class="divider my-1"></div>
-                <div class="flex items-center justify-between gap-4">
-                    <span class="font-semibold">Total pesanan</span>
-                    <strong class="text-2xl text-primary">{{ order.total|idr }}</strong>
+                <div border-t border-zinc-100 my-1></div>
+                <div flex items-center justify-between gap-4>
+                    <span font-semibold>Total pesanan</span>
+                    <strong text-2xl text-zinc-900>{{ order.total|idr }}</strong>
                 </div>
                 {% if order.order_type == "online" %}
-                    <p class="text-xs text-base-content/60">Pembayaran: Cash on Delivery (COD)</p>
+                    <p text-xs text-zinc-500>Pembayaran: Cash on Delivery (COD)</p>
                 {% else %}
-                    <p class="text-xs text-base-content/60">Jenis transaksi: Penjualan langsung melalui POS</p>
+                    <p text-xs text-zinc-500>Jenis transaksi: Penjualan langsung melalui POS</p>
                 {% endif %}
             </div>
         </section>
 
-        <div class="space-y-5">
+        <div space-y-5>
             {% if order.order_type == "online" %}
-            <section class="card card-border bg-base-100 shadow-sm">
-                <div class="card-body">
-                    <h2 class="card-title">Informasi pengiriman</h2>
+            <section panel>
+                <div p-5 space-y-4>
+                    <h2 font-semibold tracking-tight>Informasi pengiriman</h2>
 
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Alamat</p>
+                        <p text-xs font-semibold uppercase tracking-wider text-zinc-500>Alamat</p>
                         {% if order.address %}
-                            <p class="mt-1 whitespace-pre-line">{{ order.address }}</p>
+                            <p mt-1 whitespace-pre-line>{{ order.address }}</p>
                         {% else %}
-                            <p class="mt-1 text-sm text-base-content/60">Tidak ada alamat pengiriman.</p>
+                            <p mt-1 text-sm text-zinc-500>Tidak ada alamat pengiriman.</p>
                         {% endif %}
                     </div>
 
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Nomor telepon</p>
+                        <p text-xs font-semibold uppercase tracking-wider text-zinc-500>Nomor telepon</p>
                         {% if order.phone %}
-                            <p class="mt-1 font-medium">{{ order.phone }}</p>
+                            <p mt-1 font-medium>{{ order.phone }}</p>
                         {% else %}
-                            <p class="mt-1 text-sm text-base-content/60">Tidak tersedia.</p>
+                            <p mt-1 text-sm text-zinc-500>Tidak tersedia.</p>
                         {% endif %}
                     </div>
 
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Kurir</p>
+                        <p text-xs font-semibold uppercase tracking-wider text-zinc-500>Kurir</p>
                         {% if order.courier_id %}
-                            <p class="mt-1 font-medium">ID pengguna #{{ order.courier_id }}</p>
+                            <p mt-1 font-medium>ID pengguna #{{ order.courier_id }}</p>
                         {% else %}
-                            <p class="mt-1 text-sm text-base-content/60">Belum ditugaskan.</p>
+                            <p mt-1 text-sm text-zinc-500>Belum ditugaskan.</p>
                         {% endif %}
                     </div>
                 </div>
             </section>
             {% else %}
-            <section class="card card-border bg-base-100 shadow-sm">
-                <div class="card-body">
-                    <h2 class="card-title">Informasi transaksi</h2>
-                    <p class="text-sm text-base-content/60">Transaksi ini dibuat melalui kasir POS dan tidak memerlukan alamat pengiriman maupun penugasan kurir.</p>
+            <section panel>
+                <div p-5 space-y-4>
+                    <h2 font-semibold tracking-tight>Informasi transaksi</h2>
+                    <p text-sm text-zinc-500>Transaksi ini dibuat melalui kasir POS dan tidak memerlukan alamat pengiriman maupun penugasan kurir.</p>
                 </div>
             </section>
             {% endif %}
 
             {% if can_assign_courier %}
-            <section class="card card-border bg-base-100 shadow-sm">
-                <div class="card-body">
-                    <h2 class="card-title">Tugaskan kurir</h2>
+            <section panel>
+                <div p-5 space-y-4>
+                    <h2 font-semibold tracking-tight>Tugaskan kurir</h2>
                     {% if couriers %}
-                        <form method="POST" action="{{ route("courier_orders::assign", order) }}" class="space-y-3">
+                        <form method="POST" action="{{ route("courier_orders::assign", order) }}" space-y-3>
                             {{ csrf_field() }}
-                            <fieldset class="fieldset">
-                                <legend class="fieldset-legend">Pilih kurir</legend>
-                                <select class="select select-bordered w-full" name="courier_id" required>
+                            <fieldset space-y-1.5>
+                                <legend field-label>Pilih kurir</legend>
+                                <select field-select w-full name="courier_id" required>
                                     <option value="" disabled selected>Pilih akun kurir</option>
                                     {% for courier in couriers %}
                                         <option value="{{ courier.id }}">{{ courier.name }}</option>
                                     {% endfor %}
                                 </select>
                             </fieldset>
-                            <button type="submit" class="btn btn-primary w-full">Simpan penugasan</button>
+                            <button type="submit" btn btn-primary w-full>Simpan penugasan</button>
                         </form>
                     {% else %}
-                        <p class="text-sm text-base-content/60">Belum ada akun dengan role kurir.</p>
+                        <p text-sm text-zinc-500>Belum ada akun dengan role kurir.</p>
                     {% endif %}
                 </div>
             </section>
             {% endif %}
 
             {% if can_manage_delivery and order.status == "pending" %}
-            <section class="card card-border bg-base-100 shadow-sm">
-                <div class="card-body">
-                    <h2 class="card-title">Proses pengiriman</h2>
-                    <p class="text-sm text-base-content/60">Mulai pengiriman setelah pesanan siap dibawa.</p>
+            <section panel>
+                <div p-5 space-y-4>
+                    <h2 font-semibold tracking-tight>Proses pengiriman</h2>
+                    <p text-sm text-zinc-500>Mulai pengiriman setelah pesanan siap dibawa.</p>
                     <form method="POST" action="{{ route("courier_orders::mark_shipping", order) }}">
                         {{ csrf_field() }}
-                        <button type="submit" class="btn btn-primary w-full">Mulai pengiriman</button>
+                        <button type="submit" btn btn-primary w-full>Mulai pengiriman</button>
                     </form>
                 </div>
             </section>
             {% elif can_manage_delivery and order.status == "shipping" %}
-            <section class="card card-border bg-base-100 shadow-sm">
-                <div class="card-body">
-                    <h2 class="card-title">Konfirmasi penerimaan</h2>
-                    <p class="text-sm text-base-content/60">Tandai pesanan setelah barang diterima pelanggan.</p>
+            <section panel>
+                <div p-5 space-y-4>
+                    <h2 font-semibold tracking-tight>Konfirmasi penerimaan</h2>
+                    <p text-sm text-zinc-500>Tandai pesanan setelah barang diterima pelanggan.</p>
                     <form method="POST" action="{{ route("courier_orders::mark_delivered", order) }}">
                         {{ csrf_field() }}
-                        <button type="submit" class="btn btn-success w-full">Tandai telah diterima</button>
+                        <button type="submit" btn btn-primary w-full>Tandai telah diterima</button>
                     </form>
                 </div>
             </section>
@@ -702,13 +702,13 @@ Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama denga
         </div>
     </div>
 
-    <div class="mt-6">
-        <a href="{{ route("products::index") }}" class="btn btn-ghost">Kembali ke katalog</a>
+    <div mt-6>
+        <a href="{{ route("products::index") }}" btn btn-ghost>Kembali ke katalog</a>
     </div>
 </div>
 {% endblock %}
-~~~
 
+~~~
 Template menggunakan layout utama sehingga navbar dan konteks pengguna tetap konsisten. Alamat dan telepon hanya ditampilkan jika tersedia; ini juga membuat halaman aman ketika dibuka untuk order yang tidak menggunakan pengiriman. Nilai uang diambil dari snapshot `order_items.price` dan `order_items.subtotal`, bukan dihitung ulang dari harga produk terkini.
 
 Semua form POST menyertakan CSRF token. Form penugasan dan tombol status hanya ditampilkan berdasarkan flag yang dihitung handler, tetapi validasi pada `courier_orders::assign`, `mark_shipping`, dan `mark_delivered` tetap menjadi lapisan keamanan utama.

@@ -186,54 +186,54 @@ Buat `resources/views/manager/index.html`. Contoh berikut mengasumsikan handler 
 {% extends "layouts.app" %}
 
 {% block content %}
-<div class="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+<div mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between>
     <div>
-        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Business overview</p>
-        <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
-        <p class="mt-2 text-sm text-base-content/60">Pantau performa penjualan dan kondisi persediaan.</p>
+        <p text-sm font-semibold uppercase tracking-wider text-zinc-900>Business overview</p>
+        <h1 mt-1 text-3xl font-bold>{{ title }}</h1>
+        <p mt-2 text-sm text-zinc-500>Pantau performa penjualan dan kondisi persediaan.</p>
     </div>
-    <span class="badge badge-outline">Periode berjalan</span>
+    <span badge>Periode berjalan</span>
 </div>
 
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
-        <div class="stat-title">Pendapatan hari ini</div>
-        <div class="stat-value text-primary">{{ today_revenue|idr }}</div>
-        <div class="stat-desc">Transaksi sesuai definisi pendapatan</div>
+<div grid gap-4 sm:grid-cols-2 xl:grid-cols-4>
+    <div panel p-5>
+        <div text-xs font-medium uppercase tracking-wide text-zinc-500>Pendapatan hari ini</div>
+        <div mt-2 text-3xl font-semibold text-zinc-900 tabular-nums>{{ today_revenue|idr }}</div>
+        <div mt-1 text-xs text-zinc-500>Transaksi sesuai definisi pendapatan</div>
     </div>
-    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
-        <div class="stat-title">Order hari ini</div>
-        <div class="stat-value">{{ today_order_count }}</div>
-        <div class="stat-desc">Jumlah order yang dihitung</div>
+    <div panel p-5>
+        <div text-xs font-medium uppercase tracking-wide text-zinc-500>Order hari ini</div>
+        <div mt-2 text-3xl font-semibold text-zinc-900 tabular-nums>{{ today_order_count }}</div>
+        <div mt-1 text-xs text-zinc-500>Jumlah order yang dihitung</div>
     </div>
-    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
-        <div class="stat-title">Pendapatan POS</div>
-        <div class="stat-value">{{ pos_revenue|idr }}</div>
-        <div class="stat-desc">Penjualan langsung</div>
+    <div panel p-5>
+        <div text-xs font-medium uppercase tracking-wide text-zinc-500>Pendapatan POS</div>
+        <div mt-2 text-3xl font-semibold text-zinc-900 tabular-nums>{{ pos_revenue|idr }}</div>
+        <div mt-1 text-xs text-zinc-500>Penjualan langsung</div>
     </div>
-    <div class="stat rounded-box border border-base-300 bg-base-100 shadow-sm">
-        <div class="stat-title">Pendapatan online</div>
-        <div class="stat-value">{{ online_revenue|idr }}</div>
-        <div class="stat-desc">Pesanan yang memenuhi status</div>
+    <div panel p-5>
+        <div text-xs font-medium uppercase tracking-wide text-zinc-500>Pendapatan online</div>
+        <div mt-2 text-3xl font-semibold text-zinc-900 tabular-nums>{{ online_revenue|idr }}</div>
+        <div mt-1 text-xs text-zinc-500>Pesanan yang memenuhi status</div>
     </div>
 </div>
 
-<section class="mt-8 grid gap-6 xl:grid-cols-2">
-    <div class="card card-border bg-base-100 shadow-sm">
-        <div class="card-body">
-            <h2 class="card-title">Produk terlaris</h2>
-            <div class="overflow-x-auto">
-                <table class="table table-zebra">
+<section mt-8 grid gap-6 xl:grid-cols-2>
+    <div panel>
+        <div p-5 space-y-4>
+            <h2 font-semibold tracking-tight>Produk terlaris</h2>
+            <div overflow-x-auto>
+                <table table-clean>
                     <thead><tr><th>Produk</th><th>Unit dibeli</th><th>Penjualan bruto</th></tr></thead>
                     <tbody>
                         {% for product in top_products %}
                         <tr>
-                            <td class="font-medium">{{ product.product_name }}</td>
+                            <td font-medium>{{ product.product_name }}</td>
                             <td>{{ product.quantity_sold }}</td>
                             <td>{{ product.gross_sales|idr }}</td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="3" class="py-8 text-center text-base-content/60">Belum ada data penjualan.</td></tr>
+                        <tr><td colspan="3" py-8 text-center text-zinc-500>Belum ada data penjualan.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -241,20 +241,20 @@ Buat `resources/views/manager/index.html`. Contoh berikut mengasumsikan handler 
         </div>
     </div>
 
-    <div class="card card-border bg-base-100 shadow-sm">
-        <div class="card-body">
-            <h2 class="card-title">Kondisi stok</h2>
-            <div class="flex items-center justify-between rounded-box bg-base-200 p-4">
-                <span class="text-sm text-base-content/70">Produk dengan stok kritis</span>
-                <span class="badge badge-warning badge-lg">{{ critical_stock_count }}</span>
+    <div panel>
+        <div p-5 space-y-4>
+            <h2 font-semibold tracking-tight>Kondisi stok</h2>
+            <div flex items-center justify-between rounded-md bg-zinc-50 p-4>
+                <span text-sm text-zinc-600>Produk dengan stok kritis</span>
+                <span badge badge-warning>{{ critical_stock_count }}</span>
             </div>
-            <a class="btn btn-outline btn-sm mt-2" href="/manajer/laporan/stok">Lihat laporan stok</a>
+            <a btn btn-secondary btn-sm mt-2 href="/manajer/laporan/stok">Lihat laporan stok</a>
         </div>
     </div>
 </section>
 {% endblock %}
-~~~
 
+~~~
 Variabel `today_revenue`, `today_order_count`, `pos_revenue`, `online_revenue`, `top_products`, dan `critical_stock_count` adalah kontrak data contoh yang harus disediakan handler. Setiap item pada `top_products` menggunakan DTO `ProductSales` dari bagian Query Agregasi; jumlah unit dan penjualan yang ditampilkan adalah nilai bruto sebelum retur/refund. Jangan mengirim angka dummy ke dashboard produksi. Pastikan route pada tautan riwayat stok memang telah didaftarkan dan hanya dapat diakses role yang sesuai. Komponen `stat`, `table`, `badge`, dan `card` hanya mempresentasikan data; ia tidak melakukan agregasi.
 
 ## 🧯 Catatan Jebakan

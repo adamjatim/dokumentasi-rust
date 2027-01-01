@@ -1,6 +1,6 @@
 # 📘 Dokumentasi Laravel for Rust — Toko Grosir
 
-Blueprint implementasi aplikasi web **Toko Grosir** menggunakan **Laravel for Rust v0.7.0**, Rust, MiniJinja, Tailwind CSS v4, Vite Plus, dan daisyUI 5.
+Blueprint implementasi aplikasi web **Toko Grosir** menggunakan **Laravel for Rust v0.7.0**, Rust, MiniJinja, Tailwind CSS v4, dan Vite Plus.
 
 Repository ini berisi dokumentasi dan contoh implementasi bertahap, bukan source code aplikasi yang dapat langsung dijalankan. Setiap contoh kode harus dicocokkan dengan skeleton dan framework pada versi target.
 
@@ -37,7 +37,7 @@ Upgrade lintas versi harus membaca dan menerapkan bagian upgrade guide secara be
 
 - **Tidak mengubah data bisnis.** Role, produk, harga, stok, order, item order, stock movement, retur, status, dan contoh data tetap dipertahankan.
 - **MiniJinja tetap menjadi server-side template engine.**
-- **daisyUI 5 tetap menjadi component/design system** di atas Tailwind CSS v4. Template menggunakan class semantik seperti `btn`, `card`, `fieldset`, `badge`, `alert`, `table`, dan `stat`.
+- **Design system berbasis Tailwind CSS** mengikuti pola `sembako-rs`: `panel`, `btn`, `field-label`, `field-input`, `badge`, dan `table-clean`, dengan palet netral dan surface putih.
 - **Skeleton v0.7.0 tetap menjadi sumber bootstrap.** Jangan mengganti `src/main.rs`, `src/app.rs`, `src/lib.rs`, konfigurasi Vite, atau script package dengan potongan dari versi lain.
 - **Migration tetap forward-only** menggunakan fungsi `migrate(tx)` dan `laravel::db::Transaction` sesuai API framework. Untuk tutorial ini, setiap perubahan pada tabel yang sudah ada dilakukan dengan mengedit migration `create_*_table` asal; migration baru dibuat hanya untuk tabel baru.
 - **Database tutorial selalu dibangun ulang.** Setelah perubahan migration/model yang memengaruhi skema, jalankan `cargo check` lalu `laravel migrate:fresh --seed`. Perintah ini menghapus seluruh data database yang dipilih, sehingga hanya boleh digunakan pada database development/tutorial, bukan produksi atau database yang datanya ingin dipertahankan.
@@ -63,7 +63,7 @@ Setiap fitur dibangun karena kebutuhan proses bisnis, bukan hanya untuk mendemon
 | # | File | Isi |
 |---|---|---|
 | 1 | [01 — Setup & Instalasi](01-setup-instalasi.md) | Toolchain, Laravel CLI, skeleton v0.7.0, SQLite, frontend |
-| 2 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Modular route, handler, URL handler, MiniJinja, custom error page, Tailwind, daisyUI |
+| 2 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Modular route, handler, URL handler, MiniJinja, custom error page, Tailwind CSS |
 | 3 | [03 — Model, Database, & Seeder](03-model-database-seeder.md) | Model, migration, seeder, query dasar |
 | 4 | [04 — Query, Filter, & Validasi](04-query-filter-validasi.md) | Query filters, validasi, pagination |
 | 5 | [05 — Autentikasi](05-autentikasi.md) | Register, login, logout, session, middleware auth |
@@ -92,7 +92,7 @@ Bab 11–14 menyentuh alur lintas fitur dan skema yang lebih kompleks. Jangan me
 5. **Gunakan transaksi untuk operasi multi-tabel.** Order, order items, stok, dan ledger harus konsisten.
 6. **Otorisasi di server.** Menyembunyikan tombol pada template bukan pengganti middleware/policy.
 7. **Jangan mengarang API.** Jika sebuah API belum ditemukan di dokumentasi resmi v0.7.0, jangan menuliskannya sebagai contoh yang siap disalin.
-8. **Gunakan design system bersama.** Template MiniJinja memakai komponen daisyUI dan semantic color tokens. daisyUI hanya mengatur presentasi, bukan perilaku atau otorisasi.
+8. **Gunakan design system bersama.** Template MiniJinja memakai komponen Tailwind yang konsisten (`panel`, `btn`, `field-*`, `badge`, dan `table-clean`). Class tersebut hanya mengatur presentasi, bukan perilaku atau otorisasi.
 9. **Kelompokkan route berdasarkan domain.** `src/routes/web.rs` menjadi aggregator; setiap fitur mendaftarkan endpoint di file tersendiri pada `src/routes/web/`. Jangan membiarkan satu file route menampung seluruh endpoint aplikasi.
 10. **Bedakan pemeriksaan statis dan runtime.** Pemeriksaan Markdown tidak membuktikan aplikasi berhasil dikompilasi atau berjalan.
 

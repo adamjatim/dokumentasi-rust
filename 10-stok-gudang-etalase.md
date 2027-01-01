@@ -874,7 +874,7 @@ pub mod stock_history;
 
 Pertahankan deklarasi modul lain dan jangan menduplikasi deklarasi yang sudah ada.
 
-Tambahkan route ke `src/routes/web.rs`. Pastikan `Authenticate` dipasang sebelum middleware role:
+Buat file route domain **src/routes/web/inventory.rs**:
 
 ~~~rust
 use laravel::auth::Authenticate;
@@ -883,33 +883,43 @@ use laravel::prelude::*;
 use crate::http::handlers::{etalase, gudang, stock_history};
 use crate::http::middleware::require_role;
 
-route
-    .prefix("/gudang")
-    .middleware(Authenticate)
-    .middleware(require_role::require_role(&["gudang", "admin"]))
-    .group(|route| {
-        route.get("/", gudang::index);
-        route.post("/receive", gudang::receive);
-        route.post("/send-to-etalase", gudang::send_to_etalase);
-    });
+pub fn routes(route: &mut Router) {
+    route
+        .prefix("/gudang")
+        .middleware(Authenticate)
+        .middleware(require_role::require_role(&["gudang", "admin"]))
+        .group(|route| {
+            route.get("/", gudang::index);
+            route.post("/receive", gudang::receive);
+            route.post("/send-to-etalase", gudang::send_to_etalase);
+        });
 
-route
-    .prefix("/etalase")
-    .middleware(Authenticate)
-    .middleware(require_role::require_role(&["penata_barang", "admin"]))
-    .group(|route| {
-        route.get("/", etalase::index);
-        route.post("/adjust", etalase::adjust);
-    });
+    route
+        .prefix("/etalase")
+        .middleware(Authenticate)
+        .middleware(require_role::require_role(&["penata_barang", "admin"]))
+        .group(|route| {
+            route.get("/", etalase::index);
+            route.post("/adjust", etalase::adjust);
+        });
 
-route
-    .prefix("/stok")
-    .middleware(Authenticate)
-    .middleware(require_role::require_role(&["gudang", "penata_barang", "admin"]))
-    .group(|route| {
-        route.get("/riwayat", stock_history::index);
-    });
+    route
+        .prefix("/stok")
+        .middleware(Authenticate)
+        .middleware(require_role::require_role(&["gudang", "penata_barang", "admin"]))
+        .group(|route| {
+            route.get("/riwayat", stock_history::index);
+        });
+}
 ~~~
+
+Setelah itu, buka **src/routes/web.rs**:
+
+1. Tambahkan deklarasi **mod inventory;** di antara deklarasi modul route domain lainnya.
+2. Di dalam group **share_context** yang sudah ada, tambahkan pemanggilan **inventory::routes(route);**.
+3. Pastikan pemanggilan tersebut hanya satu kali dan fallback tetap berada di bagian paling akhir aggregator.
+
+Contoh ini memindahkan seluruh route Gudang, Etalase, dan Riwayat Stok ke satu modul domain. **src/app.rs** tetap memanggil **routes::web::routes** sehingga tidak perlu diubah.
 
 Pastikan nilai role yang dibuat oleh seeder sama persis dengan nilai yang diperiksa middleware.
 

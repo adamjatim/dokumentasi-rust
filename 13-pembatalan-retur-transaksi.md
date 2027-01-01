@@ -141,7 +141,9 @@ pub async fn cancel_order(
         laravel::abort!(401);
     };
 
-    if order.user_id != user.id as i64 && user.role != "admin" {
+    if user.role != "admin"
+        && !(user.role == "member" && order.user_id == user.id as i64)
+    {
         laravel::abort!(403);
     }
 
@@ -224,6 +226,21 @@ Retur berbeda dari pembatalan:
 
 **Batas cakupan:** handler di bab ini mencatat penerimaan barang retur dan pergerakan stok. Proses pengembalian uang (refund), pembalikan pembayaran, biaya pengiriman, dan integrasi payment gateway belum diimplementasikan. Jangan menganggap stok yang sudah diterima gudang berarti refund uang telah berhasil.
 
+### Rule dan validasi retur
+
+Aturan berikut wajib diterapkan di **src/http/handlers/returns.rs**, bukan hanya disembunyikan melalui template:
+
+1. **Autentikasi:** request harus berasal dari pengguna yang sudah login.
+2. **Role:** hanya `admin` dan `kasir` yang boleh mencatat retur. Pemeriksaan dilakukan di awal handler.
+3. **Status dan jenis transaksi:** retur POS hanya untuk order `pos` berstatus `completed`; retur online hanya untuk order `online` berstatus `delivered`. Order `pending`, `shipping`, atau `cancelled` ditolak.
+4. **Validasi input:** `order_id`, `product_id`, dan `quantity` harus bernilai minimal 1. Alasan wajib diisi dan maksimal 500 karakter.
+5. **Kesesuaian item:** produk harus benar-benar tercatat di `order_items` milik order tersebut. Jangan percaya kombinasi `order_id` dan `product_id` dari browser tanpa memeriksa database.
+6. **Batas jumlah:** jumlah retur baru ditambah seluruh retur produk yang sama sebelumnya tidak boleh melebihi quantity yang dibeli.
+7. **Stok dan ledger:** barang yang diterima menambah `products.stock` (Stok Gudang), bukan `stock_etalase`, dan wajib menghasilkan satu `StockMovement` bertipe `return`.
+8. **Atomisitas:** penguncian order, pengecekan retur kumulatif, pembuatan record retur, update stok, dan insert ledger harus berada dalam satu transaksi. Jika salah satu gagal, semua perubahan harus rollback.
+
+
+
 Input retur hanya berisi ID order, ID produk, jumlah, dan alasan. Harga tidak diubah oleh proses retur ini:
 
 ```rust
@@ -272,8 +289,14 @@ pub async fn store_return(
             laravel::abort!(404);
         };
 
-        if order.status != "completed" && order.status != "delivered" {
-            laravel::abort!(422, "Order belum memenuhi syarat retur.");
+        let return_eligible = match (order.order_type.as_str(), order.status.as_str()) {
+            ("pos", "completed") => true,
+            ("online", "delivered") => true,
+            _ => false,
+        };
+
+        if !return_eligible {
+            laravel::abort!(422, "Hanya order POS completed atau online delivered yang dapat diretur.");
         }
 
         let Some(order_item) = OrderItem::query()
@@ -390,10 +413,20 @@ Setelah itu, buka **src/routes/web.rs**:
 
 ### Contoh komponen aksi pembatalan dan retur
 
-Letakkan komponen ini pada view detail order yang sesuai. Route action harus mengikuti route yang benar-benar didaftarkan di aplikasi:
+Komponen ini **bukan view baru**. Bab 11 sudah membuat file **resources/views/orders/show.html** untuk detail order bersama.
+
+Buka file tersebut dan cari bagian paling bawah dari `{% block content %}`. Tepat sebelum blok tombol kembali berikut, sisipkan komponen aksi di bawah ini:
 
 ~~~html
-{% if order.status == "pending" %}
+<div class="mt-6">
+    <a href="{{ route("products::index") }}" class="btn btn-ghost">Kembali ke katalog</a>
+</div>
+~~~
+
+Jangan mengganti seluruh `show.html` dengan potongan ini. Sisipkan sebagai satu blok tambahan di dalam `{% block content %}`, setelah grid detail pesanan ditutup dan sebelum tombol kembali. Flag `can_cancel` dan `can_receive_return` sudah dikirim oleh handler `orders::show` dari Bab 11.
+
+~~~html
+{% if can_cancel %}
     <div class="alert alert-warning mb-4">
         <span>Pesanan ini masih menunggu proses. Pembatalan akan mengembalikan stok sesuai aturan transaksi.</span>
     </div>
@@ -412,7 +445,7 @@ Letakkan komponen ini pada view detail order yang sesuai. Route action harus men
     </form>
 {% endif %}
 
-{% if user and (user.role == "admin" or user.role == "kasir") %}
+{% if can_receive_return %}
     <form method="POST" action="{{ route("returns::store_return") }}" class="card card-border mt-6 bg-base-100">
         {{ csrf_field() }}
         <div class="card-body">
@@ -447,7 +480,7 @@ Letakkan komponen ini pada view detail order yang sesuai. Route action harus men
 {% endif %}
 ~~~
 
-Contoh tersebut adalah pola presentasi, bukan pengganti validasi. Handler tetap harus memverifikasi kepemilikan order, status, role, produk, jumlah retur kumulatif, dan transaksi database. Jangan menampilkan tombol pembatalan hanya berdasarkan status di template tanpa memvalidasi ulang status terkini di server.
+Flag `can_cancel` hanya bernilai true untuk admin atau pemilik order online yang masih pending. Flag `can_receive_return` hanya bernilai true untuk admin/kasir pada order POS completed atau online delivered. Handler tetap mengulang semua validasi di server; perubahan atau manipulasi template tidak pernah menjadi lapisan otorisasi.
 
 ## 🛒 Refactor Checkout POS dan Online
 

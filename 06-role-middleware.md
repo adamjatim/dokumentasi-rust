@@ -6,13 +6,13 @@
 
 ## 🎯 Konteks
 
-Autentikasi menjawab pertanyaan "siapa yang sedang login?". Otorisasi menjawab "apa yang boleh dilakukan pengguna tersebut?". Aplikasi ini memakai role `member`, `editor`, `kasir`, `gudang`, `penata_barang`, `kurir`, `manajer`, dan `admin`. Arti setiap role dan ejaan nilai database ditetapkan di [tabel role pada README](./README.md); tabel tersebut menjadi rujukan lintas bab. Guest bukan role database, sedangkan label "Petugas gudang" disimpan sebagai `gudang`.
+Autentikasi menjawab pertanyaan "siapa yang sedang login?". Otorisasi menjawab "apa yang boleh dilakukan pengguna tersebut?". Aplikasi ini memakai role `member`, `kasir`, `gudang`, `penata_barang`, `kurir`, `manajer`, dan `admin`. Arti setiap role dan ejaan nilai database ditetapkan di [tabel role pada README](./README.md); tabel tersebut menjadi rujukan lintas bab. Guest bukan role database, sedangkan label "Petugas gudang" disimpan sebagai `gudang`. Pengelolaan katalog dan publikasi produk menjadi tanggung jawab `admin`; `manajer` hanya mengakses laporan.
 
 Bab ini menambahkan kolom role, middleware untuk membatasi route, akun uji, dan dashboard sederhana. Role adalah mekanisme otorisasi aplikasi; login saja belum memberi izin menjalankan suatu aksi.
 
 ## 🗄️ Migration — Tambah Kolom role
 
-Jangan membuat migration alter baru untuk tabel `users`. Buka migration asal dari skeleton yang membuat tabel `users` (file `create_users_table`), lalu tambahkan kolom `role` di dalam closure `create("users", ...)`, sebelum `timestamps()`:
+Kolom `role` menjadi bagian dari definisi akhir tabel `users`. Tambahkan ke migration `create_users_table` dari skeleton, di dalam closure `create("users", ...)` dan sebelum `timestamps()`:
 
 ~~~rust
 table.string("role").default("member");
@@ -90,7 +90,7 @@ Atribut `#[laravel::auth::page(home)]` menandai halaman tujuan pengguna yang sud
                 </div>
 
                 <div class="flex flex-wrap gap-2">
-                    {% if user.role == "admin" or user.role == "editor" %}
+                    {% if user.role == "admin" %}
                         <a class="btn btn-primary" href="/admin">Panel pengelolaan</a>
                     {% else %}
                         <a class="btn btn-primary" href="{{ route("products::index") }}">Lihat katalog</a>
@@ -190,7 +190,7 @@ Ganti isi bagian tersebut dengan:
     {% if user %}
         <a href="{{ route("dashboard::show") }}" class="btn btn-ghost btn-sm">Dashboard</a>
 
-        {% if user.role == "admin" or user.role == "editor" %}
+        {% if user.role == "admin" %}
             <a href="/admin" class="btn btn-ghost btn-sm">Panel Pengelolaan</a>
         {% endif %}
 
@@ -224,7 +224,7 @@ Ganti isi bagian tersebut dengan:
 </div>
 ~~~
 
-Kondisi `{% if user %}` membedakan pengguna yang sudah login dari guest. Pengguna login mendapatkan tautan Dashboard dan menu akun, sedangkan guest mendapatkan tombol Masuk dan Daftar. Tautan Panel Pengelolaan hanya muncul untuk role admin/editor. Ini hanya mengatur tampilan; keamanan route tetap wajib dijaga oleh middleware `Authenticate` dan `require_role`.
+Kondisi `{% if user %}` membedakan pengguna yang sudah login dari guest. Pengguna login mendapatkan tautan Dashboard dan menu akun, sedangkan guest mendapatkan tombol Masuk dan Daftar. Tautan Panel Pengelolaan hanya muncul untuk role `admin`. Ini hanya mengatur tampilan; keamanan route tetap wajib dijaga oleh middleware `Authenticate` dan `require_role`.
 
 Logout tetap menggunakan form POST dengan `csrf_field()`, bukan tautan GET, karena logout mengubah session. Jangan menampilkan tombol Keluar sebagai link biasa.
 
@@ -265,14 +265,14 @@ pub fn routes(route: &mut Router) {
     route
         .prefix("/admin")
         .middleware(Authenticate)
-        .middleware(require_role::require_role(&["admin", "editor"]))
+        .middleware(require_role::require_role(&["admin"]))
         .group(|route| {
             route.redirect("/", "/dashboard");
         });
 }
 ~~~
 
-Route **/admin** sementara menjadi redirect HTTP 302 ke **/dashboard** dan hanya menerima `admin` serta `editor`. Role `editor` adalah role katalog yang tetap digunakan pada Bab 8; role `manajer` berbeda dan dipakai untuk laporan pada Bab 12. Jangan arahkan kedua URI **/admin** dan **/dashboard** ke handler **dashboard::show**: Laravel Rust v0.7.0 mensyaratkan satu handler hanya terdaftar pada satu route.
+Route **/admin** sementara menjadi redirect HTTP 302 ke **/dashboard** dan hanya menerima role `admin`. Role `manajer` memiliki halaman laporan tersendiri pada Bab 12, bukan akses pengelolaan katalog. Jangan arahkan kedua URI **/admin** dan **/dashboard** ke handler **dashboard::show**: Laravel Rust v0.7.0 mensyaratkan satu handler hanya terdaftar pada satu route.
 
 ### 3. Perbarui aggregator web.rs
 
@@ -336,7 +336,6 @@ use crate::models::User;
 pub async fn demo_users() -> laravel::Result<()> {
     create!([
         User { name: "Admin Toko", email: "admin@gmail.com", password: "password", role: "admin" },
-        User { name: "Editor Produk", email: "editor@gmail.com", password: "password", role: "editor" },
         User { name: "Member Contoh", email: "member@gmail.com", password: "password", role: "member" },
         User { name: "Kasir Contoh", email: "kasir@gmail.com", password: "password", role: "kasir" },
         User { name: "Petugas Gudang", email: "gudang@gmail.com", password: "password", role: "gudang" },

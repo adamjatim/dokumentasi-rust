@@ -91,17 +91,17 @@ Pada integration test, import model aplikasi melalui crate library aplikasi, mis
 
 Buat test terpisah untuk setiap batas akses. Minimal:
 
-| Route | Guest | Member | Kasir | Gudang | Penata barang | Kurir | Editor | Manajer | Admin |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `/katalog` | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
-| `/keranjang` | Redirect/login | 200 | 403 | 403 | 403 | 403 | 403 | 403 | 403 |
-| `/admin/products` | Redirect/login | 403 | 403 | 403 | 403 | 403 | 200 | 403 | 200 |
-| `/kasir` | Redirect/login | 403 | 200 | 403 | 403 | 403 | 403 | 403 | 200 |
-| `/gudang` | Redirect/login | 403 | 403 | 200 | 403 | 403 | 403 | 403 | 200 |
-| `/etalase` | Redirect/login | 403 | 403 | 403 | 200 | 403 | 403 | 403 | 200 |
-| `/stok/riwayat` | Redirect/login | 403 | 403 | 200 | 200 | 403 | 403 | 403 | 200 |
-| `/kurir/pesanan/{order}/shipping` | Redirect/login | 403 | 403 | 403 | 403 | 200* | 403 | 403 | 200 |
-| `/manajer` | Redirect/login | 403 | 403 | 403 | 403 | 403 | 403 | 200 | 200 |
+| Route | Guest | Member | Kasir | Gudang | Penata barang | Kurir | Manajer | Admin |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `/katalog` | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
+| `/keranjang` | Redirect/login | 200 | 403 | 403 | 403 | 403 | 403 | 403 |
+| `/admin/products` | Redirect/login | 403 | 403 | 403 | 403 | 403 | 403 | 200 |
+| `/kasir` | Redirect/login | 403 | 200 | 403 | 403 | 403 | 403 | 200 |
+| `/gudang` | Redirect/login | 403 | 403 | 200 | 403 | 403 | 403 | 200 |
+| `/etalase` | Redirect/login | 403 | 403 | 403 | 200 | 403 | 403 | 200 |
+| `/stok/riwayat` | Redirect/login | 403 | 403 | 200 | 200 | 403 | 403 | 200 |
+| `/kurir/pesanan/{order}/shipping` | Redirect/login | 403 | 403 | 403 | 403 | 200* | 403 | 200 |
+| `/manajer` | Redirect/login | 403 | 403 | 403 | 403 | 403 | 200 | 200 |
 
 Guest bukan role database, melainkan request tanpa pengguna terautentikasi. Status redirect/login mengikuti middleware `Authenticate`. Tanda * pada route kurir berarti request tetap harus lolos pemeriksaan bahwa order memang ditugaskan kepada kurir tersebut dan transisi statusnya sah. Route `GET /pesanan/{order}` memakai satu handler bersama; aksesnya bersifat kondisional: member hanya untuk order miliknya, kurir hanya untuk order yang ditugaskan, kasir hanya untuk order yang memenuhi syarat retur, dan admin sesuai policy handler. Matriks ini mengikuti allow-list pada route di Bab 6 dan Bab 8–12; jika allow-list diubah, perbarui tabel dan test bersamaan.
 
@@ -189,7 +189,7 @@ Uji transisi berikut:
 - `pending` → `shipping`
 - `shipping` → `delivered`
 
-Transisi `delivered` → `shipping` atau pengambilan order yang sudah dibatalkan harus ditolak. Jika sistem nantinya menyimpan `courier_id`, tambahkan pengujian bahwa kurir tidak dapat mengubah order milik kurir lain.
+Transisi `delivered` → `shipping` atau pengambilan order yang sudah dibatalkan harus ditolak. Karena `courier_id` sudah menjadi foreign key nullable pada skema final, uji pula bahwa admin hanya dapat menetapkan user ber-role `kurir` pada order online berstatus `pending`; assignment harus menulis ID kurir ke `orders.courier_id`. Kurir lain dan order yang belum ditugaskan tidak boleh dapat memulai atau menyelesaikan pengiriman.
 
 ### 7. Detail pesanan dan laporan produk terlaris
 
@@ -199,8 +199,9 @@ Uji handler `orders::show` dan view `resources/views/orders/show.html`:
 - Member yang mencoba membuka order milik member lain menerima `403`.
 - Kurir hanya dapat membuka order yang ditugaskan kepadanya; order kurir lain ditolak.
 - Admin dapat membuka detail order.
+- Struk POS dan detail pesanan online sama-sama menampilkan `#orders.id`; tidak ada `order_number` terpisah untuk salah satu kanal.
 - Kasir dapat membuka detail POS `completed` dan online `delivered` untuk mencatat retur, tetapi tidak dapat membuka order yang belum memenuhi syarat retur.
-- Form penugasan kurir hanya muncul untuk admin pada order online berstatus `pending`.
+- Form penugasan kurir hanya muncul untuk admin pada order online berstatus `pending`; setelah disimpan, `orders.courier_id` berisi ID user ber-role `kurir` yang dipilih.
 - Tombol mulai pengiriman/konfirmasi diterima hanya muncul untuk admin atau kurir yang berhak dan sesuai status order.
 - Form pembatalan hanya muncul untuk admin atau pemilik order online yang masih `pending`.
 - Form penerimaan retur hanya muncul untuk admin/kasir pada POS `completed` atau online `delivered`.

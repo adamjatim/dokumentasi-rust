@@ -14,7 +14,7 @@ Dashboard hanya membaca data. Route laporan harus dilindungi oleh autentikasi da
 
 Role `manajer` sudah didefinisikan dan dibuat sebagai akun demo pada Bab 6. Bab ini **tidak menambahkan role atau seeder baru**; ia memakai nilai database yang sama seperti tabel role di README.
 
-Manajer bertugas membaca laporan bisnis. Hak CRUD katalog tetap menjadi tanggung jawab `editor` dan `admin` pada Bab 8. Lindungi semua route laporan dengan `Authenticate` dan `require_role::require_role(&["manajer", "admin"])`.
+Manajer bertugas membaca laporan bisnis, sedangkan pengelolaan katalog dan publikasi produk dilakukan admin pada Bab 8. Lindungi semua route laporan dengan `Authenticate` dan `require_role::require_role(&["manajer", "admin"])`.
 
 ## 📊 KPI Dashboard
 

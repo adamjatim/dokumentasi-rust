@@ -54,9 +54,8 @@ Toko grosir memberi konteks nyata untuk fitur framework. Nama yang tampil pada a
 | Petugas gudang | `gudang` | Menerima barang dan memindahkan stok gudang ke etalase |
 | Penata barang | `penata_barang` | Mengatur saldo dan penyesuaian stok etalase |
 | Kurir | `kurir` | Memproses pengiriman untuk order yang ditugaskan |
-| Editor | `editor` | Mengelola data, publikasi, dan katalog produk |
 | Manajer | `manajer` | Membaca laporan dan dashboard bisnis |
-| Admin | `admin` | Administrasi sistem dan aksi yang secara eksplisit mengizinkan admin |
+| Admin | `admin` | Mengelola katalog dan publikasi produk, administrasi sistem, pengguna, serta aksi yang secara eksplisit diizinkan |
 
 Guest bukan nilai role pada database; ia berarti belum ada pengguna terautentikasi. Sebaliknya, `petugas gudang` adalah label antarmuka, sedangkan string yang disimpan dan diperiksa middleware adalah `gudang`. Setiap route tetap menggunakan allow-list role yang eksplisit: keberadaan role `admin` tidak berarti admin otomatis melewati semua grup akses, misalnya keranjang yang khusus untuk member.
 

@@ -6,7 +6,7 @@
 
 ## 🎯 Konteks
 
-Produk masih dimasukkan melalui seeder. **Editor** dan **admin** membutuhkan halaman untuk menambah, mengubah, menghapus, serta memublikasikan produk. Role `manajer` tidak termasuk allow-list CRUD produk karena tanggung jawabnya adalah membaca laporan pada Bab 12.
+Produk masih dimasukkan melalui seeder. **Admin** membutuhkan halaman untuk menambah, mengubah, menghapus, serta memublikasikan produk. Role `manajer` tetap berfokus pada laporan bisnis di Bab 12 dan tidak memiliki hak CRUD katalog.
 
 Bab ini memakai `#[laravel::input]`, `Valid<T>`, fill struct, `create!`, dan `update!` sesuai API Laravel Rust v0.7.0.
 
@@ -186,7 +186,7 @@ Pertahankan deklarasi modul lain yang sudah ada dan jangan menduplikasi deklaras
 
 ## 🧭 Route Admin
 
-Pada Bab 6, grup **/admin** sementara hanya mengarahkan pengguna admin/editor ke dashboard. Sekarang ganti isi modul **src/routes/web/admin.rs** dengan route CRUD produk berikut. Jangan menambahkan grup **/admin** kedua di aggregator atau membuat fungsi route baru yang menduplikasi prefix tersebut.
+Pada Bab 6, grup **/admin** sementara hanya mengarahkan admin ke dashboard. Sekarang ganti isi modul **src/routes/web/admin.rs** dengan route CRUD produk berikut. Pertahankan satu grup prefix **/admin** pada modul ini; aggregator cukup memanggil fungsi route yang sama.
 
 ~~~rust
 use laravel::auth::Authenticate;
@@ -199,7 +199,7 @@ pub fn routes(route: &mut Router) {
     route
         .prefix("/admin")
         .middleware(Authenticate)
-        .middleware(require_role::require_role(&["admin", "editor"]))
+        .middleware(require_role::require_role(&["admin"]))
         .group(|route| {
             route.redirect("/", "/admin/products");
             route.get("/products", admin_products::index);
@@ -216,7 +216,7 @@ pub fn routes(route: &mut Router) {
 
 Pertahankan deklarasi **mod admin;** dan pemanggilan **admin::routes(route);** yang sudah ada di **src/routes/web.rs**. Tidak perlu mengubah **src/app.rs** karena file tersebut tetap memanggil aggregator web yang sama.
 
-Route root **/admin** melakukan redirect HTTP 302 ke **/admin/products**. Middleware **Authenticate** menjaga guest, sedangkan **require_role** memeriksa admin/editor. Jangan mempertahankan route redirect lama dari Bab 6 bersamaan dengan grup ini.
+Route root **/admin** melakukan redirect HTTP 302 ke **/admin/products**. Middleware **Authenticate** menjaga guest, sedangkan **require_role** membatasi grup ini untuk admin. Definisi route sementara dari Bab 6 diganti oleh grup CRUD ini.
 
 ## 🎨 Form dan CSRF
 
@@ -416,7 +416,7 @@ laravel route:list
 npm run dev
 ~~~
 
-Uji sebagai admin/editor dan pastikan guest maupun member biasa tidak dapat membuka `/admin/products`. Uji SKU duplikat, harga negatif, potongan negatif, potongan lebih besar dari harga normal, serta submit form tanpa CSRF token.
+Uji sebagai admin dan pastikan guest, member, kasir, gudang, penata barang, kurir, serta manajer tidak dapat membuka `/admin/products`. Uji SKU duplikat, harga negatif, potongan negatif, potongan lebih besar dari harga normal, serta submit form tanpa CSRF token.
 
 ## 🧯 Catatan Jebakan
 
@@ -428,4 +428,4 @@ Uji sebagai admin/editor dan pastikan guest maupun member biasa tidak dapat memb
 
 ## ✅ Ringkasan Bab 8
 
-Admin/editor sekarang dapat mengelola produk dengan input tervalidasi, fill struct yang membatasi mass assignment, route terlindungi, dan aksi publish/unpublish yang terpisah.
+Admin sekarang dapat mengelola produk dengan input tervalidasi, fill struct yang membatasi mass assignment, route terlindungi, dan aksi publish/unpublish yang terpisah.

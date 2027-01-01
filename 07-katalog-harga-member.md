@@ -57,7 +57,7 @@ Pertahankan field yang sudah ada. Kolom nullable dipetakan menjadi `Option<i64>`
 
 ## 🌱 Data Seeder Tetap Satu Sumber
 
-**Jangan mengubah atau menjalankan ulang seeder 25 produk dari Bab 3 hanya untuk menambahkan aturan harga member.** Migration di atas menambahkan `member_discount` dengan default `0`. Record yang sudah ada otomatis memakai harga normal sampai admin mengatur nominal potongan melalui halaman kelola produk.
+**Jangan mengubah isi data contoh atau menjalankan ulang seeder 25 produk dari Bab 3 hanya untuk menambahkan aturan harga member.** Migration di atas menambahkan `member_discount` dengan default `0`. Record yang sudah ada otomatis memakai harga normal sampai admin mengatur nominal potongan melalui halaman kelola produk. Source seeder tetap harus disinkronkan dengan field model baru seperti instruksi di bawah; menambahkan nilai default ke initializer bukan berarti membuat atau mengubah record pada database yang sudah ada.
 
 Artinya:
 - Bab 3 tetap menjadi satu-satunya tempat untuk membuat 25 data produk awal.

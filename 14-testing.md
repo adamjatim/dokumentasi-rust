@@ -103,7 +103,7 @@ Buat test terpisah untuk setiap batas akses. Minimal:
 | `/kurir/pesanan/{order}/shipping` | Redirect/login | 403 | 403 | 403 | 403 | 200* | 403 | 200 |
 | `/manajer` | Redirect/login | 403 | 403 | 403 | 403 | 403 | 200 | 200 |
 
-Guest bukan role database, melainkan request tanpa pengguna terautentikasi. Status redirect/login mengikuti middleware `Authenticate`. Tanda * pada route kurir berarti request tetap harus lolos pemeriksaan bahwa order memang ditugaskan kepada kurir tersebut dan transisi statusnya sah. Route `GET /pesanan/{order}` memakai satu handler bersama; aksesnya bersifat kondisional: member hanya untuk order miliknya, kurir hanya untuk order yang ditugaskan, kasir hanya untuk order yang memenuhi syarat retur, dan admin sesuai policy handler. Matriks ini mengikuti allow-list pada route di Bab 6 dan Bab 8–12; jika allow-list diubah, perbarui tabel dan test bersamaan.
+Guest bukan role database, melainkan request tanpa pengguna terautentikasi. Status redirect/login mengikuti middleware `Authenticate`. Tanda * pada route kurir berarti request tetap harus lolos pemeriksaan bahwa order memang ditugaskan kepada kurir tersebut dan transisi statusnya sah. Route `GET /pesanan/{order}` memakai satu handler bersama dengan allow-list `member`, `kasir`, `kurir`, dan `admin` pada route. Akses selanjutnya tetap bersifat kondisional: member hanya untuk order miliknya, kurir hanya untuk order yang ditugaskan, kasir hanya untuk order yang memenuhi syarat retur, dan admin mengikuti policy handler. Route pembatalan order memakai allow-list `member` dan `admin`; handler mengulang pemeriksaan kepemilikan serta status. Matriks dan skenario ini harus diperbarui bersama setiap perubahan allow-list.
 
 ## 📦 Invariant bisnis yang wajib diuji
 
@@ -111,8 +111,8 @@ Guest bukan role database, melainkan request tanpa pengguna terautentikasi. Stat
 
 Gunakan satu kontrak nama kolom di seluruh aplikasi:
 
-- `products.stock` adalah saldo gudang dan pada view diberi label "Stok Gudang".
-- `products.stock_etalase` adalah saldo etalase yang siap dijual.
+- `products.stock` adalah saldo gudang dan pada view internal diberi label "Stok Gudang".
+- `products.stock_etalase` adalah saldo etalase yang siap dijual; detail produk publik hanya menampilkan nilai ini, bukan saldo gudang.
 - Migration Bab 10a tidak mengganti nama atau menghapus `stock`; kolom baru `stock_etalase` dimulai dari nol.
 - Penerimaan barang menambah `stock`; pemindahan mengurangi `stock` dan menambah `stock_etalase`.
 - POS dan checkout online hanya mengurangi `stock_etalase`.
@@ -311,7 +311,7 @@ daisyUI adalah lapisan komponen visual. Keberadaan class seperti `btn`, `modal`,
 - [ ] `cargo test` berhasil.
 - [ ] `cargo run -- route:list` menampilkan route yang diharapkan.
 - [ ] Setiap handler HTTP hanya terdaftar pada satu route; alias URI menggunakan `route.redirect(...)`, bukan memasang handler yang sama berulang kali.
-- [ ] Route detail bersama (misalnya detail pesanan) didaftarkan satu kali dan otorisasi tiap role diperiksa di dalam handler.
+- [ ] Route detail bersama (misalnya detail pesanan) didaftarkan satu kali, memakai allow-list role eksplisit di route, dan memeriksa kepemilikan/penugasan/status di handler.
 - [ ] `npm run build` berhasil untuk aset frontend.
 - [ ] Test dijalankan dengan database khusus test.
 - [ ] Guest tidak dapat mengakses route terlindungi.

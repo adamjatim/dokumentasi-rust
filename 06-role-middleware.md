@@ -230,48 +230,96 @@ Logout tetap menggunakan form POST dengan `csrf_field()`, bukan tautan GET, kare
 
 **Catatan nama route:** helper `route(...)` harus memakai path handler yang terdaftar pada aplikasi. Pastikan nama `dashboard::show`, `auth::show_login`, dan `register::create` sesuai output `laravel route:list`. Jika suffix handler berbeda, sesuaikan dengan nama aktualnya.
 
-## 🧩 Route
+## 🧩 Route per Modul
 
-Perbarui fungsi `routes(route: &mut Router)` yang sudah dibuat pada Bab 5 dengan versi lengkap berikut. Ganti implementasi fungsi sebelumnya, jangan membuat fungsi `routes` kedua atau menambahkan salinan route yang sama:
+Pada Bab 2 kita membuat **src/routes/web.rs** sebagai aggregator, dan Bab 5 menambahkan **src/routes/web/auth.rs**. Sekarang kita pisahkan Dashboard dan grup Admin ke modul masing-masing.
+
+### 1. Buat route Dashboard
+
+Buat **src/routes/web/dashboard.rs**:
 
 ~~~rust
-use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, products, register, welcome};
-use crate::http::middleware::{require_role, share_context};
+use crate::http::handlers::dashboard;
 
 pub fn routes(route: &mut Router) {
-    route.middleware(share_context::share_context).group(|route| {
-        route.get("/", welcome::show);
-        route.get("/katalog", products::index);
-
-        route.middleware(RedirectIfAuthenticated).group(|route| {
-            route.get("/login", auth::show_login);
-            route.post("/login", auth::login);
-            route.get("/register", register::create);
-            route.post("/register", register::store);
-        });
-
-        route.middleware(Authenticate).group(|route| {
-            route.post("/logout", auth::logout);
-            route.get("/dashboard", dashboard::show);
-        });
-
-        route
-            .prefix("/admin")
-            .middleware(Authenticate)
-            .middleware(require_role::require_role(&["admin", "editor"]))
-            .group(|route| {
-                route.redirect("/", "/dashboard");
-            });
+    route.middleware(Authenticate).group(|route| {
+        route.get("/dashboard", dashboard::show);
     });
 }
 ~~~
 
-Pemanggilan `require_role::require_role(...)` penting: `require_role` pertama adalah modul, sedangkan `require_role` setelah operator `::` adalah konstruktor middleware yang dihasilkan oleh atribut `#[middleware]`. Jangan memanggil `require_role(...)` tanpa namespace modul dari file route ini.
+### 2. Buat route Admin sementara
 
-Route `/admin` sementara menjadi redirect HTTP 302 ke `/dashboard`. Jangan arahkan kedua URI `/admin` dan `/dashboard` ke handler `dashboard::show`: Laravel Rust v0.7.0 mensyaratkan satu handler hanya terdaftar pada satu route. Grup redirect tetap dilindungi `Authenticate` dan `require_role`, sehingga guest serta role selain admin/editor tidak dapat memakai entry point admin. Ketika halaman awal admin dibangun pada Bab 8, ubah target redirect ini ke `/admin/products`; jangan menambahkan route `/admin` kedua. Fallback 404 bawaan skeleton tetap dipertahankan setelah grup ini. Jika route katalog sudah terdaftar sebelumnya, jangan mendaftarkannya dua kali; pindahkan deklarasinya ke dalam grup `share_context`.
+Buat **src/routes/web/admin.rs**:
+
+~~~rust
+use laravel::auth::Authenticate;
+use laravel::prelude::*;
+
+use crate::http::middleware::require_role;
+
+pub fn routes(route: &mut Router) {
+    route
+        .prefix("/admin")
+        .middleware(Authenticate)
+        .middleware(require_role::require_role(&["admin", "editor"]))
+        .group(|route| {
+            route.redirect("/", "/dashboard");
+        });
+}
+~~~
+
+Route **/admin** sementara menjadi redirect HTTP 302 ke **/dashboard**. Jangan arahkan kedua URI **/admin** dan **/dashboard** ke handler **dashboard::show**: Laravel Rust v0.7.0 mensyaratkan satu handler hanya terdaftar pada satu route.
+
+### 3. Perbarui aggregator web.rs
+
+Buka **src/routes/web.rs**. Tambahkan deklarasi **mod admin;** dan **mod dashboard;**. Karena middleware **share_context** sekarang berlaku untuk seluruh halaman MiniJinja, panggil modul route di dalam satu group middleware:
+
+~~~rust
+mod admin;
+mod auth;
+mod catalog;
+mod dashboard;
+
+use laravel::prelude::*;
+
+use crate::http::middleware::share_context;
+
+pub fn routes(route: &mut Router) {
+    route.middleware(share_context::share_context).group(|route| {
+        catalog::routes(route);
+        auth::routes(route);
+        dashboard::routes(route);
+        admin::routes(route);
+    });
+
+    // Fallback dipasang setelah semua route web.
+    route.fallback(async || laravel::abort(404));
+}
+~~~
+
+Pertahankan setiap deklarasi modul hanya satu kali. Jangan menyalin kembali implementasi route katalog atau autentikasi ke **web.rs**; aggregator hanya memanggil fungsi dari file domain.
+
+### 4. Hubungan dengan src/app.rs
+
+Tidak perlu mengubah registrasi routing di **src/app.rs**. Skeleton tetap mendaftarkan satu fungsi aggregator:
+
+~~~rust
+.with_routing(|routing, _| {
+    routing
+        .web(routes::web::routes)
+        .api(routes::api::routes)
+        .channels(routes::channels::routes)
+        .health("/up");
+})
+~~~
+
+Dengan demikian, aplikasi tetap mempunyai satu entry point route web, tetapi detail endpoint terbagi dalam **web/catalog.rs**, **web/auth.rs**, **web/dashboard.rs**, dan **web/admin.rs**.
+
+Pemanggilan **require_role::require_role(...)** penting: **require_role** pertama adalah modul, sedangkan **require_role** setelah operator **::** adalah konstruktor middleware yang dihasilkan oleh atribut **#[middleware]**. Jangan memanggil **require_role(...)** tanpa namespace modul dari file route ini.
 
 ## 🌱 Akun Uji
 

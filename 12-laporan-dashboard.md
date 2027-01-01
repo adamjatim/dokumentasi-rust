@@ -86,43 +86,61 @@ Contoh ini menetapkan pendapatan POS pada status `completed` dan pendapatan onli
 
 ### Produk terlaris
 
-```rust
-use laravel::db::{self, col};
+Tempatkan helper laporan \`sales_totals\` dan \`top_products\` pada **src/http/handlers/manager_reports.rs**. File ini berisi query/report helper; handler dashboard yang merender MiniJinja dapat memanggil fungsi-fungsi tersebut dan mengirim hasilnya melalui \`data!\`. Ekspor modul \`manager_reports\` satu kali pada \`src/http/handlers/mod.rs\`.
 
-#[derive(db::FromRow)]
-struct ProductSales {
-    product_id: i64,
-    product_name: String,
-    quantity_sold: i64,
-    gross_sales: i64,
+DTO hasil query harus mendukung dua hal: \`db::FromRow\` untuk pemetaan baris hasil database dan \`Serialize\` agar dapat dikirim ke view MiniJinja. Gunakan bentuk berikut:
+
+~~~rust
+use laravel::db::{self, col};
+use laravel::time::Timestamp;
+use serde::Serialize;
+
+#[derive(Debug, db::FromRow, Serialize)]
+pub struct ProductSales {
+    pub product_id: i64,
+    pub product_name: String,
+    pub quantity_sold: i64,
+    pub gross_sales: i64,
 }
 
 pub async fn top_products(
-    start_at: laravel::time::Timestamp,
-    end_at: laravel::time::Timestamp,
+    start_at: Timestamp,
+    end_at: Timestamp,
 ) -> laravel::Result<Vec<ProductSales>> {
     db::table("order_items as oi")
         .join("orders as o", col("o.id").eq(col("oi.order_id")))
+        .join("products as p", col("p.id").eq(col("oi.product_id")))
+        .filter(
+            (col("o.order_type").eq("pos") & col("o.status").eq("completed"))
+                | (col("o.order_type").eq("online") & col("o.status").eq("delivered")),
+        )
+        .filter(
+            col("o.created_at").ge(start_at)
+                & col("o.created_at").lt(end_at),
+        )
         .select((
             "oi.product_id",
-            "oi.product_name",
+            "p.name as product_name",
             col("oi.quantity").sum().alias("quantity_sold"),
             col("oi.subtotal").sum().alias("gross_sales"),
         ))
-        .filter(
-            (col("o.status").eq("completed") | col("o.status").eq("delivered"))
-                & col("o.created_at").ge(start_at)
-                & col("o.created_at").lt(end_at),
-        )
-        .group_by(["oi.product_id", "oi.product_name"])
+        .group_by(["oi.product_id", "p.name"])
         .order_by(col("quantity_sold").desc())
+        .order_by(col("oi.product_id").asc())
         .limit(10)
         .get()
         .await
 }
-```
+~~~
 
-Field `order_type` pada tabel `orders` dibuat di Bab 9. Query produk terlaris menggabungkan `order_items` dengan `orders`, lalu mengelompokkan berdasarkan produk dan mengurutkan jumlah terjual.
+Beberapa hal yang perlu diperhatikan:
+
+- Query hanya menghitung transaksi yang dianggap selesai oleh aturan aplikasi: POS dengan status \`completed\`, serta pesanan online dengan status \`delivered\`. Order online yang masih \`pending\` atau \`shipping\` tidak masuk ranking.
+- Agregasi dikelompokkan berdasarkan \`oi.product_id\` dan nama produk saat ini dari tabel \`products\`. Dengan demikian, perubahan nama produk tidak memecah satu produk menjadi beberapa baris ranking hanya karena \`order_items.product_name\` menyimpan snapshot nama lama.
+- \`quantity_sold\` adalah jumlah unit yang dibeli sebelum retur, sedangkan \`gross_sales\` adalah penjumlahan subtotal order item sebelum pengembalian dana. Bab 12 belum mengurangi retur karena tabel \`returns\` baru diperkenalkan pada Bab 13 dan mekanisme refund uang berada di luar cakupan tutorial.
+- \`order_by(col("quantity_sold").desc())\` mengurutkan hasil dari unit terbanyak. Kolom ID menjadi pengurutan kedua agar urutan hasil konsisten ketika jumlah terjual sama.
+- \`ProductSales\` dan seluruh field-nya dibuat publik karena tipe tersebut dikembalikan oleh helper publik dan digunakan oleh handler dashboard.
+
 
 ## 🕒 Rentang Waktu dan Timestamp
 
@@ -207,7 +225,7 @@ Buat `resources/views/manager/index.html`. Contoh berikut mengasumsikan handler 
             <h2 class="card-title">Produk terlaris</h2>
             <div class="overflow-x-auto">
                 <table class="table table-zebra">
-                    <thead><tr><th>Produk</th><th>Terjual</th><th>Penjualan</th></tr></thead>
+                    <thead><tr><th>Produk</th><th>Unit dibeli</th><th>Penjualan bruto</th></tr></thead>
                     <tbody>
                         {% for product in top_products %}
                         <tr>
@@ -238,7 +256,7 @@ Buat `resources/views/manager/index.html`. Contoh berikut mengasumsikan handler 
 {% endblock %}
 ~~~
 
-Variabel `today_revenue`, `today_order_count`, `pos_revenue`, `online_revenue`, `top_products`, dan `critical_stock_count` adalah kontrak data contoh yang harus disediakan handler. Jangan mengirim angka dummy ke dashboard produksi. Pastikan route pada tautan riwayat stok memang telah didaftarkan dan hanya dapat diakses role yang sesuai. Komponen `stat`, `table`, `badge`, dan `card` hanya mempresentasikan data; ia tidak melakukan agregasi.
+Variabel `today_revenue`, `today_order_count`, `pos_revenue`, `online_revenue`, `top_products`, dan `critical_stock_count` adalah kontrak data contoh yang harus disediakan handler. Setiap item pada `top_products` menggunakan DTO `ProductSales` dari bagian Query Agregasi; jumlah unit dan penjualan yang ditampilkan adalah nilai bruto sebelum retur/refund. Jangan mengirim angka dummy ke dashboard produksi. Pastikan route pada tautan riwayat stok memang telah didaftarkan dan hanya dapat diakses role yang sesuai. Komponen `stat`, `table`, `badge`, dan `card` hanya mempresentasikan data; ia tidak melakukan agregasi.
 
 ## 🧯 Catatan Jebakan
 

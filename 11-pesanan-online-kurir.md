@@ -635,31 +635,32 @@ pub async fn mark_delivered(
 
 Gunakan role konsisten yang diperkenalkan pada Bab 6:
 
-- `member` untuk pembeli yang login.
-- `kurir` untuk petugas pengiriman.
-- `admin` untuk pengawasan dan penugasan kurir.
+- **member** untuk pembeli yang login.
+- **kurir** untuk petugas pengiriman.
+- **admin** untuk pengawasan dan penugasan kurir.
 
-Setelah ketiga file handler selesai dibuat, daftarkan modul pada `src/http/handlers/mod.rs`:
+Setelah ketiga file handler selesai dibuat, daftarkan modul pada **src/http/handlers/mod.rs**:
 
-```rust
+~~~rust
 // src/http/handlers/mod.rs
 pub mod online_cart;
 pub mod orders;
 pub mod courier_orders;
-```
+~~~
 
-Tempatkan helper session dan handler keranjang pada `online_cart.rs`, handler checkout/detail pada `orders.rs`, serta penugasan/status kurir pada `courier_orders.rs`. Pertahankan deklarasi modul lain yang sudah ada. Baru setelah modul-modul ini terdaftar, tambahkan route ke `src/routes/web.rs`:
+Tempatkan helper session dan handler keranjang pada **online_cart.rs**, handler checkout/detail pada **orders.rs**, serta penugasan/status kurir pada **courier_orders.rs**. Pertahankan deklarasi modul lain yang sudah ada.
 
-```rust
+Buat route domain **src/routes/web/online.rs**:
+
+~~~rust
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
 use crate::http::handlers::{courier_orders, online_cart, orders};
 use crate::http::middleware::require_role;
 
-route
-    .middleware(Authenticate)
-    .group(|route| {
+pub fn routes(route: &mut Router) {
+    route.middleware(Authenticate).group(|route| {
         route
             .prefix("/keranjang")
             .middleware(require_role::require_role(&["member"]))
@@ -696,11 +697,19 @@ route
                 route.post("/pesanan/{order}/kurir", courier_orders::assign);
             });
     });
-```
+}
+~~~
 
-Handler `orders::show` didaftarkan tepat satu kali pada `GET /pesanan/{order}` di dalam grup `Authenticate`, bukan diulang pada grup member, kurir, dan admin. Handler tersebut harus memeriksa hak akses sebelum menampilkan data: member hanya dapat membaca order dengan `order.user_id == user.id as i64`; kurir hanya dapat membaca order dengan `order.courier_id == Some(user.id as i64)`; admin dapat membaca semua order. Jangan hanya menyembunyikan link di template. Route detail dapat diakses oleh role yang sudah login, tetapi handler menolak role atau pemilik yang tidak sesuai.
+Setelah file route dibuat, buka **src/routes/web.rs**:
 
-Setiap form POST/PATCH/DELETE pada route web wajib menyertakan CSRF token. Handler `orders::show` di atas menggunakan route model binding dan pemeriksaan kepemilikan sebelum data dikirim ke view.
+1. Tambahkan deklarasi **mod online;** bersama deklarasi route domain lainnya.
+2. Di dalam group **share_context** yang sudah ada, tambahkan pemanggilan **online::routes(route);**.
+3. Jangan menambahkan route detail **GET /pesanan/{order}** di modul lain; handler detail harus didaftarkan tepat satu kali.
+4. Pertahankan fallback web pada bagian paling akhir aggregator.
+
+Handler **orders::show** didaftarkan tepat satu kali pada **GET /pesanan/{order}** di dalam grup **Authenticate**, bukan diulang pada grup member, kurir, dan admin. Handler tersebut harus memeriksa hak akses sebelum menampilkan data: member hanya dapat membaca order dengan **order.user_id == user.id as i64**; kurir hanya dapat membaca order dengan **order.courier_id == Some(user.id as i64)**; admin dapat membaca semua order. Jangan hanya menyembunyikan link di template. Route detail dapat diakses oleh role yang sudah login, tetapi handler menolak role atau pemilik yang tidak sesuai.
+
+Setiap form POST/PATCH/DELETE pada route web wajib menyertakan CSRF token. Handler **orders::show** menggunakan route model binding dan pemeriksaan kepemilikan sebelum data dikirim ke view.
 
 ## 🧯 Catatan Jebakan
 

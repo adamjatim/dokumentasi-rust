@@ -139,7 +139,16 @@ Kirim permintaan cancel kedua kali. Stok tidak boleh bertambah lagi. Ini mencega
 
 ### 4. Retur tidak boleh melebihi jumlah pembelian
 
-Jika order item memiliki quantity 3, retur quantity 4 harus ditolak. Retur yang berhasil harus tercatat dan menambah stok gudang, bukan stok etalase.
+Jika order item memiliki quantity 3, retur quantity 4 harus ditolak. Retur yang berhasil harus tercatat dan menambah stok gudang, bukan stok etalase. Pastikan juga:
+
+- Guest tidak dapat mengirim retur.
+- Role selain `admin` dan `kasir` menerima `403`.
+- POS berstatus `completed` dan online berstatus `delivered` dapat diproses.
+- POS berstatus selain `completed`, online berstatus selain `delivered`, serta order `cancelled` ditolak.
+- ID produk yang tidak terdapat pada order tersebut ditolak.
+- Quantity nol/negatif dan alasan kosong atau lebih dari 500 karakter ditolak oleh validasi input.
+- Dua request retur untuk order yang sama tidak dapat membuat jumlah kumulatif melebihi quantity pembelian.
+- Kegagalan insert ledger membatalkan record retur dan perubahan stok dalam transaksi yang sama.
 
 ### 5. Harga member harus dihitung dari harga normal
 
@@ -171,8 +180,11 @@ Uji handler `orders::show` dan view `resources/views/orders/show.html`:
 - Member yang mencoba membuka order milik member lain menerima `403`.
 - Kurir hanya dapat membuka order yang ditugaskan kepadanya; order kurir lain ditolak.
 - Admin dapat membuka detail order.
+- Kasir dapat membuka detail POS `completed` dan online `delivered` untuk mencatat retur, tetapi tidak dapat membuka order yang belum memenuhi syarat retur.
 - Form penugasan kurir hanya muncul untuk admin pada order online berstatus `pending`.
 - Tombol mulai pengiriman/konfirmasi diterima hanya muncul untuk admin atau kurir yang berhak dan sesuai status order.
+- Form pembatalan hanya muncul untuk admin atau pemilik order online yang masih `pending`.
+- Form penerimaan retur hanya muncul untuk admin/kasir pada POS `completed` atau online `delivered`.
 - Order POS tidak dapat diubah menjadi `shipping` atau `delivered`, termasuk melalui request HTTP langsung.
 - Nama produk, harga, jumlah, subtotal, dan total di halaman detail berasal dari snapshot `order_items` serta `orders`, bukan harga produk terkini.
 

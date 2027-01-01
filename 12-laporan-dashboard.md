@@ -1,6 +1,6 @@
 # Bab 12 — Laporan & Dashboard Manajer
 
-###### [← Sebelumnya: 11 — Pesanan Online & Kurir](./11-pesanan-online-kurir.md) | [Daftar Isi](./README.md) | [Lanjut ke 13: Pembatalan, Retur, & Transaksi Database →](./13-pembatalan-retur-transaksi.md)
+###### [← Sebelumnya: 11b — Detail Pesanan & Kurir](./11b-detail-pesanan-kurir.md) | [Daftar Isi](./README.md) | [Lanjut ke 13: Pembatalan, Retur, & Transaksi Database →](./13-pembatalan-retur-transaksi.md)
 
 ---
 
@@ -12,15 +12,9 @@ Dashboard hanya membaca data. Route laporan harus dilindungi oleh autentikasi da
 
 ## 👥 Role Manajer
 
-Tambahkan role `manajer` pada seeder pengembangan dengan pola pembuatan model yang digunakan pada Bab 6. Jangan menghapus seluruh tabel user untuk menambahkan akun baru. Seeder yang aman harus dapat dijalankan ulang atau setidaknya mendeteksi akun yang sudah ada.
+Role `manajer` sudah didefinisikan dan dibuat sebagai akun demo pada Bab 6. Bab ini **tidak menambahkan role atau seeder baru**; ia memakai nilai database yang sama seperti tabel role di README.
 
-Gunakan role string yang konsisten:
-
-- `admin` — administrasi sistem.
-- `manajer` — membaca laporan bisnis.
-- `kasir`, `gudang`, `penata_barang`, `kurir`, dan `member` — sesuai tanggung jawab masing-masing.
-
-Lindungi semua route laporan dengan `Authenticate` dan `require_role::require_role(&["manajer", "admin"])`. Jangan menggunakan role `basic`; role default aplikasi adalah `member`.
+Manajer bertugas membaca laporan bisnis. Hak CRUD katalog tetap menjadi tanggung jawab `editor` dan `admin` pada Bab 8. Lindungi semua route laporan dengan `Authenticate` dan `require_role::require_role(&["manajer", "admin"])`.
 
 ## 📊 KPI Dashboard
 

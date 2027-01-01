@@ -484,7 +484,7 @@ Flag `can_cancel` hanya bernilai true untuk admin atau pemilik order online yang
 
 ## 🛒 Refactor Checkout POS dan Online
 
-Setelah aturan transaksi dipahami, terapkan prinsip yang sama pada checkout di Bab 9 dan Bab 11.
+Setelah aturan transaksi dipahami, terapkan prinsip yang sama pada checkout POS di Bab 9 dan checkout online di Bab 11a.
 
 Urutan yang disarankan:
 
@@ -526,7 +526,7 @@ cargo check
 laravel migrate:fresh --seed
 ~~~
 
-Perintah ini menghapus seluruh data pada database development yang dipilih, membangun ulang semua tabel dari migration, lalu menjalankan seeder. Gunakan hanya pada database tutorial/development; jangan pernah pada database produksi atau database yang datanya ingin dipertahankan.
+Pastikan database development yang dipilih memang boleh dibangun ulang. Sifat destruktif dan batas penggunaan `migrate:fresh --seed` dijelaskan pada Prinsip Implementasi di README.
 
 ## 🧯 Catatan Jebakan
 

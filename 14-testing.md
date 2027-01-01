@@ -8,7 +8,9 @@
 
 Testing memastikan perubahan pada satu fitur tidak merusak fitur lain. Untuk Toko Grosir, bagian yang paling penting diuji adalah autentikasi, otorisasi, checkout, konsistensi stok, pembatalan, dan retur.
 
-Bab ini menggunakan **testing API Laravel Rust v0.7.0**. Jangan mencampur pola testing framework ini dengan `#[tokio::test]`, `TestClient::new()`, atau helper buatan sendiri yang tidak tercantum dalam dokumentasi resmi.
+Bab ini menggunakan **testing API resmi Laravel Rust v0.7.0**. `#[laravel::test]` dipilih karena macro tersebut mendaftarkan fungsi ke test harness Rust dan, ketika fungsi menerima parameter `Application`, membuat aplikasi khusus test lalu menjalankan fungsi di dalam scope aplikasi. Dengan begitu, request dapat melewati middleware, routing, handler, dan error handling tanpa membuka port jaringan.
+
+`#[tokio::test]` menyediakan runtime async, tetapi tidak otomatis membangun aplikasi atau konteks testing Laravel; karena itu, ia bukan pengganti langsung untuk application test. API test v0.7.0 juga tidak memakai constructor `TestClient::new()`: method request seperti `.get()`, `.post()`, dan `.patch()` tersedia pada `Application` melalui `laravel::testing::prelude::*`. Helper tambahan untuk fixture atau aturan domain tetap boleh dibuat selama tidak mengklaim sebagai API framework. Bentuk dan lifecycle ini dijelaskan pada [Testing — Laravel Rust v0.7.0](https://github.com/laravel/rust-framework/blob/v0.7.0/docs/testing.md).
 
 ## 🧪 Testing API resmi
 
@@ -76,15 +78,19 @@ Pada integration test, import model aplikasi melalui crate library aplikasi, mis
 
 Buat test terpisah untuk setiap batas akses. Minimal:
 
-| Route | Guest | Member | Kasir | Gudang | Kurir | Manajer/Admin |
-|---|---:|---:|---:|---:|---:|---:|
-| `/katalog` | 200 | 200 | 200 | 200 | 200 | 200 |
-| `/kasir` | Redirect/login | 403 | 403 | 403 | 403 | Sesuai policy |
-| `/gudang` | Redirect/login | 403 | 403 | 200 | 403 | Sesuai policy |
-| `/kurir` | Redirect/login | 403 | 403 | 403 | 200 | Sesuai policy |
-| `/manajer` | Redirect/login | 403 | 403 | 403 | 403 | 200 |
+| Route | Guest | Member | Kasir | Gudang | Penata barang | Kurir | Editor | Manajer | Admin |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `/katalog` | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
+| `/keranjang` | Redirect/login | 200 | 403 | 403 | 403 | 403 | 403 | 403 | 403 |
+| `/admin/products` | Redirect/login | 403 | 403 | 403 | 403 | 403 | 200 | 403 | 200 |
+| `/kasir` | Redirect/login | 403 | 200 | 403 | 403 | 403 | 403 | 403 | 200 |
+| `/gudang` | Redirect/login | 403 | 403 | 200 | 403 | 403 | 403 | 403 | 200 |
+| `/etalase` | Redirect/login | 403 | 403 | 403 | 200 | 403 | 403 | 403 | 200 |
+| `/stok/riwayat` | Redirect/login | 403 | 403 | 200 | 200 | 403 | 403 | 403 | 200 |
+| `/kurir/pesanan/{order}/shipping` | Redirect/login | 403 | 403 | 403 | 403 | 200* | 403 | 403 | 200 |
+| `/manajer` | Redirect/login | 403 | 403 | 403 | 403 | 403 | 403 | 200 | 200 |
 
-Sesuaikan status guest dengan middleware yang digunakan. Jika route memakai `Authenticate`, guest biasanya diarahkan ke login; jika hanya memakai middleware role, hasilnya dapat berupa 403. Yang harus diuji adalah kontrak route aktual, bukan tabel ini secara membabi buta.
+Guest bukan role database, melainkan request tanpa pengguna terautentikasi. Status redirect/login mengikuti middleware `Authenticate`. Tanda * pada route kurir berarti request tetap harus lolos pemeriksaan bahwa order memang ditugaskan kepada kurir tersebut dan transisi statusnya sah. Route `GET /pesanan/{order}` memakai satu handler bersama; aksesnya bersifat kondisional: member hanya untuk order miliknya, kurir hanya untuk order yang ditugaskan, kasir hanya untuk order yang memenuhi syarat retur, dan admin sesuai policy handler. Matriks ini mengikuti allow-list pada route di Bab 6 dan Bab 8–12; jika allow-list diubah, perbarui tabel dan test bersamaan.
 
 ## 📦 Invariant bisnis yang wajib diuji
 
@@ -103,14 +109,14 @@ Pastikan tidak ada query, model, input handler, atau migration aktif yang meruju
 
 ### Verifikasi skema setelah migrate fresh
 
-Pada database development khusus testing, jalankan `laravel migrate:fresh --seed` setelah seluruh migration final diperbarui. Ambil produk contoh SKU `BRS-5KG`, yang pada seeder memiliki `stock = 50`, lalu pastikan:
+Pada database khusus testing, jalankan `laravel migrate:fresh --seed` setelah seluruh migration final diperbarui. Pastikan URL database benar-benar menunjuk ke database test yang boleh dihapus. Ambil produk contoh SKU `BRS-5KG`, yang pada seeder memiliki `stock = 50`, lalu pastikan:
 
 - Kolom `products.stock` tersedia dan nilainya `50`.
 - Kolom `products.stock_etalase` tersedia dan nilai awalnya `0`.
 - Migration asal `create_products_table` mendefinisikan kedua kolom tanpa rename atau drop.
 - Seeder tetap menggunakan data produk yang sama; field model yang memiliki `#[default]` tidak perlu ditulis ulang pada setiap initializer.
 
-Pengujian ini memastikan database baru hasil `migrate:fresh --seed` sesuai dengan model, handler, dan data contoh pada akhir tutorial. Jangan jalankan perintah tersebut pada database produksi atau database yang datanya ingin dipertahankan.
+Pengujian ini memastikan database baru hasil `migrate:fresh --seed` sesuai dengan model, handler, dan data contoh pada akhir tutorial. Batas penggunaan perintah yang menghapus data dijelaskan pada Prinsip Implementasi di README.
 
 ### 1. Checkout tidak boleh menjual stok negatif
 
@@ -262,7 +268,7 @@ Gunakan opsi Cargo untuk menampilkan output test jika diperlukan:
 cargo test -- --nocapture
 ```
 
-Jangan menambahkan `tokio` sebagai dev-dependency hanya untuk menggunakan `#[tokio::test]` jika test tersebut seharusnya memakai `#[laravel::test]`. Tambahkan dependency test tambahan hanya ketika kode test memang membutuhkannya dan versi framework tidak sudah menyediakan dependensi terkait.
+`#[laravel::test]` adalah pilihan untuk unit test async yang membutuhkan runtime framework atau integration test yang memakai `Application`. Test sinkron murni tanpa aplikasi juga dapat menggunakan attribute yang sama. Tambahkan dependency tambahan hanya jika kode test benar-benar memakai API yang belum disediakan dependency framework.
 
 ## 🎨 Pemeriksaan tampilan MiniJinja dan daisyUI
 

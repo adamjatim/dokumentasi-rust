@@ -10,7 +10,7 @@ Semua pengunjung saat ini melihat harga normal. Toko grosir ingin memberi potong
 
 ## 🗄️ Migration — Tambah Aturan Harga Member
 
-Pada tutorial ini, jangan membuat migration baru untuk mengubah tabel `products`. Buka file migration `create_products_table` yang dibuat pada Bab 3, lalu tambahkan kolom `member_discount` di dalam closure `create("products", ...)`, tepat setelah kolom `price`:
+Tambahkan `member_discount` ke migration `create_products_table` yang dibuat pada Bab 3, di dalam closure `create("products", ...)`, tepat setelah kolom `price`:
 
 ~~~rust
 table.integer("price");
@@ -20,7 +20,7 @@ table.integer("stock").default(0);
 
 Definisi akhir tabel `products` tetap berada di migration asal; pendekatan ini mengikuti strategi migration tutorial yang dijelaskan pada README.
 
-Setelah migration dan model diperbarui, jalankan `cargo check`. Bangun ulang database development dengan `laravel migrate:fresh --seed` hanya setelah memastikan database yang dipilih memang boleh dihapus; batas operasionalnya dijelaskan pada bagian Prinsip Implementasi di README.
+Setelah migration dan model diperbarui, jalankan `cargo check`. Langkah Verifikasi di bagian akhir bab memuat ulang data contoh pada database tutorial.
 
 ## 🧱 Update Model Product
 

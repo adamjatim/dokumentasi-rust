@@ -344,43 +344,49 @@ Kedua handler di atas menggunakan `laravel::db::transaction_with_attempts(3, asy
 
 Daftarkan handler dan route setelah membuat file modul:
 
-- `src/http/handlers/order_actions.rs` — `cancel_order`.
-- `src/http/handlers/returns.rs` — `store_return`.
-- `src/models/returns.rs` — model `Return`.
+- **src/http/handlers/order_actions.rs** — **cancel_order**.
+- **src/http/handlers/returns.rs** — **store_return**.
+- **src/models/returns.rs** — model **Return**.
 
-Setelah file handler dan model dibuat, daftarkan modul sebelum route memanggilnya.
+Setelah file handler dan model dibuat, daftarkan modul pada **src/http/handlers/mod.rs**:
 
-Pada `src/http/handlers/mod.rs`:
-
-```rust
+~~~rust
 pub mod order_actions;
 pub mod returns;
-```
+~~~
 
-Model `Return` sudah didaftarkan pada `src/models/mod.rs` sebelum handler retur dibuat. Jangan menambahkan `pub mod returns;` atau `pub use returns::Return;` untuk kedua kalinya. Pertahankan deklarasi modul lain yang sudah ada.
+Model **Return** sudah didaftarkan pada **src/models/mod.rs** sebelum handler retur dibuat. Jangan menambahkan **pub mod returns;** atau **pub use returns::Return;** untuk kedua kalinya. Pertahankan deklarasi modul lain yang sudah ada.
 
-Tambahkan route pada `src/routes/web.rs`:
+Buat route domain **src/routes/web/transactions.rs**:
 
-```rust
+~~~rust
 use laravel::auth::Authenticate;
 use laravel::prelude::*;
 
 use crate::http::handlers::{order_actions, returns};
 use crate::http::middleware::require_role;
 
-route.middleware(Authenticate).group(|route| {
-    route.post("/pesanan/{order}/cancel", order_actions::cancel_order);
+pub fn routes(route: &mut Router) {
+    route.middleware(Authenticate).group(|route| {
+        route.post("/pesanan/{order}/cancel", order_actions::cancel_order);
 
-    route
-        .prefix("/admin")
-        .middleware(require_role::require_role(&["admin", "kasir"]))
-        .group(|route| {
-            route.post("/returns", returns::store_return);
-        });
-});
-```
+        route
+            .prefix("/admin")
+            .middleware(require_role::require_role(&["admin", "kasir"]))
+            .group(|route| {
+                route.post("/returns", returns::store_return);
+            });
+    });
+}
+~~~
 
-Form pembatalan dan retur wajib menyertakan CSRF token. Handler tetap memeriksa status, kepemilikan, role, dan jumlah retur; middleware route bukan satu-satunya lapisan otorisasi.
+Setelah itu, buka **src/routes/web.rs**:
+
+1. Tambahkan deklarasi **mod transactions;** bersama modul route domain lain.
+2. Di dalam group **share_context** yang sudah ada, panggil **transactions::routes(route);**.
+3. Pastikan fallback web tetap satu kali dan diletakkan setelah seluruh modul route.
+
+**src/app.rs** tidak perlu diubah karena tetap mendaftarkan aggregator **routes::web::routes**. Form pembatalan dan retur wajib menyertakan CSRF token. Handler tetap memeriksa status, kepemilikan, role, dan jumlah retur; middleware route bukan satu-satunya lapisan otorisasi.
 
 ### Contoh komponen aksi pembatalan dan retur
 

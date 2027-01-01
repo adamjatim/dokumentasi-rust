@@ -342,8 +342,8 @@ Buat `resources/views/gudang/index.html`:
                             <form method="POST" action="{{ route("gudang::receive") }}" class="flex min-w-48 flex-col gap-2">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="product_id" value="{{ product.id }}">
-                                <input class="input input-bordered input-sm" type="number" name="quantity" min="1" step="1" required placeholder="Jumlah diterima">
-                                <input class="input input-bordered input-sm" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
+                                <input class="input input-sm" type="number" name="quantity" min="1" step="1" required placeholder="Jumlah diterima">
+                                <input class="input input-sm" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
                                 <button class="btn btn-primary btn-sm" type="submit">Terima barang</button>
                             </form>
                         </td>
@@ -351,8 +351,8 @@ Buat `resources/views/gudang/index.html`:
                             <form method="POST" action="{{ route("gudang::send_to_etalase") }}" class="flex min-w-48 flex-col gap-2">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="product_id" value="{{ product.id }}">
-                                <input class="input input-bordered input-sm" type="number" name="quantity" min="1" max="{{ product.stock }}" step="1" required placeholder="Jumlah dipindahkan">
-                                <input class="input input-bordered input-sm" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
+                                <input class="input input-sm" type="number" name="quantity" min="1" max="{{ product.stock }}" step="1" required placeholder="Jumlah dipindahkan">
+                                <input class="input input-sm" type="text" name="note" maxlength="500" placeholder="Catatan (opsional)">
                                 <button class="btn btn-outline btn-sm" type="submit">Pindahkan ke etalase</button>
                             </form>
                         </td>
@@ -394,8 +394,8 @@ Buat `resources/views/etalase/index.html`:
                             <form method="POST" action="{{ route("etalase::adjust") }}" class="flex min-w-48 flex-col gap-2">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="product_id" value="{{ product.id }}">
-                                <input class="input input-bordered input-sm" type="number" name="quantity" min="1" max="{{ product.stock_etalase }}" step="1" required placeholder="Jumlah ditarik">
-                                <input class="input input-bordered input-sm" type="text" name="note" maxlength="500" placeholder="Alasan penyesuaian">
+                                <input class="input input-sm" type="number" name="quantity" min="1" max="{{ product.stock_etalase }}" step="1" required placeholder="Jumlah ditarik">
+                                <input class="input input-sm" type="text" name="note" maxlength="500" placeholder="Alasan penyesuaian">
                                 <button class="btn btn-warning btn-sm" type="submit">Catat penyesuaian</button>
                             </form>
                         </td>

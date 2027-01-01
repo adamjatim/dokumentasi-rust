@@ -533,8 +533,10 @@ Buka `http://127.0.0.1:8000/katalog`. Halaman seharusnya menampilkan empat produ
 Pada akhir bab ini:
 
 - Handler `products::index` mengirim data statis ke view.
-- Route `GET /katalog` terdaftar di route file web.
-- `src/app.rs` tetap menggunakan registrasi routing dari skeleton resmi.
+- Route katalog didaftarkan dari modul domain `src/routes/web/catalog.rs`, lalu dipanggil oleh aggregator `src/routes/web.rs`.
+- `src/app.rs` tetap menggunakan registrasi routing resmi melalui `routes::web::routes`.
+- Halaman error HTML menggunakan view spesifik seperti `errors/404.html` serta fallback `errors/4xx.html` dan `errors/5xx.html`.
+- Request API/JSON tetap menerima error JSON, sedangkan status 3xx merupakan redirect dan bukan halaman error.
 - Layout dan view menggunakan MiniJinja serta template inheritance.
 - Tailwind CSS v4 dan plugin daisyUI 5 dimuat melalui entry point CSS Vite.
 - URL internal dibuat berdasarkan path handler melalui helper `route(...)`.

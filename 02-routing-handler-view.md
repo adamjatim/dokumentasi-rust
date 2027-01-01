@@ -106,7 +106,11 @@ Deklarasi `pub mod products;` harus memiliki file `products.rs` atau `products/m
 
 ## 🧭 Route Katalog
 
-Buka `src/routes/web.rs`. Pertahankan route Welcome dan fallback bawaan, lalu tambahkan route katalog:
+Kita akan memisahkan definisi route dari route aggregator sejak awal agar file utama tidak tumbuh menjadi satu daftar endpoint yang panjang.
+
+### 1. Buat file route katalog
+
+Buat direktori **src/routes/web/** jika belum tersedia. Di dalamnya, buat **src/routes/web/catalog.rs**:
 
 ~~~rust
 use laravel::prelude::*;
@@ -116,18 +120,56 @@ use crate::http::handlers::{products, welcome};
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
     route.get("/katalog", products::index);
+}
+~~~
 
+Setiap file domain mempunyai satu fungsi publik bernama **routes** yang menerima **&mut Router**. Di sini, route untuk halaman utama dan katalog dikelompokkan sebagai route publik.
+
+### 2. Jadikan web.rs sebagai aggregator
+
+Buka **src/routes/web.rs** dan ganti isi fungsi routes yang sebelumnya mendaftarkan endpoint secara langsung. Bentuk awal file aggregator:
+
+~~~rust
+mod catalog;
+
+pub fn routes(route: &mut laravel::routing::Router) {
+    catalog::routes(route);
+
+    // Letakkan fallback setelah seluruh route web didaftarkan.
     route.fallback(async || laravel::abort(404));
 }
 ~~~
 
-Jika file skeleton sudah memiliki route Welcome dan fallback tersebut, cukup tambahkan import `products` dan baris route katalog.
+Jika tipe Router pada prelude sudah digunakan secara konsisten di file proyek, import prelude juga boleh dipakai:
 
-### Route didaftarkan melalui src/app.rs
+~~~rust
+use laravel::prelude::*;
 
-Laravel Rust v0.7.0 mendaftarkan route file melalui `Application::configure()` di `src/app.rs`, bukan melalui pemanggilan `.routes(...)` pada `src/main.rs`.
+mod catalog;
 
-Skeleton resmi sudah memiliki pola:
+pub fn routes(route: &mut Router) {
+    catalog::routes(route);
+    route.fallback(async || laravel::abort(404));
+}
+~~~
+
+Pilih satu bentuk import, jangan mendefinisikan fungsi routes dua kali. Deklarasi **pub mod web;** pada **src/routes/mod.rs** sudah disediakan skeleton resmi; jangan membuat modul web kedua.
+
+Struktur route sekarang menjadi:
+
+~~~text
+src/routes/
+├── mod.rs
+├── api.rs
+├── channels.rs
+├── web.rs
+└── web/
+    └── catalog.rs
+~~~
+
+### 3. Route tetap didaftarkan melalui src/app.rs
+
+Laravel Rust v0.7.0 mendaftarkan route file melalui **Application::configure()** di **src/app.rs**. Pertahankan pola skeleton:
 
 ~~~rust
 .with_routing(|routing, _| {
@@ -139,21 +181,47 @@ Skeleton resmi sudah memiliki pola:
 })
 ~~~
 
-Untuk bab ini, ubah hanya isi `src/routes/web.rs`. Jangan mengganti seluruh `src/app.rs` karena file itu juga mengatur migration, autentikasi, middleware, dan konfigurasi aplikasi lain.
+Untuk Bab 2, cukup pastikan **routes::web::routes** menunjuk ke aggregator yang baru dibuat. Jangan mengganti seluruh **src/app.rs** karena file tersebut juga mengatur migration, autentikasi, middleware, dan konfigurasi aplikasi lain.
 
-Route yang didaftarkan melalui `web` berjalan di middleware group web, yang menyediakan session, encrypted cookies, dan perlindungan CSRF.
+Route yang didaftarkan melalui **web** berjalan di middleware group web, yang menyediakan session, encrypted cookies, dan perlindungan CSRF.
+
+### 4. Pola penambahan route pada bab berikutnya
+
+Ketika sebuah fitur baru diperkenalkan, buat file route domain sendiri. Misalnya, saat Bab 5 menambahkan autentikasi:
+
+1. Buat **src/routes/web/auth.rs**.
+2. Pindahkan route login, register, dan logout ke fungsi **auth::routes** dalam file tersebut.
+3. Tambahkan deklarasi **mod auth;** di **src/routes/web.rs**.
+4. Panggil **auth::routes(route);** dari fungsi aggregator.
+
+Contoh aggregator setelah modul autentikasi tersedia:
+
+~~~rust
+mod auth;
+mod catalog;
+
+pub fn routes(route: &mut laravel::routing::Router) {
+    catalog::routes(route);
+    auth::routes(route);
+    route.fallback(async || laravel::abort(404));
+}
+~~~
+
+Nantinya pola yang sama digunakan untuk admin, POS, gudang/etalase, pesanan online, dan transaksi. Jangan mendeklarasikan modul sebelum file-nya dibuat; dalam Rust, deklarasi **mod nama;** harus menunjuk ke file yang benar-benar ada.
+
+Dengan pola ini, setiap file bertanggung jawab pada satu kelompok route, sedangkan **web.rs** hanya mengatur urutan pemanggilan dan fallback. Fungsi **routes** boleh memiliki nama yang sama karena berada di modul yang berbeda, misalnya **catalog::routes**, **auth::routes**, dan **admin::routes**.
 
 ### URL berdasarkan handler
 
-Laravel mengidentifikasi route melalui fungsi handler yang didaftarkan. Di template, helper `route(...)` menerima path handler seperti yang ditampilkan oleh `laravel route:list`, bukan URI mentah.
+Laravel mengidentifikasi route melalui fungsi handler yang didaftarkan. Di template, helper **route(...)** menerima path handler seperti yang ditampilkan oleh **laravel route:list**, bukan URI mentah.
 
-Untuk handler katalog, path lengkapnya kurang lebih `app::http::handlers::products::index`. Suffix `products::index` cukup selama tidak ada handler lain dengan suffix sama. Jika ada nama yang ambigu, gunakan path modul yang lebih lengkap.
+Untuk handler katalog, path lengkapnya kurang lebih **app::http::handlers::products::index**. Suffix **products::index** cukup selama tidak ada handler lain dengan suffix sama. Jika ada nama yang ambigu, gunakan path modul yang lebih lengkap.
 
 ~~~html
 <a href="{{ route("products::index") }}">Katalog</a>
 ~~~
 
-Jika URI berubah dari `/katalog` menjadi `/produk`, link yang dibuat melalui helper handler tetap mengikuti route tersebut. Untuk URL yang gagal dibuat, periksa nama handler pada output `laravel route:list`.
+Jika URI berubah dari **/katalog** menjadi **/produk**, link yang dibuat melalui helper handler tetap mengikuti route tersebut. Untuk URL yang gagal dibuat, periksa nama handler pada output **laravel route:list**.
 
 ### Redirect route
 
@@ -164,7 +232,7 @@ route.redirect("/", "/katalog"); // 302 Found
 route.permanent_redirect("/lama", "/katalog"); // 301 Moved Permanently
 ~~~
 
-`redirect` menghasilkan 302, sedangkan `permanent_redirect` menghasilkan 301. Jika memilih redirect untuk halaman utama, hapus route Welcome pada URI `/` agar tidak mendaftarkan dua route dengan method dan URI yang sama.
+**redirect** menghasilkan 302, sedangkan **permanent_redirect** menghasilkan 301. Jika memilih redirect untuk halaman utama, hapus route Welcome pada URI **/** agar tidak mendaftarkan dua route dengan method dan URI yang sama.
 
 ## 🎨 Layout MiniJinja
 
@@ -291,6 +359,160 @@ Buat `resources/views/products/index.html`:
 Variabel `title` dan `products` berasal dari `data!` di handler. MiniJinja dapat melakukan iterasi terhadap `Vec<ProductPreview>` dan mengakses field melalui notasi titik seperti `product.name`.
 
 Template meng-escape nilai output secara otomatis. Jangan menampilkan input pengguna sebagai HTML mentah tanpa sanitasi.
+
+## 🚨 Halaman Error Kustom
+
+Halaman error adalah bagian dari tampilan global aplikasi, bukan halaman bisnis seperti katalog atau dashboard. Karena itu, setup-nya diletakkan di Bab 2 setelah layout dan view MiniJinja diperkenalkan. Tidak perlu membuat handler dan route baru untuk setiap kode status.
+
+### Memahami kelompok HTTP status
+
+- **4xx — kesalahan permintaan/client.** Contoh: 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 419 Page Expired, 422 Unprocessable Content, dan 429 Too Many Requests.
+- **5xx — kegagalan server.** Contoh: 500 Internal Server Error, 502 Bad Gateway, dan 503 Service Unavailable.
+- **3xx — redirect, bukan halaman error.** Contoh 301, 302, 303, 307, dan 308 mengarahkan client ke URL lain. Gunakan route redirect/response, bukan membuat template **3xx.html**.
+
+Laravel Rust mencari view berdasarkan kode spesifik terlebih dahulu, lalu menggunakan view fallback berdasarkan kelompok status jika view spesifik tidak tersedia. Contohnya, **errors/404.html** mengalahkan **errors/4xx.html** untuk respons 404.
+
+### 1. Buat halaman 404
+
+Buat direktori **resources/views/errors/** jika belum tersedia. Lalu buat **resources/views/errors/404.html**:
+
+~~~html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8fafc">
+    <title>{{ status }} — {{ message }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: #f8fafc;
+            color: #172033;
+            font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+        }
+        main {
+            width: min(100%, 560px);
+            padding: 48px;
+            border: 1px solid #e2e8f0;
+            border-radius: 24px;
+            background: #fff;
+            box-shadow: 0 20px 60px rgb(15 23 42 / 8%);
+            text-align: center;
+        }
+        .brand {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+        }
+        .status {
+            margin: 24px 0 8px;
+            color: #e11d48;
+            font-size: clamp(64px, 15vw, 96px);
+            font-weight: 800;
+            line-height: 1;
+        }
+        h1 { margin: 16px 0 8px; font-size: 24px; }
+        p { color: #64748b; line-height: 1.7; }
+        a {
+            display: inline-flex;
+            margin-top: 20px;
+            padding: 12px 18px;
+            border-radius: 12px;
+            background: #e11d48;
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <p class="brand">Toko Grosir</p>
+        <div class="status">{{ status }}</div>
+        <h1>{{ message }}</h1>
+        <p>Halaman yang kamu cari tidak ditemukan atau alamatnya sudah berubah.</p>
+        <a href="/">Kembali ke halaman utama</a>
+    </main>
+</body>
+</html>
+~~~
+
+Template ini sengaja berdiri sendiri dan tidak mewarisi **layouts.app**. Dengan demikian, halaman error tidak bergantung pada variabel **title**, navbar, route helper, atau komponen layout yang mungkin justru menjadi sumber error. CSS sederhana ditulis langsung agar halaman tetap bisa ditampilkan tanpa menunggu entry point Vite.
+
+### 2. Buat fallback untuk seluruh 4xx dan 5xx
+
+Salin template 404 di atas menjadi dua file tambahan:
+
+- **resources/views/errors/4xx.html** — fallback untuk status 4xx yang tidak memiliki template spesifik. Ganti kalimat penjelas menjadi pesan bahwa permintaan tidak dapat diproses atau akses tidak diizinkan.
+- **resources/views/errors/5xx.html** — fallback untuk status 5xx yang tidak memiliki template spesifik. Ganti kalimat penjelas menjadi pesan bahwa layanan sedang mengalami gangguan dan pengunjung dapat mencoba kembali nanti.
+
+Keduanya tetap menerima variabel **status** dan **message** dari Laravel Rust. Jangan menampilkan detail exception, query SQL, path file, atau stack trace secara manual di template publik. Laravel sudah menyaring pesan kegagalan server ketika debug mode dinonaktifkan.
+
+Jika ingin desain berbeda untuk satu status tertentu, tambahkan file spesifik seperti **errors/403.html**, **errors/500.html**, atau **errors/503.html**. File spesifik tersebut akan dipilih sebelum fallback **4xx.html** atau **5xx.html**.
+
+### 3. Pastikan middleware Inertia tidak mengambil alih error view
+
+Skeleton Laravel Rust v0.7.0 membawa **HandleInertiaRequests** yang method **error_page()**-nya mengembalikan **Some("Error")**. Pengaturan itu membuat error pada route yang memakai middleware Inertia dirender melalui komponen React **resources/js/pages/Error.tsx**, bukan melalui template MiniJinja.
+
+Karena blueprint Toko Grosir menggunakan MiniJinja untuk halaman server-rendered, buka **src/http/middleware/handle_inertia_requests.rs**. Cari method berikut:
+
+~~~rust
+fn error_page(&self) -> Option<&str> {
+    Some("Error")
+}
+~~~
+
+Ganti isi method tersebut menjadi:
+
+~~~rust
+fn error_page(&self) -> Option<&str> {
+    None
+}
+~~~
+
+Jangan mengganti seluruh implementasi middleware atau method **share**. Perubahan ini hanya menonaktifkan override halaman error Inertia. Bila suatu saat halaman aplikasi benar-benar dipindahkan ke Inertia, kembalikan komponen error Inertia dan sesuaikan dokumentasi halaman error agar tidak mencampur dua mekanisme tersebut.
+
+### 4. Perhatikan APP_DEBUG dan respons API
+
+- Saat **APP_DEBUG=true**, Laravel Rust menampilkan halaman debug terperinci untuk kegagalan server 5xx. Ini berguna saat pengembangan, tetapi bukan tampilan yang ditujukan kepada pengunjung.
+- Saat production, atur **APP_DEBUG=false**. Kegagalan server akan menyembunyikan detail internal dan template **5xx.html** dapat digunakan.
+- Request yang mengharapkan JSON dan route di grup **api** akan menerima error dalam format JSON, bukan template HTML. Ini perilaku yang benar untuk API.
+
+Contoh konfigurasi production:
+
+~~~env
+APP_ENV=production
+APP_DEBUG=false
+~~~
+
+Kita tidak perlu mendaftarkan renderer khusus hanya untuk mengganti tampilan HTML. Konfigurasi lanjutan seperti pelaporan ke error tracker atau renderer untuk tipe error tertentu dilakukan melalui **with_errors** di **src/app.rs** pada Laravel Rust v0.7.0. Untuk kebutuhan halaman 404/4xx/5xx biasa, file view di atas sudah cukup.
+
+### 5. Verifikasi halaman error
+
+Jalankan aplikasi lalu akses URI yang belum terdaftar, misalnya:
+
+~~~text
+http://127.0.0.1:8000/halaman-yang-tidak-ada
+~~~
+
+Browser seharusnya menerima status HTTP 404 dengan konten dari **errors/404.html**. Untuk memeriksa fallback kelompok, hapus sementara view spesifik di lingkungan pengembangan atau uji melalui test yang mengembalikan status terkait. Uji halaman 5xx dengan **APP_DEBUG=false** pada konfigurasi pengujian terpisah; jangan mematikan debug tanpa sengaja pada lingkungan development yang sedang dipakai untuk diagnosis.
+
+Fallback route web di **src/routes/web.rs** tetap dipertahankan:
+
+~~~rust
+route.fallback(async || laravel::abort(404));
+~~~
+
+Fallback tersebut menangani URI web yang tidak cocok dengan route dan mengembalikan 404 sehingga custom view dapat dipilih. Route fallback bukan pengganti template error. Untuk grup API, Laravel Rust sudah mengembalikan JSON 404 secara otomatis.
+
 
 ## 🚀 Menjalankan dan Verifikasi
 

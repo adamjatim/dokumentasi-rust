@@ -469,8 +469,9 @@ pub async fn show(
             && order.status == "pending";
 
     let can_manage_delivery =
-        user.role == "admin"
-            || (user.role == "kurir" && order.courier_id == Some(user.id as i64));
+        order.order_type == "online"
+            && (user.role == "admin"
+                || (user.role == "kurir" && order.courier_id == Some(user.id as i64)));
 
     let couriers: Vec<CourierOption> = if can_assign_courier {
         db::table("users")
@@ -507,7 +508,11 @@ Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama denga
 <div class="mx-auto max-w-5xl">
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <p class="text-sm font-semibold uppercase tracking-wider text-primary">Pesanan online</p>
+            {% if order.order_type == "online" %}
+                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Pesanan online</p>
+            {% else %}
+                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Transaksi kasir</p>
+            {% endif %}
             <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
             <p class="mt-2 text-sm text-base-content/60">
                 Nomor pesanan:
@@ -576,7 +581,11 @@ Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama denga
                     <span class="font-semibold">Total pesanan</span>
                     <strong class="text-2xl text-primary">{{ order.total|idr }}</strong>
                 </div>
-                <p class="text-xs text-base-content/60">Pembayaran: Cash on Delivery (COD)</p>
+                {% if order.order_type == "online" %}
+                    <p class="text-xs text-base-content/60">Pembayaran: Cash on Delivery (COD)</p>
+                {% else %}
+                    <p class="text-xs text-base-content/60">Jenis transaksi: Penjualan langsung melalui POS</p>
+                {% endif %}
             </div>
         </section>
 

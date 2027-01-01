@@ -430,7 +430,7 @@ Jika satu produk tidak tersedia atau satu insert/update gagal, error keluar dari
 
 Tambahkan handler detail pada **src/http/handlers/orders.rs**. Selain order dan item, halaman juga membutuhkan daftar pilihan kurir untuk admin serta flag otorisasi untuk menampilkan tombol transisi status.
 
-Tambahkan DTO kurir dan ganti fungsi \`show\` sebelumnya dengan implementasi berikut:
+Tambahkan DTO kurir dan ganti fungsi `show` sebelumnya dengan implementasi berikut:
 
 ~~~rust
 #[derive(Debug, db::FromRow, Serialize)]
@@ -495,7 +495,7 @@ pub async fn show(
 }
 ~~~
 
-DTO \`CourierOption\` hanya mengambil kolom \`id\` dan \`name\`; jangan mengirim seluruh record User ke template hanya untuk membuat pilihan kurir. Daftar kurir hanya diambil ketika admin membuka order online yang masih \`pending\`. Flag \`can_assign_courier\` dan \`can_manage_delivery\` dihitung di server; template hanya menggunakannya untuk menampilkan kontrol, sedangkan handler route tetap memvalidasi role, penugasan, dan status.
+DTO `CourierOption` hanya mengambil kolom `id` dan `name`; jangan mengirim seluruh record User ke template hanya untuk membuat pilihan kurir. Daftar kurir hanya diambil ketika admin membuka order online yang masih `pending`. Flag `can_assign_courier` dan `can_manage_delivery` dihitung di server; template hanya menggunakannya untuk menampilkan kontrol, sedangkan handler route tetap memvalidasi role, penugasan, dan status.
 
 ### View detail order
 
@@ -681,9 +681,9 @@ Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama denga
 {% endblock %}
 ~~~
 
-Template menggunakan layout utama sehingga navbar dan konteks pengguna tetap konsisten. Alamat dan telepon hanya ditampilkan jika tersedia; ini juga membuat halaman aman ketika dibuka untuk order yang tidak menggunakan pengiriman. Nilai uang diambil dari snapshot \`order_items.price\` dan \`order_items.subtotal\`, bukan dihitung ulang dari harga produk terkini.
+Template menggunakan layout utama sehingga navbar dan konteks pengguna tetap konsisten. Alamat dan telepon hanya ditampilkan jika tersedia; ini juga membuat halaman aman ketika dibuka untuk order yang tidak menggunakan pengiriman. Nilai uang diambil dari snapshot `order_items.price` dan `order_items.subtotal`, bukan dihitung ulang dari harga produk terkini.
 
-Semua form POST menyertakan CSRF token. Form penugasan dan tombol status hanya ditampilkan berdasarkan flag yang dihitung handler, tetapi validasi pada \`courier_orders::assign\`, \`mark_shipping\`, dan \`mark_delivered\` tetap menjadi lapisan keamanan utama.
+Semua form POST menyertakan CSRF token. Form penugasan dan tombol status hanya ditampilkan berdasarkan flag yang dihitung handler, tetapi validasi pada `courier_orders::assign`, `mark_shipping`, dan `mark_delivered` tetap menjadi lapisan keamanan utama.
 
 
 ## 🚚 Status Pengiriman

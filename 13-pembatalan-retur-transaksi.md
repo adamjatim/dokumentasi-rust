@@ -418,68 +418,68 @@ Komponen ini **bukan view baru**. Bab 11 sudah membuat file **resources/views/or
 Buka file tersebut dan cari bagian paling bawah dari `{% block content %}`. Tepat sebelum blok tombol kembali berikut, sisipkan komponen aksi di bawah ini:
 
 ~~~html
-<div mt-6>
-    <a href="{{ route("products::index") }}" btn btn-ghost>Kembali ke katalog</a>
+<div class="mt-6">
+    <a href="{{ route("products::index") }}" class="btn btn-ghost">Kembali ke katalog</a>
 </div>
-
 ~~~
+
 Jangan mengganti seluruh `show.html` dengan potongan ini. Sisipkan sebagai satu blok tambahan di dalam `{% block content %}`, setelah grid detail pesanan ditutup dan sebelum tombol kembali. Flag `can_cancel` dan `can_receive_return` sudah dikirim oleh handler `orders::show` dari Bab 11.
 
 ~~~html
 {% if can_cancel %}
-    <div mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900>
+    <div class="alert alert-warning mb-4">
         <span>Pesanan ini masih menunggu proses. Pembatalan akan mengembalikan stok sesuai aturan transaksi.</span>
     </div>
 
-    <form method="POST" action="{{ route("order_actions::cancel_order", order) }}" panel>
+    <form method="POST" action="{{ route("order_actions::cancel_order", order) }}" class="card card-border bg-base-100">
         {{ csrf_field() }}
-        <div p-5 space-y-4>
-            <h2 font-semibold tracking-tight text-base>Batalkan pesanan</h2>
-            <p text-sm text-zinc-500>Aksi ini hanya tersedia untuk pesanan yang masih berstatus pending.</p>
-            <fieldset space-y-1.5>
-                <legend field-label>Alasan pembatalan</legend>
-                <textarea field-textarea w-full name="reason" maxlength="500" required></textarea>
+        <div class="card-body">
+            <h2 class="card-title text-base">Batalkan pesanan</h2>
+            <p class="text-sm text-base-content/60">Aksi ini hanya tersedia untuk pesanan yang masih berstatus pending.</p>
+            <fieldset class="fieldset">
+                <legend class="fieldset-legend">Alasan pembatalan</legend>
+                <textarea class="textarea w-full" name="reason" maxlength="500" required></textarea>
             </fieldset>
-            <button type="submit" btn btn-danger>Batalkan pesanan</button>
+            <button type="submit" class="btn btn-error btn-outline">Batalkan pesanan</button>
         </div>
     </form>
 {% endif %}
 
 {% if can_receive_return %}
-    <form method="POST" action="{{ route("returns::store_return") }}" panel mt-6>
+    <form method="POST" action="{{ route("returns::store_return") }}" class="card card-border mt-6 bg-base-100">
         {{ csrf_field() }}
-        <div p-5 space-y-4>
-            <h2 font-semibold tracking-tight text-base>Catat penerimaan barang retur</h2>
+        <div class="card-body">
+            <h2 class="card-title text-base">Catat penerimaan barang retur</h2>
             <input type="hidden" name="order_id" value="{{ order.id }}">
 
-            <fieldset space-y-1.5 w-full>
-                <legend field-label>Produk</legend>
-                <select name="product_id" field-select w-full required>
+            <fieldset class="fieldset w-full">
+                <legend class="fieldset-legend">Produk</legend>
+                <select name="product_id" class="select w-full" required>
                     {% for item in items %}
                     <option value="{{ item.product_id }}">{{ item.product_name }}</option>
                     {% endfor %}
                 </select>
             </fieldset>
 
-            <fieldset space-y-1.5 w-full>
-                <legend field-label>Jumlah retur</legend>
-                <input field-input w-full type="number" name="quantity" min="1" required>
+            <fieldset class="fieldset w-full">
+                <legend class="fieldset-legend">Jumlah retur</legend>
+                <input class="input w-full" type="number" name="quantity" min="1" required>
             </fieldset>
 
-            <fieldset space-y-1.5 w-full>
-                <legend field-label>Alasan</legend>
-                <textarea field-textarea w-full name="reason" maxlength="500" required></textarea>
+            <fieldset class="fieldset w-full">
+                <legend class="fieldset-legend">Alasan</legend>
+                <textarea class="textarea w-full" name="reason" maxlength="500" required></textarea>
             </fieldset>
 
-            <div role="alert" rounded-md border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700>
+            <div role="alert" class="alert alert-info">
                 <span>Barang retur dicatat masuk gudang untuk inspeksi. Proses ini tidak otomatis mengembalikan uang.</span>
             </div>
-            <button type="submit" btn btn-primary>Simpan retur</button>
+            <button type="submit" class="btn btn-primary">Simpan retur</button>
         </div>
     </form>
 {% endif %}
-
 ~~~
+
 Flag `can_cancel` hanya bernilai true untuk admin atau pemilik order online yang masih pending. Flag `can_receive_return` hanya bernilai true untuk admin/kasir pada order POS completed atau online delivered. Handler tetap mengulang semua validasi di server; perubahan atau manipulasi template tidak pernah menjadi lapisan otorisasi.
 
 ## 🛒 Refactor Checkout POS dan Online

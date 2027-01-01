@@ -163,6 +163,27 @@ Uji transisi berikut:
 
 Transisi `delivered` → `shipping` atau pengambilan order yang sudah dibatalkan harus ditolak. Jika sistem nantinya menyimpan `courier_id`, tambahkan pengujian bahwa kurir tidak dapat mengubah order milik kurir lain.
 
+### 7. Detail pesanan dan laporan produk terlaris
+
+Uji handler \`orders::show\` dan view \`resources/views/orders/show.html\`:
+
+- Member dapat membuka detail order miliknya sendiri.
+- Member yang mencoba membuka order milik member lain menerima \`403\`.
+- Kurir hanya dapat membuka order yang ditugaskan kepadanya; order kurir lain ditolak.
+- Admin dapat membuka detail order.
+- Form penugasan kurir hanya muncul untuk admin pada order online berstatus \`pending\`.
+- Tombol mulai pengiriman/konfirmasi diterima hanya muncul untuk admin atau kurir yang berhak dan sesuai status order.
+- Nama produk, harga, jumlah, subtotal, dan total di halaman detail berasal dari snapshot \`order_items\` serta \`orders\`, bukan harga produk terkini.
+
+Uji helper \`manager_reports::top_products\` dengan dataset terisolasi:
+
+- POS \`completed\` dan online \`delivered\` masuk ke agregasi.
+- Online \`pending\` dan \`shipping\` tidak masuk ke agregasi.
+- Produk yang sama tetap menjadi satu baris ranking berdasarkan \`product_id\`, meskipun snapshot nama pada order item lama berbeda dari nama produk saat ini.
+- Urutan ranking berdasarkan unit dibeli terbanyak; jika jumlah sama, urutannya stabil berdasarkan ID produk.
+- Periode laporan menggunakan batas awal inklusif dan batas akhir eksklusif.
+- \`gross_sales\` merupakan subtotal bruto sebelum retur/refund, sesuai batas cakupan Bab 12.
+
 ## 🗄️ Database test
 
 Untuk menjalankan migration sebelum integration test, pastikan `src/testing.rs` memakai `refresh_database()`. Bentuk konfigurasi test skeleton v0.7.0:

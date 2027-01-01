@@ -314,7 +314,7 @@ pub async fn store_return(
         })
         .await?;
 
-        update!(product { stock_gudang += input.quantity }).await?;
+        update!(product { stock += input.quantity }).await?;
 
         create!(StockMovement {
             product_id: product.id,
@@ -472,7 +472,7 @@ Jika stok tidak cukup untuk salah satu item, kembalikan error dari closure trans
 - Retur produk yang tidak ada di order ditolak.
 - Retur quantity nol/negatif ditolak.
 - Retur kumulatif yang melebihi quantity pembelian ditolak.
-- Retur berhasil menambah `stock_gudang`, bukan `stock_etalase`.
+- Retur berhasil menambah `stock` (Stok Gudang), bukan `stock_etalase`.
 - Jika insert ledger gagal, perubahan status dan stok ikut rollback.
 - Jika item kedua checkout gagal, order dan perubahan item pertama ikut rollback.
 

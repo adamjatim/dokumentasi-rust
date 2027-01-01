@@ -12,14 +12,14 @@ Bab 10a menetapkan dua lokasi stok, membuat ledger `stock_movements`, lalu menye
 
 ## 🗄️ Migration — Pisahkan Stok
 
-Pada tutorial ini, perubahan struktur tabel yang sudah ada dilakukan dengan mengedit migration asal, bukan membuat migration alter baru. Buka file `create_products_table` yang dibuat pada Bab 3 dan sudah diperbarui pada Bab 7. Di dalam closure `create("products", ...)`, tambahkan kolom `stock_etalase` setelah `stock`:
+Tambahkan `stock_etalase` ke migration `create_products_table` yang dibuat pada Bab 3 dan diperbarui pada Bab 7. Letakkan kolom di dalam closure `create("products", ...)`, setelah `stock`. Strategi umum pengembangan skema tutorial dirangkum pada README:
 
 ~~~rust
 table.integer("stock").default(0);
 table.integer("stock_etalase").default(0);
 ~~~
 
-Tidak perlu membuat migration alter baru. Ketika database dibangun ulang, migration `create_products_table` harus langsung menghasilkan kedua kolom: `stock` untuk saldo gudang dan `stock_etalase` untuk saldo etalase.
+Setelah diperbarui, migration `create_products_table` menghasilkan kedua kolom: `stock` untuk saldo gudang dan `stock_etalase` untuk saldo etalase.
 
 Kolom `stock` dari Bab 3 tetap dipertahankan sebagai stok gudang. Kolom `stock_etalase` baru dimulai dari nol. Petugas gudang kemudian memindahkan barang ke etalase melalui handler `send_to_etalase`; jangan menyalin atau memindahkan saldo secara otomatis saat migration.
 

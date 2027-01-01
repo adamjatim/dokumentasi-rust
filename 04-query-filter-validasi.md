@@ -107,23 +107,23 @@ Contoh URL:
 Di `resources/views/products/index.html`, tambahkan form pencarian:
 
 ~~~html
-<form method="GET" action="{{ route("products::index") }}" class="card card-border mb-6 bg-base-100 shadow-sm">
-    <div class="card-body">
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-[1fr_16rem_auto] md:items-end">
-            <fieldset class="fieldset w-full">
-                <legend class="fieldset-legend">Cari produk</legend>
+<form method="GET" action="{{ route("products::index") }}" panel mb-6>
+    <div p-5 space-y-4>
+        <div grid grid-cols-1 gap-3 md:grid-cols-[1fr_16rem_auto] md:items-end>
+            <fieldset space-y-1.5 w-full>
+                <legend field-label>Cari produk</legend>
                 <input
                     type="search"
                     name="search"
                     value="{{ filters.search or "" }}"
                     placeholder="Nama produk..."
-                    class="input w-full"
+                    field-input w-full
                 >
             </fieldset>
 
-            <fieldset class="fieldset w-full">
-                <legend class="fieldset-legend">Kategori</legend>
-                <select name="category" class="select w-full">
+            <fieldset space-y-1.5 w-full>
+                <legend field-label>Kategori</legend>
+                <select name="category" field-select w-full>
         <option value="">Semua Kategori</option>
         <option value="Sembako" {% if filters.category == "Sembako" %}selected{% endif %}>Sembako</option>
         <option value="Minuman" {% if filters.category == "Minuman" %}selected{% endif %}>Minuman</option>
@@ -131,18 +131,18 @@ Di `resources/views/products/index.html`, tambahkan form pencarian:
                 </select>
             </fieldset>
 
-            <button type="submit" class="btn btn-primary">Terapkan filter</button>
+            <button type="submit" btn btn-primary>Terapkan filter</button>
         </div>
     </div>
 </form>
-~~~
 
+~~~
 Untuk pagination, gunakan helper route dan keyword arguments agar parameter query di-encode dengan benar:
 
 ~~~html
-<nav class="join mt-8 flex justify-center" aria-label="Pagination">
+<nav mt-8 flex justify-center aria-label="Pagination">
     {% if filters.page > 1 %}
-        <a class="btn join-item btn-outline" href="{{ route(
+        <a btn btn-secondary href="{{ route(
             "products::index",
             page=filters.page - 1,
             search=filters.search|default("", true),
@@ -152,10 +152,10 @@ Untuk pagination, gunakan helper route dan keyword arguments agar parameter quer
         </a>
     {% endif %}
 
-    <span class="btn join-item btn-active" aria-current="page">Halaman {{ filters.page }}</span>
+    <span btn btn-primary aria-current="page">Halaman {{ filters.page }}</span>
 
     {% if has_next_page %}
-        <a class="btn join-item btn-outline" href="{{ route(
+        <a btn btn-secondary href="{{ route(
             "products::index",
             page=filters.page + 1,
             search=filters.search|default("", true),
@@ -165,8 +165,8 @@ Untuk pagination, gunakan helper route dan keyword arguments agar parameter quer
         </a>
     {% endif %}
 </nav>
-~~~
 
+~~~
 Parameter `search` dan `category` bertipe `Option<String>`, sehingga keduanya dapat bernilai `None` ketika pengguna membuka katalog tanpa filter. Helper `route()` membutuhkan nilai parameter berupa string, angka, atau map dengan `id`; karena itu, normalisasikan nilai opsional di template dengan `|default("", true)` sebelum meneruskannya. Argumen `true` juga mengganti nilai kosong/none, bukan hanya variabel yang tidak terdefinisi.
 
 Status halaman berikutnya ditentukan di handler melalui `has_next_page`, bukan dengan memeriksa apakah jumlah produk yang ditampilkan tepat 12. Teknik mengambil satu baris ekstra menghindari tautan Berikutnya palsu ketika jumlah hasil tepat kelipatan 12.

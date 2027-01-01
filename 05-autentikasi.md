@@ -161,79 +161,79 @@ Buat `resources/views/auth/register.html`:
 {% extends "layouts.app" %}
 
 {% block content %}
-<div class="mx-auto max-w-xl">
-    <div class="card card-border bg-base-100 shadow-sm">
-        <div class="card-body gap-5">
+<div mx-auto max-w-xl>
+    <div panel>
+        <div p-6 space-y-5>
             <div>
-                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Mulai bergabung</p>
-                <h1 class="card-title mt-1 text-2xl">{{ title }}</h1>
-                <p class="mt-1 text-sm text-base-content/60">Buat akun untuk menikmati pengalaman belanja yang lebih mudah.</p>
+                <p text-sm font-semibold uppercase tracking-wider text-zinc-900>Mulai bergabung</p>
+                <h1 font-semibold tracking-tight mt-1 text-2xl>{{ title }}</h1>
+                <p mt-1 text-sm text-zinc-500>Buat akun untuk menikmati pengalaman belanja yang lebih mudah.</p>
             </div>
 
-            {% if error("email") %}<div role="alert" class="alert alert-error">{{ error("email") }}</div>{% endif %}
-            {% if error("password") %}<div role="alert" class="alert alert-error">{{ error("password") }}</div>{% endif %}
+            {% if error("email") %}<div role="alert" rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800>{{ error("email") }}</div>{% endif %}
+            {% if error("password") %}<div role="alert" rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800>{{ error("password") }}</div>{% endif %}
 
-            <form method="POST" action="{{ route("register::store") }}" class="space-y-4">
+            <form method="POST" action="{{ route("register::store") }}" space-y-4>
                 {{ csrf_field() }}
-                <fieldset class="fieldset w-full">
-                    <legend class="fieldset-legend">Nama lengkap</legend>
-                    <input class="input w-full" name="name" value="{{ old("name", "") }}" placeholder="Nama kamu" required>
+                <fieldset space-y-1.5 w-full>
+                    <legend field-label>Nama lengkap</legend>
+                    <input field-input w-full name="name" value="{{ old("name", "") }}" placeholder="Nama kamu" required>
                 </fieldset>
-                <fieldset class="fieldset w-full">
-                    <legend class="fieldset-legend">Email</legend>
-                    <input class="input w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
+                <fieldset space-y-1.5 w-full>
+                    <legend field-label>Email</legend>
+                    <input field-input w-full type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
                 </fieldset>
-                <fieldset class="fieldset w-full">
-                    <legend class="fieldset-legend">Password</legend>
-                    <input class="input w-full" type="password" name="password" placeholder="Minimal sesuai aturan password" required>
+                <fieldset space-y-1.5 w-full>
+                    <legend field-label>Password</legend>
+                    <input field-input w-full type="password" name="password" placeholder="Minimal sesuai aturan password" required>
                 </fieldset>
-                <fieldset class="fieldset w-full">
-                    <legend class="fieldset-legend">Konfirmasi password</legend>
-                    <input class="input w-full" type="password" name="password_confirmation" placeholder="Ulangi password" required>
+                <fieldset space-y-1.5 w-full>
+                    <legend field-label>Konfirmasi password</legend>
+                    <input field-input w-full type="password" name="password_confirmation" placeholder="Ulangi password" required>
                 </fieldset>
-                <button type="submit" class="btn btn-primary w-full">Buat akun</button>
+                <button type="submit" btn btn-primary w-full>Buat akun</button>
             </form>
         </div>
     </div>
 </div>
 {% endblock %}
-~~~
 
+~~~
 Buat `resources/views/auth/login.html`:
 
 ~~~html
 {% extends "layouts.app" %}
 
 {% block content %}
-<div class="mx-auto max-w-md">
-    <div class="card card-border bg-base-100 shadow-sm">
-        <div class="card-body gap-5">
+<div mx-auto max-w-md>
+    <div panel>
+        <div p-6 space-y-5>
             <div>
-                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Selamat datang kembali</p>
-                <h1 class="card-title mt-1 text-2xl">{{ title }}</h1>
-                <p class="mt-1 text-sm text-base-content/60">Masuk untuk melanjutkan ke akun Toko Grosir.</p>
+                <p text-sm font-semibold uppercase tracking-wider text-zinc-900>Selamat datang kembali</p>
+                <h1 font-semibold tracking-tight mt-1 text-2xl>{{ title }}</h1>
+                <p mt-1 text-sm text-zinc-500>Masuk untuk melanjutkan ke akun Toko Grosir.</p>
             </div>
 
-            {% if error("email") %}<div role="alert" class="alert alert-error">{{ error("email") }}</div>{% endif %}
+            {% if error("email") %}<div role="alert" rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800>{{ error("email") }}</div>{% endif %}
 
-            <form method="POST" action="{{ route("auth::login") }}" class="space-y-4">
+            <form method="POST" action="{{ route("auth::login") }}" space-y-4>
                 {{ csrf_field() }}
-                <fieldset class="fieldset w-full">
-                    <legend class="fieldset-legend">Email</legend>
-                    <input class="input w-full" type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
+                <fieldset space-y-1.5 w-full>
+                    <legend field-label>Email</legend>
+                    <input field-input w-full type="email" name="email" value="{{ old("email", "") }}" placeholder="nama@email.com" required>
                 </fieldset>
-                <fieldset class="fieldset w-full">
-                    <legend class="fieldset-legend">Password</legend>
-                    <input class="input w-full" type="password" name="password" placeholder="Password" required>
+                <fieldset space-y-1.5 w-full>
+                    <legend field-label>Password</legend>
+                    <input field-input w-full type="password" name="password" placeholder="Password" required>
                 </fieldset>
-                <button type="submit" class="btn btn-primary w-full">Masuk</button>
+                <button type="submit" btn btn-primary w-full>Masuk</button>
             </form>
         </div>
     </div>
 </div>
 {% endblock %}
-~~~
 
+~~~
 Form yang dikirim ke route `web` wajib menyertakan `csrf_field()`. Untuk menampilkan error, gunakan `error("nama_field")`; untuk mengisi kembali input, gunakan `old("nama_field", nilai_default)`.
 
 ## 🧩 Route Autentikasi

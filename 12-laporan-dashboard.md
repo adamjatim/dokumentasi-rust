@@ -49,6 +49,7 @@ Agregasi dilakukan di database menggunakan query builder Laravel Rust. Contoh be
 ```rust
 use laravel::db::{self, col};
 use laravel::time::Timestamp;
+use serde::Serialize;
 
 pub async fn sales_totals(
     start_at: Timestamp,
@@ -91,9 +92,11 @@ Tempatkan helper laporan \`sales_totals\` dan \`top_products\` pada **src/http/h
 DTO hasil query harus mendukung dua hal: \`db::FromRow\` untuk pemetaan baris hasil database dan \`Serialize\` agar dapat dikirim ke view MiniJinja. Gunakan bentuk berikut:
 
 ~~~rust
-use laravel::db::{self, col};
-use laravel::time::Timestamp;
-use serde::Serialize;
+// Imports berada satu kali di bagian atas manager_reports.rs:
+//
+// use laravel::db::{self, col};
+// use laravel::time::Timestamp;
+// use serde::Serialize;
 
 #[derive(Debug, db::FromRow, Serialize)]
 pub struct ProductSales {

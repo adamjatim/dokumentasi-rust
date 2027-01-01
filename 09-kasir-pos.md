@@ -118,6 +118,8 @@ Pertahankan deklarasi `Product` dan `User` yang sudah ada.
 
 Buat atau tambahkan ke `src/http/handlers/kasir.rs`:
 
+**Penting: jika fungsi `index` sudah dibuat dari versi sebelumnya, ganti seluruh isi fungsi tersebut dengan implementasi di bawah. Jangan mempertahankan versi lama yang hanya mengirim `cart` ke view.** Template POS yang dibuat pada bab ini membutuhkan tiga variabel bernama tepat `products`, `rows`, dan `total`.
+
 ~~~rust
 use laravel::auth::Auth;
 use laravel::model::{create, update};
@@ -735,6 +737,7 @@ Uji login sebagai kasir, buka `GET /kasir`, tambahkan produk, ubah jumlah, hapus
 ## 🧯 Catatan Jebakan
 
 - **View kasir tidak ditemukan (500)** — pastikan direktori `resources/views/kasir/` dan ketiga file `index.html`, `checkout.html`, serta `receipt.html` sudah dibuat dengan ejaan huruf kecil yang tepat. Nama view pada handler harus cocok dengan path file.
+- **`rows` undefined pada `kasir/index.html`** — handler `index` masih mengirim `cart` seperti implementasi lama. Ganti seluruh fungsi `index` dengan versi pada bagian Keranjang di atas; pastikan context `kasir.index` mengirim `products`, `rows`, dan `total`. Jangan sekadar mengganti `rows` di template menjadi `cart`, karena setiap `CartItem` hanya berisi ID produk dan quantity, bukan nama, harga, atau subtotal.
 - **Keranjang tidak menampilkan nama/harga produk** — halaman index harus memakai `rows` hasil pembacaan ulang database, bukan hanya menampilkan struktur session `CartItem`.
 - **Session API tidak ditemukan** — gunakan `Session` extractor dan method `get/put`.
 - **Keranjang menyimpan harga yang dapat dimanipulasi** — simpan ID dan quantity saja; baca harga dari database.

@@ -768,8 +768,8 @@ pub async fn mark_shipping(
         if current.courier_id != Some(user.id as i64) && user.role != "admin" {
             laravel::abort!(403);
         }
-        if current.status != "pending" {
-            laravel::abort!(422, "Order bukan dalam status pending.");
+        if current.order_type != "online" || current.status != "pending" {
+            laravel::abort!(422, "Hanya order online berstatus pending yang dapat mulai dikirim.");
         }
 
         update!(current {
@@ -805,8 +805,8 @@ pub async fn mark_delivered(
         if current.courier_id != Some(user.id as i64) && user.role != "admin" {
             laravel::abort!(403);
         }
-        if current.status != "shipping" {
-            laravel::abort!(422, "Order belum dalam proses pengiriman.");
+        if current.order_type != "online" || current.status != "shipping" {
+            laravel::abort!(422, "Hanya order online berstatus shipping yang dapat ditandai diterima.");
         }
 
         update!(current {

@@ -275,7 +275,7 @@ pub fn routes(route: &mut Router) {
             .middleware(Authenticate)
             .middleware(require_role::require_role(&["admin", "editor"]))
             .group(|route| {
-                route.get("/", dashboard::show);
+                route.redirect("/", "/dashboard");
             });
     });
 }
@@ -283,7 +283,7 @@ pub fn routes(route: &mut Router) {
 
 Pemanggilan `require_role::require_role(...)` penting: `require_role` pertama adalah modul, sedangkan `require_role` setelah operator `::` adalah konstruktor middleware yang dihasilkan oleh atribut `#[middleware]`. Jangan memanggil `require_role(...)` tanpa namespace modul dari file route ini.
 
-Route `/admin` sementara diarahkan ke `dashboard::show`, sehingga tidak membutuhkan handler admin terpisah, modul admin, atau view admin yang belum dibuat. Setelah handler admin benar-benar tersedia, ganti handler placeholder tersebut dan tambahkan deklarasi modulnya. Fallback 404 bawaan skeleton tetap dipertahankan setelah grup ini. Jika route katalog sudah terdaftar sebelumnya, jangan mendaftarkannya dua kali; pindahkan deklarasinya ke dalam grup `share_context`.
+Route `/admin` sementara menjadi redirect HTTP 302 ke `/dashboard`. Jangan arahkan kedua URI `/admin` dan `/dashboard` ke handler `dashboard::show`: Laravel Rust v0.7.0 mensyaratkan satu handler hanya terdaftar pada satu route. Grup redirect tetap dilindungi `Authenticate` dan `require_role`, sehingga guest serta role selain admin/editor tidak dapat memakai entry point admin. Ketika halaman awal admin dibangun pada Bab 8, ubah target redirect ini ke `/admin/products`; jangan menambahkan route `/admin` kedua. Fallback 404 bawaan skeleton tetap dipertahankan setelah grup ini. Jika route katalog sudah terdaftar sebelumnya, jangan mendaftarkannya dua kali; pindahkan deklarasinya ke dalam grup `share_context`.
 
 ## 🌱 Akun Uji
 

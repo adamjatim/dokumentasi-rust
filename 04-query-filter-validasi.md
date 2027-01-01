@@ -36,11 +36,11 @@ pub struct ProductFilters {
 }
 ~~~
 
-`#[laravel::query]` menghasilkan dukungan deserialisasi query string. `Serialize` ditambahkan karena filter dikirim kembali ke template melalui `data!`.
+`#[laravel::query]` menghasilkan implementasi deserialisasi dan validasi untuk struct bernama. `Serialize` tetap diturunkan secara terpisah karena filter juga dikirim kembali ke template melalui `data!`. Extractor `Query<ProductFilters>` membaca query string URL saja; ia tidak membaca body POST dan tidak mengonsumsi request body, sehingga dapat digunakan bersama extractor request lain pada signature handler.
 
-Field `Option<T>` dan field dengan `#[default]` mempunyai fallback, sehingga field tersebut diproses secara lenient: nilai yang hilang, kosong, gagal di-decode, atau gagal validasi kembali ke `None` atau nilai default-nya. Field tanpa fallback bersifat wajib dan menghasilkan `400 Bad Request` jika tidak dapat dibaca. Karena itu, `page` memakai default 1 dan aturan `min_value(1)`.
+**Aturan fallback berlaku per field.** Field bertipe `Option<T>` atau `Sometimes<T>`, field dengan `#[default]`/`#[default = value]`, serta field dengan `#[serde(default)]` bersifat lenient. Nilai hilang, kosong, gagal di-decode, atau gagal aturan validasi akan diganti dengan `None`, `Missing`, atau nilai default yang sesuai. Sebaliknya, field tanpa fallback bersifat wajib dan menghasilkan `400 Bad Request` jika hilang atau tidak valid. Satu parameter lenient yang bermasalah tidak otomatis membuang parameter lain yang valid.
 
-Contoh: pada `/katalog?search=beras&page=abc`, nilai pencarian tetap dipakai dan hanya `page` yang kembali ke 1. Pada `/katalog?search=&page=0`, pencarian menjadi `None` dan halaman kembali ke 1. Perilaku fallback ini berlaku per field, bukan berarti seluruh query string diabaikan.
+Pada struct ini, `search` dan `category` adalah `Option<String>`, sedangkan `page` memiliki default `1`. Maka `/katalog?search=beras&page=abc` tetap memakai pencarian `beras` dan mengembalikan `page` ke `1`; `/katalog?search=&page=0` menghasilkan `search = None` dan `page = 1`; nilai `search` yang melampaui `max_length(100)` juga kembali ke `None`. Jika nanti sebuah filter wajib ditambahkan tanpa `Option`, `Sometimes`, atau default, klien harus mengirim nilai valid atau request akan mendapat `400 Bad Request`.
 
 ## 🔎 Handler Pencarian dan Filter
 
@@ -95,8 +95,21 @@ Penjelasan:
 - `eq` membandingkan kategori secara persis.
 - `limit` dan `offset` membatasi hasil per halaman.
 - Urutan `name` lalu `id` memberi urutan deterministik ketika beberapa produk memiliki nama yang sama.
-- `saturating_sub` dan `saturating_mul` menjaga perhitungan offset agar tidak underflow/overflow.
-- Query mengambil `per_page + 1` baris. Baris ekstra dipakai untuk menghitung `has_next_page`, lalu dibuang sebelum data dikirim ke view. Dengan demikian, jumlah produk yang ditampilkan tetap maksimal 12.
+- `saturating_sub` dan `saturating_mul` menjaga perhitungan offset agar tidak underflow/overflow. Jika nomor halaman masih dapat di-decode tetapi berada di luar jumlah halaman, query menghasilkan daftar kosong; jika nilainya tidak muat ke `u32`, fallback `#[default = 1]` mengembalikannya ke halaman pertama.
+- Query mengambil `per_page + 1` baris. Dengan `per_page = 12`, database hanya diminta mengembalikan maksimal 13 baris. Baris ke-13 menjadi penanda bahwa halaman berikutnya ada, lalu dibuang sebelum data dikirim ke view. Jumlah item yang tampil tetap maksimal 12.
+
+### Kasus tepi pagination dan batas ukuran
+
+| Jumlah hasil tersisa dari offset | Baris yang diambil | `has_next_page` | Baris yang dikirim ke view |
+|---:|---:|---:|---:|
+| 0 | 0 | `false` | 0 |
+| 12 | 12 | `false` | 12 |
+| 13 | 13 | `true` | 12 |
+| 25 | 13 | `true` | 12 |
+
+Kasus tepat 12 hasil penting: query tidak menerima baris ke-13, sehingga tombol Berikutnya tidak muncul secara keliru. Pada 13 hasil, baris ekstra membuktikan masih ada data dan dihapus dengan `pop()`, lalu halaman kedua akan berisi satu item. Jika pengguna membuka nomor halaman yang terlalu jauh, handler mengirim daftar kosong dan `has_next_page = false`; template tetap dapat menawarkan tautan Sebelumnya untuk mengurangi nomor halaman.
+
+`per_page` pada contoh ini adalah konstanta server `12`, bukan nilai dari query string. Karena itu, `per_page + 1` selalu `13` dan tidak mendekati batas ukuran query yang praktis. Bila ukuran halaman kelak dapat dikonfigurasi atau diminta klien, tetapkan batas maksimum aplikasi (misalnya 100) sebelum menghitung `limit`, dan jangan meneruskan nilai tak terbatas dari pengguna langsung ke query. Batas backend dapat berbeda menurut database/driver, jadi tutorial tidak mengasumsikan satu angka maksimum lintas database.
 
 Contoh URL:
 
@@ -174,7 +187,7 @@ Untuk pagination, gunakan helper route dan keyword arguments agar parameter quer
 
 Parameter `search` dan `category` bertipe `Option<String>`, sehingga keduanya dapat bernilai `None` ketika pengguna membuka katalog tanpa filter. Helper `route()` membutuhkan nilai parameter berupa string, angka, atau map dengan `id`; karena itu, normalisasikan nilai opsional di template dengan `|default("", true)` sebelum meneruskannya. Argumen `true` juga mengganti nilai kosong/none, bukan hanya variabel yang tidak terdefinisi.
 
-Status halaman berikutnya ditentukan di handler melalui `has_next_page`, bukan dengan memeriksa apakah jumlah produk yang ditampilkan tepat 12. Teknik mengambil satu baris ekstra menghindari tautan Berikutnya palsu ketika jumlah hasil tepat kelipatan 12.
+Status halaman berikutnya ditentukan oleh `has_next_page`, bukan dari banyaknya baris yang akhirnya ditampilkan. Pola satu-baris-ekstra hanya dipakai untuk mengetahui apakah masih ada hasil setelah halaman saat ini; ia tidak menghitung total record atau jumlah seluruh halaman. Jika UI kelak membutuhkan nomor halaman terakhir atau jumlah hasil, gunakan paginator resmi framework atau query count yang sesuai.
 
 ## 🧯 Catatan Jebakan
 

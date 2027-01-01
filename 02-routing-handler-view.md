@@ -130,19 +130,6 @@ Setiap file domain mempunyai satu fungsi publik bernama **routes** yang menerima
 Buka **src/routes/web.rs** dan ganti isi fungsi routes yang sebelumnya mendaftarkan endpoint secara langsung. Bentuk awal file aggregator:
 
 ~~~rust
-mod catalog;
-
-pub fn routes(route: &mut laravel::routing::Router) {
-    catalog::routes(route);
-
-    // Letakkan fallback setelah seluruh route web didaftarkan.
-    route.fallback(async || laravel::abort(404));
-}
-~~~
-
-Jika tipe Router pada prelude sudah digunakan secara konsisten di file proyek, import prelude juga boleh dipakai:
-
-~~~rust
 use laravel::prelude::*;
 
 mod catalog;
@@ -200,7 +187,9 @@ Contoh aggregator setelah modul autentikasi tersedia:
 mod auth;
 mod catalog;
 
-pub fn routes(route: &mut laravel::routing::Router) {
+use laravel::prelude::*;
+
+pub fn routes(route: &mut Router) {
     catalog::routes(route);
     auth::routes(route);
     route.fallback(async || laravel::abort(404));

@@ -683,14 +683,14 @@ Jangan menampilkan tautan ini untuk guest, member, gudang, kurir, atau role lain
 
 ## 🧭 Route POS
 
-Handler pada `src/http/handlers/kasir.rs` sudah dibuat pada bagian keranjang dan checkout di atas. Sebelum route memanggil handler tersebut, daftarkan modulnya pada `src/http/handlers/mod.rs`:
+Handler pada **src/http/handlers/kasir.rs** sudah dibuat pada bagian keranjang dan checkout di atas. Sebelum route memanggil handler tersebut, daftarkan modulnya pada **src/http/handlers/mod.rs**:
 
 ~~~rust
 // src/http/handlers/mod.rs
 pub mod kasir;
 ~~~
 
-Setelah modul terdaftar, tambahkan ke route yang dilindungi `Authenticate` dan role kasir/admin:
+Buat file route domain **src/routes/web/pos.rs**:
 
 ~~~rust
 use laravel::auth::Authenticate;
@@ -699,23 +699,32 @@ use laravel::prelude::*;
 use crate::http::handlers::kasir;
 use crate::http::middleware::require_role;
 
-route
-    .prefix("/kasir")
-    .middleware(Authenticate)
-    .middleware(require_role::require_role(&["kasir", "admin"]))
-    .group(|route| {
-        route.get("/", kasir::index);
-        route.post("/add", kasir::add_to_cart);
-        route.post("/update-quantity", kasir::update_quantity);
-        route.post("/remove/{product_id}", kasir::remove_from_cart);
-        route.get("/checkout", kasir::checkout);
-        route.post("/checkout", kasir::store_order);
-        route.get("/struk/{order}", kasir::show_receipt);
-    });
+pub fn routes(route: &mut Router) {
+    route
+        .prefix("/kasir")
+        .middleware(Authenticate)
+        .middleware(require_role::require_role(&["kasir", "admin"]))
+        .group(|route| {
+            route.get("/", kasir::index);
+            route.post("/add", kasir::add_to_cart);
+            route.post("/update-quantity", kasir::update_quantity);
+            route.post("/remove/{product_id}", kasir::remove_from_cart);
+            route.get("/checkout", kasir::checkout);
+            route.post("/checkout", kasir::store_order);
+            route.get("/struk/{order}", kasir::show_receipt);
+        });
+}
 ~~~
 
+Setelah file route dibuat, buka **src/routes/web.rs**:
 
-Sebelum menjalankan route, pastikan ketiga template pada bagian **View POS** sudah dibuat dengan path dan nama persis seperti tabel di atas. Setiap form POST di view harus menyertakan {{ csrf_field() }}, termasuk tambah item, ubah jumlah, hapus item, dan simpan transaksi.
+1. Tambahkan deklarasi **mod pos;** bersama deklarasi modul route domain lainnya.
+2. Di dalam group **share_context** yang sudah ada, tambahkan pemanggilan **pos::routes(route);**.
+3. Jangan memindahkan atau menggandakan fallback. Fallback web tetap satu kali di aggregator dan harus berada setelah pemanggilan seluruh modul.
+
+Dengan demikian, **web.rs** tetap menjadi entry point route web, sedangkan seluruh endpoint POS dikelola di **web/pos.rs**. Tidak perlu mengubah **src/app.rs**.
+
+Sebelum menjalankan route, pastikan ketiga template pada bagian **View POS** sudah dibuat dengan path dan nama persis seperti tabel di atas. Setiap form POST di view harus menyertakan CSRF token, termasuk tambah item, ubah jumlah, hapus item, dan simpan transaksi.
 
 ## 🚀 Verifikasi
 

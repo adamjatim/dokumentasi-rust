@@ -169,12 +169,36 @@ pub async fn index(session: Session) -> laravel::Result<View> {
         .get()
         .await?;
 
+    // Session hanya menyimpan ID dan quantity. Ambil ulang detail produk untuk tampilan cart.
     let cart = cart_from(&session);
+    let mut rows = Vec::new();
+    let mut total = 0_i64;
+
+    for item in cart {
+        let Some(product) = Product::find(item.product_id).await? else {
+            continue;
+        };
+
+        if product.published_at.is_none() || item.quantity <= 0 {
+            continue;
+        }
+
+        let subtotal = product.price * item.quantity;
+        total += subtotal;
+        rows.push(CartRow {
+            product_id: product.id,
+            name: product.name,
+            price: product.price,
+            quantity: item.quantity,
+            subtotal,
+        });
+    }
 
     Ok(view("kasir.index", data! {
-        title => "Kasir",
+        title => "Kasir POS",
         products,
-        cart,
+        rows,
+        total,
     }))
 }
 
@@ -375,44 +399,285 @@ pub async fn show_receipt(order: Order) -> laravel::Result<View> {
 }
 ~~~
 
-Route model binding mengambil `Order` dari parameter `{order}`. Buat view `resources/views/kasir/receipt.html` untuk menampilkan `order.total` dan setiap item dari `items`. Gunakan filter `idr` dari Bab 2 agar semua nominal konsisten:
+Route model binding mengambil Order dari parameter {order}. Handler ini merender kasir.receipt; template struk lengkap dibuat pada bagian view di bawah.
+
+## 🎨 View POS
+
+Buat direktori resources/views/kasir/, lalu buat **semua tiga file** berikut. Nama file harus cocok dengan nama view yang dikirim oleh handler:
+
+| Pemanggilan handler | File yang wajib tersedia |
+|---|---|
+| view("kasir.index", ...) | resources/views/kasir/index.html |
+| view("kasir.checkout", ...) | resources/views/kasir/checkout.html |
+| view("kasir.receipt", ...) | resources/views/kasir/receipt.html |
+
+Nama kasir.index tidak membuat file secara otomatis. Dot notation hanya memetakan nama view ke direktori dan file HTML.
+
+### 1. Halaman utama kasir
+
+Buat resources/views/kasir/index.html:
 
 ~~~html
-<section class="card card-border mx-auto max-w-2xl bg-base-100 shadow-sm">
-    <div class="card-body">
-        <div class="text-center">
-            <p class="text-sm font-semibold uppercase tracking-wider text-primary">{{ app_name }}</p>
-            <h1 class="mt-1 text-2xl font-bold">Struk Penjualan</h1>
-            <p class="mt-1 text-sm text-base-content/60">Terima kasih telah berbelanja.</p>
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-6">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Transaksi langsung</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">Pilih produk untuk menambahkannya ke keranjang kasir.</p>
+</div>
+
+<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <section aria-labelledby="products-heading">
+        <div class="mb-4 flex items-center justify-between gap-3">
+            <h2 id="products-heading" class="text-xl font-semibold">Produk tersedia</h2>
+            <span class="badge badge-outline">{{ products|length }} produk</span>
         </div>
 
-        <div class="divider"></div>
+        {% if products %}
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {% for product in products %}
+                    <article class="card card-border bg-base-100 shadow-sm">
+                        <div class="card-body gap-3">
+                            <div>
+                                <p class="text-xs font-medium uppercase tracking-wider text-base-content/50">{{ product.sku }}</p>
+                                <h3 class="mt-1 font-semibold">{{ product.name }}</h3>
+                            </div>
 
-        <div class="space-y-4">
-            {% for item in items %}
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <p class="font-medium">{{ item.product_name }}</p>
-                        <p class="text-sm text-base-content/60">{{ item.quantity }} × {{ item.price|idr }}</p>
-                    </div>
-                    <strong class="whitespace-nowrap">{{ item.subtotal|idr }}</strong>
+                            <p class="text-lg font-bold text-primary">{{ product.price|idr }}</p>
+
+                            <form method="POST" action="{{ route("kasir::add_to_cart") }}" class="card-actions mt-auto">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <button type="submit" class="btn btn-primary btn-sm w-full">
+                                    Tambahkan ke keranjang
+                                </button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div role="status" class="alert">
+                <span>Belum ada produk yang dipublikasikan untuk dijual.</span>
+            </div>
+        {% endif %}
+    </section>
+
+    <aside class="card card-border bg-base-100 shadow-sm lg:sticky lg:top-24" aria-labelledby="cart-heading">
+        <div class="card-body gap-4">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="cart-heading" class="card-title">Keranjang</h2>
+                <span class="badge badge-primary">{{ rows|length }} item</span>
+            </div>
+
+            {% if rows %}
+                <div class="divide-y divide-base-300">
+                    {% for row in rows %}
+                        <div class="space-y-3 py-4 first:pt-0">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="font-medium">{{ row.name }}</p>
+                                    <p class="mt-1 text-sm text-base-content/60">{{ row.price|idr }} / unit</p>
+                                </div>
+                                <strong class="whitespace-nowrap">{{ row.subtotal|idr }}</strong>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <form method="POST" action="{{ route("kasir::update_quantity") }}" class="flex items-center gap-2">
+                                    {{ csrf_field() }}
+                                    <input type="hidden" name="product_id" value="{{ row.product_id }}">
+                                    <label class="sr-only" for="quantity-{{ row.product_id }}">Jumlah {{ row.name }}</label>
+                                    <input
+                                        id="quantity-{{ row.product_id }}"
+                                        class="input input-bordered input-sm w-20"
+                                        type="number"
+                                        name="quantity"
+                                        min="0"
+                                        step="1"
+                                        value="{{ row.quantity }}"
+                                        required
+                                    >
+                                    <button type="submit" class="btn btn-outline btn-sm">Ubah</button>
+                                </form>
+
+                                <form method="POST" action="{{ route("kasir::remove_from_cart", row.product_id) }}">
+                                    {{ csrf_field() }}
+                                    <button type="submit" class="btn btn-ghost btn-sm text-error">Hapus</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
                 </div>
-            {% endfor %}
-        </div>
 
-        <div class="divider"></div>
-        <div class="flex items-center justify-between text-lg">
-            <span class="font-semibold">Total pembayaran</span>
-            <strong class="text-2xl text-primary">{{ order.total|idr }}</strong>
+                <div class="border-t border-base-300 pt-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="font-semibold">Total sementara</span>
+                        <strong class="text-xl text-primary">{{ total|idr }}</strong>
+                    </div>
+                    <a href="{{ route("kasir::checkout") }}" class="btn btn-primary mt-4 w-full">
+                        Lanjut ke checkout
+                    </a>
+                </div>
+            {% else %}
+                <div class="rounded-box bg-base-200 p-5 text-center">
+                    <p class="font-medium">Keranjang masih kosong</p>
+                    <p class="mt-1 text-sm text-base-content/60">Tambahkan produk dari daftar di sebelah kiri.</p>
+                </div>
+            {% endif %}
         </div>
-        <div class="card-actions justify-center pt-4">
-            <button type="button" class="btn btn-outline" onclick="window.print()">Cetak struk</button>
-        </div>
-    </div>
-</section>
+    </aside>
+</div>
+{% endblock %}
 ~~~
 
-Filter hanya untuk tampilan. Jangan mengubah `order.total`, `item.price`, atau `item.subtotal` menjadi string ketika menghitung transaksi.
+Handler index harus mengirim products, rows, dan total. rows adalah data produk yang sudah dibaca ulang dari database berdasarkan ID di session; jangan mengirim cart mentah karena cart hanya berisi product_id dan quantity. Form tambah, ubah jumlah, dan hapus item semuanya menggunakan CSRF token.
+
+### 2. Halaman konfirmasi checkout
+
+Handler checkout mengirim rows dan total. Buat resources/views/kasir/checkout.html:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl">
+    <div class="mb-6">
+        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Pemeriksaan transaksi</p>
+        <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+        <p class="mt-2 text-sm text-base-content/60">Periksa jumlah dan total sebelum transaksi disimpan.</p>
+    </div>
+
+    <section class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body">
+            {% if rows %}
+                <div class="overflow-x-auto">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Produk</th>
+                                <th class="text-right">Harga</th>
+                                <th class="text-right">Jumlah</th>
+                                <th class="text-right">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                <tr>
+                                    <td class="font-medium">{{ row.name }}</td>
+                                    <td class="text-right whitespace-nowrap">{{ row.price|idr }}</td>
+                                    <td class="text-right">{{ row.quantity }}</td>
+                                    <td class="text-right whitespace-nowrap font-semibold">{{ row.subtotal|idr }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-4 flex items-center justify-between gap-4 border-t border-base-300 pt-4">
+                    <span class="text-lg font-semibold">Total pembayaran</span>
+                    <strong class="text-2xl text-primary">{{ total|idr }}</strong>
+                </div>
+
+                <div class="card-actions mt-6 flex-col-reverse justify-end sm:flex-row">
+                    <a href="{{ route("kasir::index") }}" class="btn btn-ghost">Kembali ke keranjang</a>
+                    <form method="POST" action="{{ route("kasir::store_order") }}">
+                        {{ csrf_field() }}
+                        <button type="submit" class="btn btn-primary w-full sm:w-auto">
+                            Simpan transaksi
+                        </button>
+                    </form>
+                </div>
+            {% else %}
+                <div role="status" class="alert">
+                    <span>Keranjang kosong atau tidak memiliki produk yang masih tersedia.</span>
+                </div>
+                <div class="card-actions justify-end">
+                    <a href="{{ route("kasir::index") }}" class="btn btn-primary">Kembali ke kasir</a>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+~~~
+
+Harga dan total pada halaman ini hanya untuk pratinjau. Handler store_order tetap wajib membaca ulang produk, harga, publikasi, dan stok di dalam transaksi database sebelum menyimpan order.
+
+### 3. Halaman struk
+
+Buat resources/views/kasir/receipt.html:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl">
+    <section class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body">
+            <div class="text-center">
+                <p class="text-sm font-semibold uppercase tracking-wider text-primary">{{ app_name }}</p>
+                <h1 class="mt-1 text-2xl font-bold">{{ title }}</h1>
+                <p class="mt-1 text-sm text-base-content/60">Terima kasih telah berbelanja.</p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="space-y-4">
+                {% for item in items %}
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p class="font-medium">{{ item.product_name }}</p>
+                            <p class="text-sm text-base-content/60">{{ item.quantity }} × {{ item.price|idr }}</p>
+                        </div>
+                        <strong class="whitespace-nowrap">{{ item.subtotal|idr }}</strong>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="divider"></div>
+            <div class="flex items-center justify-between gap-4 text-lg">
+                <span class="font-semibold">Total pembayaran</span>
+                <strong class="text-2xl text-primary">{{ order.total|idr }}</strong>
+            </div>
+
+            <div class="card-actions justify-center pt-4 print:hidden">
+                <button type="button" class="btn btn-outline" onclick="window.print()">Cetak struk</button>
+                <a href="{{ route("kasir::index") }}" class="btn btn-primary">Kembali ke kasir</a>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+~~~
+
+Ketiga template mewarisi layouts.app, sehingga menggunakan stylesheet Vite, tema daisyUI, dan navbar yang sama. Filter idr berasal dari Bab 2 dan hanya memformat angka saat ditampilkan.
+
+## 🧭 Update Navbar untuk Kasir
+
+Bab 6 sudah menambahkan navbar berbasis variabel global user. Perbarui navbar yang sama di resources/views/layouts/app.html; jangan membuat layout baru atau navbar kedua.
+
+Di dalam <div class="flex-none gap-2">, tambahkan tautan berikut setelah tautan Katalog dan sebelum tautan Dashboard:
+
+~~~html
+{% if user %}
+    {% if user.role == "kasir" or user.role == "admin" %}
+        <a href="{{ route("kasir::index") }}" class="btn btn-primary btn-sm">Kasir POS</a>
+    {% endif %}
+{% endif %}
+~~~
+
+Agar tautan POS juga tersedia pada dropdown akun, tambahkan item berikut di dalam <ul class="menu dropdown-content ...">, setelah item Katalog Produk:
+
+~~~html
+{% if user.role == "kasir" or user.role == "admin" %}
+    <li>
+        <a href="{{ route("kasir::index") }}">Kasir POS</a>
+    </li>
+{% endif %}
+~~~
+
+Jangan menampilkan tautan ini untuk guest, member, gudang, kurir, atau role lain. Kondisi navbar hanya mengatur visibilitas; perlindungan sebenarnya tetap dilakukan oleh middleware Authenticate dan require_role pada route POS.
 
 ## 🧭 Route POS
 
@@ -448,7 +713,7 @@ route
 ~~~
 
 
-Setiap form POST di view harus menyertakan `{{ csrf_field() }}`. Form perubahan jumlah dan hapus item juga harus memakai CSRF token.
+Sebelum menjalankan route, pastikan ketiga template pada bagian **View POS** sudah dibuat dengan path dan nama persis seperti tabel di atas. Setiap form POST di view harus menyertakan {{ csrf_field() }}, termasuk tambah item, ubah jumlah, hapus item, dan simpan transaksi.
 
 ## 🚀 Verifikasi
 

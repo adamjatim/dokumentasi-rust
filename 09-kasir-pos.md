@@ -724,10 +724,18 @@ laravel route:list
 npm run dev
 ~~~
 
-Uji login sebagai kasir, tambahkan produk ke keranjang, ubah jumlah, lalu checkout. Periksa tabel `orders`, `order_items`, dan `products`.
+Sebelum smoke test, pastikan file berikut benar-benar ada di aplikasi (bukan hanya tertulis di dokumentasi):
+
+- [ ] `resources/views/kasir/index.html`
+- [ ] `resources/views/kasir/checkout.html`
+- [ ] `resources/views/kasir/receipt.html`
+
+Uji login sebagai kasir, buka `GET /kasir`, tambahkan produk, ubah jumlah, hapus item, lalu buka `GET /kasir/checkout` dan simpan transaksi. Pastikan halaman struk tampil setelah transaksi berhasil. Periksa tabel `orders`, `order_items`, dan `products`.
 
 ## 🧯 Catatan Jebakan
 
+- **View kasir tidak ditemukan (500)** — pastikan direktori `resources/views/kasir/` dan ketiga file `index.html`, `checkout.html`, serta `receipt.html` sudah dibuat dengan ejaan huruf kecil yang tepat. Nama view pada handler harus cocok dengan path file.
+- **Keranjang tidak menampilkan nama/harga produk** — halaman index harus memakai `rows` hasil pembacaan ulang database, bukan hanya menampilkan struktur session `CartItem`.
 - **Session API tidak ditemukan** — gunakan `Session` extractor dan method `get/put`.
 - **Keranjang menyimpan harga yang dapat dimanipulasi** — simpan ID dan quantity saja; baca harga dari database.
 - **Order tersimpan tetapi stok tidak berubah** — semua operasi tulis harus berada dalam `laravel::db::transaction`.

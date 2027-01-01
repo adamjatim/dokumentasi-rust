@@ -242,6 +242,9 @@ Selain integration test backend, lakukan smoke test manual pada browser setelah 
 - [ ] Tabel POS, riwayat stok, dan laporan dapat digulir horizontal pada layar kecil.
 - [ ] Badge status menggunakan warna yang sesuai dan tidak menjadi satu-satunya penanda status.
 - [ ] Tombol aksi tetap mengirim method, CSRF token, dan data yang benar.
+- [ ] URI web yang tidak tersedia menghasilkan HTTP 404 dan menampilkan `resources/views/errors/404.html`.
+- [ ] Status 4xx tanpa view spesifik memakai `errors/4xx.html`, sedangkan kegagalan 5xx pada konfigurasi `APP_DEBUG=false` memakai `errors/5xx.html`.
+- [ ] Request API/JSON tetap menerima payload error JSON, bukan HTML.
 - [ ] Komponen visual tidak menyembunyikan kontrol dari pengguna yang tidak berwenang.
 
 daisyUI adalah lapisan CSS. Keberadaan class seperti `btn`, `modal`, atau `dropdown` tidak membuktikan bahwa alur bisnis maupun interaksi telah bekerja. Uji form, navigasi, otorisasi, dan responsivitas secara terpisah.

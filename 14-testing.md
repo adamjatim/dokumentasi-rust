@@ -101,6 +101,17 @@ Gunakan satu kontrak nama kolom di seluruh aplikasi:
 
 Pastikan tidak ada query, model, input handler, atau migration aktif yang merujuk pada kolom gudang dengan nama lain. Uji juga bahwa saldo tidak pernah negatif dan setiap perubahan stok memiliki catatan `stock_movements`.
 
+### Verifikasi migration pemisahan stok
+
+Jalankan alur migration pada database yang sudah memiliki data produk dari Bab 3. Ambil satu produk yang nilai stok awalnya diketahui, misalnya SKU `BRS-5KG` dengan `stock = 50`. Setelah migration Bab 10 berhasil, pastikan:
+
+- Kolom `products.stock` tetap ada dan nilainya tetap `50`.
+- Kolom `products.stock_etalase` sudah tersedia dengan nilai awal `0`.
+- Tidak ada rename atau penghapusan kolom `stock`.
+- Seeder tidak dijalankan ulang hanya untuk menerapkan perubahan skema.
+
+Pengujian ini memastikan migration Bab 10 menambahkan lokasi etalase tanpa memindahkan atau menghilangkan saldo gudang yang sudah tersimpan.
+
 ### 1. Checkout tidak boleh menjual stok negatif
 
 Siapkan produk dengan stok etalase terbatas. Kirim checkout dengan quantity yang melebihi stok. Pastikan:

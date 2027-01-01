@@ -432,7 +432,8 @@ pub async fn mark_delivered(
 Gunakan role konsisten yang diperkenalkan pada Bab 6:
 
 - **member** untuk pembeli yang login.
-- **kurir** untuk petugas pengiriman.
+- **kasir** untuk melihat order POS yang selesai atau order online yang telah diterima ketika memproses retur; handler menentukan apakah aksi retur tersedia.
+- **kurir** untuk petugas pengiriman dan hanya dapat membuka order yang ditugaskan kepadanya.
 - **admin** untuk pengawasan dan penugasan kurir.
 
 Setelah ketiga file handler selesai dibuat, daftarkan modul pada **src/http/handlers/mod.rs**:
@@ -467,9 +468,15 @@ pub fn routes(route: &mut Router) {
                 route.delete("/items/{product_id}", online_cart::remove);
             });
 
-        // Satu route detail dipakai oleh member, kurir, dan admin.
-        // orders::show memvalidasi hak akses berdasarkan role dan kepemilikan.
-        route.get("/pesanan/{order}", orders::show);
+        // Satu route detail dipakai oleh member, kasir, kurir, dan admin.
+        // Allow-list berada di route; orders::show tetap memvalidasi kepemilikan,
+        // penugasan kurir, serta status transaksi sebelum menampilkan data.
+        route
+            .prefix("/pesanan")
+            .middleware(require_role::require_role(&["member", "kasir", "kurir", "admin"]))
+            .group(|route| {
+                route.get("/{order}", orders::show);
+            });
 
         route
             .prefix("/pesanan")

@@ -210,8 +210,8 @@ Buat `resources/views/products/show.html`:
 Pastikan handler products tetap terdaftar pada `src/http/handlers/mod.rs`. Jalankan:
 
 ~~~bash
-laravel migrate
 cargo check
+laravel migrate:fresh --seed
 laravel route:list
 npm run dev
 ~~~

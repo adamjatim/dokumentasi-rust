@@ -16,33 +16,33 @@ Aturan terpenting: satu aksi bisnis tidak boleh meninggalkan setengah perubahan.
 
 ## 🗄️ Migration — Kolom Pembatalan
 
-Migration Laravel Rust bersifat forward-only. Tambahkan kolom tanpa membuat trait `Migration`, method `up()`, atau `down()`:
+Jangan membuat migration alter baru untuk tabel `orders`. Buka kembali file migration `create_orders_table` yang dibuat pada Bab 9 dan sudah diperbarui pada Bab 11. Di dalam closure `create("orders", ...)`, tambahkan dua kolom berikut setelah kolom pengiriman dan sebelum `timestamps()`:
 
-```rust
-use laravel::db::Transaction;
+~~~rust
+table.timestamp("cancelled_at").nullable();
+table.string("cancel_reason").nullable();
+~~~
 
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .alter("orders", |table| {
-            table.timestamp("cancelled_at").nullable();
-            table.string("cancel_reason").nullable();
-        })
-        .await
-}
-```
+Jadi satu migration `create_orders_table` menjadi definisi lengkap tabel `orders` untuk seluruh fitur POS, pesanan online, kurir, dan pembatalan.
 
 Tambahkan field yang sama ke model `Order`:
 
-```rust
+~~~rust
 pub cancelled_at: Option<Timestamp>,
 pub cancel_reason: Option<String>,
-```
+~~~
 
 Pastikan model juga mempertahankan field yang sudah ditambahkan pada Bab 9 dan Bab 11.
 
 ## 🗄️ Migration — Tabel Retur
 
-Satu record retur mewakili satu produk yang dikembalikan dari satu order:
+Tabel `returns` adalah tabel baru, sehingga buat satu migration baru khusus untuk tabel ini:
+
+~~~bash
+laravel make:migration create_returns_table
+~~~
+
+Isi migration tersebut dengan fungsi `migrate` berikut. Satu record retur mewakili satu produk yang dikembalikan dari satu order:
 
 ```rust
 use laravel::db::Transaction;
@@ -63,6 +63,15 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 ```
 
 Tabel ini tidak membutuhkan `updated_at` jika record retur diperlakukan sebagai catatan audit yang tidak diedit. Foreign key default membatasi penghapusan record yang masih dirujuk; pertahankan kebijakan ini agar data historis transaksi tidak hilang.
+
+Setelah migration `create_orders_table` dan `create_returns_table`, model, handler, serta seeder tidak lagi memiliki perubahan skema tertunda, jalankan:
+
+~~~bash
+cargo check
+laravel migrate:fresh --seed
+~~~
+
+Perintah ini menghapus seluruh data pada database development yang dipilih, membangun ulang semua tabel dari migration, lalu menjalankan seeder. Gunakan hanya pada database tutorial/development; jangan pernah pada database produksi atau database yang datanya ingin dipertahankan.
 
 Buat model `src/models/returns.rs`:
 

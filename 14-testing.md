@@ -101,16 +101,16 @@ Gunakan satu kontrak nama kolom di seluruh aplikasi:
 
 Pastikan tidak ada query, model, input handler, atau migration aktif yang merujuk pada kolom gudang dengan nama lain. Uji juga bahwa saldo tidak pernah negatif dan setiap perubahan stok memiliki catatan `stock_movements`.
 
-### Verifikasi migration pemisahan stok
+### Verifikasi skema setelah migrate fresh
 
-Jalankan alur migration pada database yang sudah memiliki data produk dari Bab 3. Ambil satu produk yang nilai stok awalnya diketahui, misalnya SKU `BRS-5KG` dengan `stock = 50`. Setelah migration Bab 10 berhasil, pastikan:
+Pada database development khusus testing, jalankan `laravel migrate:fresh --seed` setelah seluruh migration final diperbarui. Ambil produk contoh SKU `BRS-5KG`, yang pada seeder memiliki `stock = 50`, lalu pastikan:
 
-- Kolom `products.stock` tetap ada dan nilainya tetap `50`.
-- Kolom `products.stock_etalase` sudah tersedia dengan nilai awal `0`.
-- Tidak ada rename atau penghapusan kolom `stock`.
-- Seeder tidak dijalankan ulang hanya untuk menerapkan perubahan skema.
+- Kolom `products.stock` tersedia dan nilainya `50`.
+- Kolom `products.stock_etalase` tersedia dan nilai awalnya `0`.
+- Migration asal `create_products_table` mendefinisikan kedua kolom tanpa rename atau drop.
+- Seeder tetap menggunakan data produk yang sama; field model yang memiliki `#[default]` tidak perlu ditulis ulang pada setiap initializer.
 
-Pengujian ini memastikan migration Bab 10 menambahkan lokasi etalase tanpa memindahkan atau menghilangkan saldo gudang yang sudah tersimpan.
+Pengujian ini memastikan database baru hasil `migrate:fresh --seed` sesuai dengan model, handler, dan data contoh pada akhir tutorial. Jangan jalankan perintah tersebut pada database produksi atau database yang datanya ingin dipertahankan.
 
 ### 1. Checkout tidak boleh menjual stok negatif
 

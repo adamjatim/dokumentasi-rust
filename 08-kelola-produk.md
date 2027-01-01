@@ -73,6 +73,8 @@ Fill struct membatasi kolom yang dapat diisi dari request. Field seperti `publis
 
 `#[validate(authenticated)]` memastikan hanya pengguna login yang dapat mengirim input. Pembatasan role tetap dilakukan oleh middleware route. Validasi bukan pengganti otorisasi.
 
+Pada tahap Bab 8, `stock` masih merupakan satu-satunya saldo persediaan produk. Setelah Bab 10 memperkenalkan ledger stok, pertahankan nama properti database `stock` sebagai saldo gudang, tetapi hapus field stok dari input CRUD admin agar perubahan persediaan hanya dilakukan melalui handler Gudang dan tercatat di `stock_movements`. Bab 10 juga mengubah label tampilan menjadi "Stok Gudang"; jangan mengganti nama kolom menjadi `stock_gudang`.
+
 ## 🧩 Handler CRUD
 
 Tambahkan handler berikut pada file yang sama:

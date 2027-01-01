@@ -186,7 +186,7 @@ Pertahankan deklarasi modul lain yang sudah ada dan jangan menduplikasi deklaras
 
 ## 🧭 Route Admin
 
-Perbarui grup `/admin` yang sudah dibuat pada Bab 6 di `src/routes/web.rs`. **Ganti grup `/admin` lama secara keseluruhan; jangan menambahkan grup `/admin` kedua.** Pertahankan middleware `Authenticate` dan `require_role`, lalu gunakan konfigurasi lengkap berikut:
+Pada Bab 6, grup **/admin** sementara hanya mengarahkan pengguna admin/editor ke dashboard. Sekarang ganti isi modul **src/routes/web/admin.rs** dengan route CRUD produk berikut. Jangan menambahkan grup **/admin** kedua di aggregator atau membuat fungsi route baru yang menduplikasi prefix tersebut.
 
 ~~~rust
 use laravel::auth::Authenticate;
@@ -195,24 +195,28 @@ use laravel::prelude::*;
 use crate::http::handlers::{admin_products, published_products};
 use crate::http::middleware::require_role;
 
-route
-    .prefix("/admin")
-    .middleware(Authenticate)
-    .middleware(require_role::require_role(&["admin", "editor"]))
-    .group(|route| {
-        route.redirect("/", "/admin/products");
-        route.get("/products", admin_products::index);
-        route.get("/products/create", admin_products::create);
-        route.post("/products", admin_products::store);
-        route.get("/products/{product}/edit", admin_products::edit);
-        route.patch("/products/{product}", admin_products::update);
-        route.delete("/products/{product}", admin_products::destroy);
-        route.post("/products/{product}/publish", published_products::store);
-        route.delete("/products/{product}/publish", published_products::destroy);
-    });
+pub fn routes(route: &mut Router) {
+    route
+        .prefix("/admin")
+        .middleware(Authenticate)
+        .middleware(require_role::require_role(&["admin", "editor"]))
+        .group(|route| {
+            route.redirect("/", "/admin/products");
+            route.get("/products", admin_products::index);
+            route.get("/products/create", admin_products::create);
+            route.post("/products", admin_products::store);
+            route.get("/products/{product}/edit", admin_products::edit);
+            route.patch("/products/{product}", admin_products::update);
+            route.delete("/products/{product}", admin_products::destroy);
+            route.post("/products/{product}/publish", published_products::store);
+            route.delete("/products/{product}/publish", published_products::destroy);
+        });
+}
 ~~~
 
-Route root `/admin` melakukan redirect HTTP 302 ke `/admin/products`, sehingga tidak memakai ulang handler `dashboard::show` yang sudah terdaftar pada `/dashboard`. Karena grup ini menggantikan placeholder Bab 6, jangan mempertahankan atau menambahkan grup `/admin` lama secara paralel. Middleware `Authenticate` menjaga guest, sedangkan middleware `require_role` memeriksa admin/editor.
+Pertahankan deklarasi **mod admin;** dan pemanggilan **admin::routes(route);** yang sudah ada di **src/routes/web.rs**. Tidak perlu mengubah **src/app.rs** karena file tersebut tetap memanggil aggregator web yang sama.
+
+Route root **/admin** melakukan redirect HTTP 302 ke **/admin/products**. Middleware **Authenticate** menjaga guest, sedangkan **require_role** memeriksa admin/editor. Jangan mempertahankan route redirect lama dari Bab 6 bersamaan dengan grup ini.
 
 ## 🎨 Form dan CSRF
 

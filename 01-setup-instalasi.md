@@ -345,28 +345,28 @@ Jika terjadi error driver database, periksa tiga hal berikut:
 
 ## 🎨 Frontend: Tailwind CSS dan Vite Plus
 
-Skeleton resmi v0.7.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. File \`.env.example\` juga menyediakan \`APP_LOCALE\` dan \`APP_FALLBACK_LOCALE\`; salin/pertahankan konfigurasi tersebut saat menyiapkan \`.env\`. Pertahankan stack frontend yang dihasilkan generator.
+Skeleton resmi v0.7.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. File `.env.example` juga menyediakan `APP_LOCALE` dan `APP_FALLBACK_LOCALE`; salin/pertahankan konfigurasi tersebut saat menyiapkan `.env`. Pertahankan stack frontend yang dihasilkan generator.
 
 Dokumentasi Toko Grosir menggunakan **MiniJinja untuk server-rendered view** dan **Tailwind CSS untuk presentasi**:
 
 - **MiniJinja** merender template HTML di sisi server.
 - **Tailwind CSS v4** menyediakan utility class dan lapisan komponen kecil yang dipakai bersama oleh seluruh template.
-- **Vite Plus** menjalankan toolchain frontend; entry point tetap dikelola melalui \`vite.config.ts\`.
+- **Vite Plus** menjalankan toolchain frontend; entry point tetap dikelola melalui `vite.config.ts`.
 
 Laravel Rust v0.7.0 sudah menyediakan dukungan MiniJinja. Kita tidak perlu membuat ulang integrasi framework untuk mengaktifkan template.
 
 Untuk saat ini:
 
-1. Pertahankan \`vite.config.ts\` hasil generator.
+1. Pertahankan `vite.config.ts` hasil generator.
 2. Pertahankan konfigurasi Tailwind CSS v4 dan plugin Vite bawaan.
 3. Jangan menyalin konfigurasi Vite dari tutorial Tailwind versi lama.
 4. Jangan menghapus paket Inertia/React dari skeleton sebelum memastikan tidak ada konfigurasi atau script yang masih bergantung padanya.
 
 ### Design tokens dan komponen bersama
 
-Pola tampilan mengacu pada \`resources/css/app.css\` di repository \`sembako-rs\`. Tidak diperlukan component library tambahan. Gunakan warna netral, surface putih, border tipis, radius sederhana, dan tipografi yang konsisten.
+Pola tampilan mengacu pada `resources/css/app.css` di repository `sembako-rs`. Tidak diperlukan component library tambahan. Gunakan warna netral, surface putih, border tipis, radius sederhana, dan tipografi yang konsisten.
 
-Buka \`resources/css/app.css\`. Pertahankan import Tailwind yang dibuat skeleton, lalu pastikan template MiniJinja ikut dipindai dan definisikan komponen presentasi berikut:
+Buka `resources/css/app.css`. Pertahankan import Tailwind yang dibuat skeleton, lalu pastikan template MiniJinja ikut dipindai dan definisikan komponen presentasi berikut:
 
 ~~~css
 @import 'tailwindcss';
@@ -481,22 +481,22 @@ Buka \`resources/css/app.css\`. Pertahankan import Tailwind yang dibuat skeleton
 }
 ~~~
 
-Directive \`@source '../views'\` dihitung relatif terhadap \`resources/css/app.css\`; directive ini memastikan class yang hanya muncul di template MiniJinja ikut dipindai Tailwind. Jangan menambahkan \`@import 'tailwindcss'\` dua kali jika file CSS sudah memilikinya.
+Directive `@source '../views'` dihitung relatif terhadap `resources/css/app.css`; directive ini memastikan class yang hanya muncul di template MiniJinja ikut dipindai Tailwind. Jika skeleton sudah memiliki directive seperti `@source '../js'` atau pengecualian `@source not ...`, pertahankan semuanya. Gabungkan bagian `@theme`, `@layer base`, dan `@layer components` ke stylesheet yang ada; jangan mengganti seluruh file atau menghapus konfigurasi Vite/Tailwind bawaan. Pastikan `@import 'tailwindcss'` hanya muncul satu kali.
 
-Layout memuat font Instrument Sans dari Bunny Fonts dan menggunakan background \`#f6f6f4\`, surface putih, teks zinc-900, serta border zinc-200. Gunakan class komponen berikut secara konsisten:
+Layout memuat font Instrument Sans dari Bunny Fonts dan menggunakan background `#f6f6f4`, surface putih, teks zinc-900, serta border zinc-200. Gunakan class komponen berikut secara konsisten:
 
 | Class | Kegunaan |
 |---|---|
-| \`panel\` | Surface konten dengan border netral |
-| \`btn btn-primary\` | Aksi utama |
-| \`btn btn-secondary\` | Aksi sekunder |
-| \`btn btn-ghost\` | Aksi ringan, misalnya navigasi |
-| \`btn btn-danger\` | Aksi destruktif |
-| \`field-label\` | Label field |
-| \`field-input\`, \`field-select\`, \`field-textarea\` | Kontrol formulir |
-| \`badge badge-neutral\` | Status atau metadata netral |
-| \`badge badge-success\`, \`badge-warning\`, \`badge-danger\` | Status semantik |
-| \`table-clean\` | Tabel data ringkas |
+| `panel` | Surface konten dengan border netral |
+| `btn btn-primary` | Aksi utama |
+| `btn btn-secondary` | Aksi sekunder |
+| `btn btn-ghost` | Aksi ringan, misalnya navigasi |
+| `btn btn-danger` | Aksi destruktif |
+| `field-label` | Label field |
+| `field-input`, `field-select`, `field-textarea` | Kontrol formulir |
+| `badge badge-neutral` | Status atau metadata netral |
+| `badge badge-success`, `badge-warning`, `badge-danger` | Status semantik |
+| `table-clean` | Tabel data ringkas |
 
 **Batas tanggung jawab:** class di atas hanya mengatur tampilan. Form submit, CSRF, validasi, otorisasi, navigasi, kondisi MiniJinja, serta state aplikasi tetap mengikuti handler dan mekanisme yang dijelaskan pada bab masing-masing.
 
@@ -506,7 +506,7 @@ Jika dependensi frontend perlu dipasang ulang, jalankan dari direktori proyek:
 npm install
 ~~~
 
-Untuk tahap ini kita tidak perlu membuat ulang \`vite.config.ts\` atau menambahkan konfigurasi Vite kedua.
+Untuk tahap ini kita tidak perlu membuat ulang `vite.config.ts` atau menambahkan konfigurasi Vite kedua.
 
 ---
 

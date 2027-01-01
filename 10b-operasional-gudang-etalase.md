@@ -475,7 +475,7 @@ laravel route:list
 npm run dev
 ~~~
 
-Urutan ini menjadi standar tutorial: jalankan `cargo check` lebih dahulu, lalu `laravel migrate:fresh --seed` pada database development yang sudah dipastikan boleh dibangun ulang. Sifat destruktif dan batas penggunaan perintah tersebut dijelaskan pada Prinsip Implementasi di README.
+Setelah semua handler, view, dan route operasional selesai, jalankan `cargo check` lalu ikuti langkah Verifikasi database tutorial yang dirangkum pada README.
 
 Jika masih muncul `can't create a Product without ...`, periksa atribut `#[default]` pada `member_discount` dan `stock_etalase` di `src/models/product.rs`. Seeder tidak perlu ditambahi field tersebut satu per satu.
 

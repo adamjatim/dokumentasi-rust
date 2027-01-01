@@ -32,9 +32,9 @@ table.timestamp("delivered_at").nullable();
 table.timestamps();
 ~~~
 
-Jangan membuat file migration terpisah untuk kolom pengiriman karena tutorial menyusun satu definisi akhir `orders` pada migration asal. Field alamat, nomor telepon, kurir, dan timestamp pengiriman nullable karena transaksi POS tidak membutuhkan data tersebut. Primary key `orders.id` tetap menjadi nomor pesanan untuk POS maupun online dan ditampilkan sebagai `#ID`; karena ID dibuat oleh database, tutorial tidak memerlukan counter harian atau kolom nomor transaksi tambahan.
+Migration ini hanya menambahkan atribut pengiriman pada definisi akhir `orders`. Field alamat, nomor telepon, kurir, dan timestamp pengiriman nullable karena transaksi POS tidak membutuhkannya. Primary key `orders.id` yang dibuat pada Bab 9 tetap menjadi nomor transaksi POS maupun online dan ditampilkan sebagai `#ID`; schema dan handler tidak membuat field `order_number` terpisah.
 
-Setelah migration asal dan model `Order` diperbarui, jalankan `cargo check`, lalu terapkan ulang migration dan seeder pada database development tutorial. Pastikan database yang dipilih sesuai dengan batas penggunaan pada Prinsip Implementasi di README.
+Setelah migration asal dan model `Order` diperbarui, jalankan `cargo check`. Lanjutkan dengan urutan verifikasi database development yang dirangkum pada README.
 
 ## 🧱 Update Model Order
 

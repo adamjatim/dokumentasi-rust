@@ -62,7 +62,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 `order_items` menyimpan snapshot `product_name` dan `price` agar struk lama tidak berubah ketika nama atau harga produk diperbarui. Foreign key menjaga referensi order dan produk.
 
-Primary key `orders.id` menjadi nomor transaksi POS dan dipakai bersama untuk pesanan online pada Bab 11a. Tampilkan ke pengguna sebagai `#{{ order.id }}`; tidak diperlukan kolom `order_number` atau counter harian terpisah.
+Primary key `orders.id` dibuat sejak migration POS ini dan menjadi nomor transaksi untuk semua kanal. Handler `store_order` mengambil ID dari record `Order` yang dibuat, lalu mengarahkan kasir ke struk; template struk menampilkan `#{{ order.id }}`. Bab 11a memakai tabel dan identifier yang sama untuk checkout online, sehingga POS maupun online tidak memiliki kasus `order_number = NULL` dan tidak memerlukan counter harian terpisah.
 
 ## 🧱 Model Order
 

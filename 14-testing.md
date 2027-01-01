@@ -88,6 +88,19 @@ Sesuaikan status guest dengan middleware yang digunakan. Jika route memakai `Aut
 
 ## 📦 Invariant bisnis yang wajib diuji
 
+### 0. Konsistensi dua lokasi stok
+
+Gunakan satu kontrak nama kolom di seluruh aplikasi:
+
+- `products.stock` adalah saldo gudang dan pada view diberi label "Stok Gudang".
+- `products.stock_etalase` adalah saldo etalase yang siap dijual.
+- Migration Bab 10 tidak mengganti nama atau menghapus `stock`; kolom baru `stock_etalase` dimulai dari nol.
+- Penerimaan barang menambah `stock`; pemindahan mengurangi `stock` dan menambah `stock_etalase`.
+- POS dan checkout online hanya mengurangi `stock_etalase`.
+- Pembatalan order mengembalikan `stock_etalase`; retur barang menambah `stock`.
+
+Pastikan tidak ada query, model, input handler, atau migration aktif yang merujuk pada kolom gudang dengan nama lain. Uji juga bahwa saldo tidak pernah negatif dan setiap perubahan stok memiliki catatan `stock_movements`.
+
 ### 1. Checkout tidak boleh menjual stok negatif
 
 Siapkan produk dengan stok etalase terbatas. Kirim checkout dengan quantity yang melebihi stok. Pastikan:

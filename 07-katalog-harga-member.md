@@ -18,7 +18,7 @@ table.integer("member_discount").default(0);
 table.integer("stock").default(0);
 ~~~
 
-Tidak perlu membuat migration alter baru. Karena database tutorial selalu dibangun ulang, file migration awal menjadi definisi lengkap tabel `products` pada tahap Bab 7.
+Definisi akhir tabel `products` tetap berada di migration asal; pendekatan ini mengikuti strategi migration tutorial yang dijelaskan pada README.
 
 Setelah migration dan model diperbarui, jalankan `cargo check`. Bangun ulang database development dengan `laravel migrate:fresh --seed` hanya setelah memastikan database yang dipilih memang boleh dihapus; batas operasionalnya dijelaskan pada bagian Prinsip Implementasi di README.
 

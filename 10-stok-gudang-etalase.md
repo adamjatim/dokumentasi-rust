@@ -36,7 +36,7 @@ Migration ini mempertahankan semua nilai `products.stock` yang sudah ada sebagai
 
 Migration ini adalah satu-satunya jalur skema yang digunakan dalam tutorial. Tabel `products` sudah dibuat pada Bab 3 dan sudah memiliki kolom `stock`; migration ini hanya menambahkan `stock_etalase`. Tidak ada rename atau migration koreksi kolom stok pada alur tutorial.
 
-Setelah migration berhasil, kedua kolom harus tersedia: `stock` untuk saldo gudang dan `stock_etalase` untuk saldo etalase. Nilai `stock` dari Bab 3 tetap dipertahankan, sedangkan `stock_etalase` dimulai dari nol.
+Skema akhir harus memiliki kedua kolom tersebut: `stock` untuk saldo gudang dan `stock_etalase` untuk saldo etalase.
 
 ## 🧱 Update Model Product
 
@@ -448,7 +448,7 @@ create!(StockMovement {
     to_location: None::<String>,
     note: Some(format!("Order {}", order.id)),
     user_id: Some(user.id as i64),
-            created_at: laravel::now(),
+    created_at: laravel::now(),
 })
 .await?;
 ~~~
@@ -703,7 +703,7 @@ Uji alur berikut:
 
 ## 🧯 Catatan Jebakan
 
-- **Migration stok gagal** — pastikan tabel `products` sudah dibuat pada Bab 3 dan migration Bab 10 hanya menambahkan `stock_etalase`; kolom `stock` tidak diganti nama atau dihapus.
+- **Migration stok gagal** — pastikan tabel `products` sudah dibuat pada Bab 3 dan migration `split_product_stock_locations` hanya menambahkan `stock_etalase`; kolom `stock` harus tetap dipertahankan.
 - **Ledger tidak konsisten** — update stok dan insert `StockMovement` harus berada dalam transaksi yang sama.
 - **Stok menjadi negatif** — periksa ketersediaan sebelum update.
 - **Foreign key migration gagal** — pastikan tabel `products` dan `users` telah tersedia.

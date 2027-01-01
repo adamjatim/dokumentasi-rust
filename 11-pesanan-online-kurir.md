@@ -241,7 +241,7 @@ Handler `online_cart::show` merender `online_cart.index` dan mengirim `rows` ser
                                     <input type="hidden" name="_method" value="PATCH">
                                     <input type="hidden" name="product_id" value="{{ row.product_id }}">
                                     <label class="sr-only" for="online-quantity-{{ row.product_id }}">Jumlah {{ row.name }}</label>
-                                    <input id="online-quantity-{{ row.product_id }}" class="input input-bordered input-sm w-20" type="number" name="quantity" min="0" max="999" value="{{ row.quantity }}" required>
+                                    <input id="online-quantity-{{ row.product_id }}" class="input input-sm w-20" type="number" name="quantity" min="0" max="999" value="{{ row.quantity }}" required>
                                     <button type="submit" class="btn btn-outline btn-sm">Ubah</button>
                                 </form>
 
@@ -268,11 +268,11 @@ Handler `online_cart::show` merender `online_cart.index` dan mengirim `rows` ser
                     </div>
                     <fieldset class="fieldset md:col-span-2">
                         <legend class="fieldset-legend">Alamat lengkap</legend>
-                        <textarea class="textarea textarea-bordered w-full" name="address" rows="3" maxlength="500" required placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan"></textarea>
+                        <textarea class="textarea w-full" name="address" rows="3" maxlength="500" required placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan"></textarea>
                     </fieldset>
                     <fieldset class="fieldset">
                         <legend class="fieldset-legend">Nomor telepon</legend>
-                        <input class="input input-bordered w-full" type="tel" name="phone" maxlength="30" required placeholder="Nomor yang dapat dihubungi">
+                        <input class="input w-full" type="tel" name="phone" maxlength="30" required placeholder="Nomor yang dapat dihubungi">
                     </fieldset>
                     <div class="card-actions items-end justify-end md:col-span-2">
                         <button type="submit" class="btn btn-primary">Buat pesanan COD</button>
@@ -660,7 +660,7 @@ Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama denga
                             {{ csrf_field() }}
                             <fieldset class="fieldset">
                                 <legend class="fieldset-legend">Pilih kurir</legend>
-                                <select class="select select-bordered w-full" name="courier_id" required>
+                                <select class="select w-full" name="courier_id" required>
                                     <option value="" disabled selected>Pilih akun kurir</option>
                                     {% for courier in couriers %}
                                         <option value="{{ courier.id }}">{{ courier.name }}</option>

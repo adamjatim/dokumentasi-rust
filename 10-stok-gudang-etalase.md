@@ -547,40 +547,90 @@ Nilai `stock` dari 25 produk tetap menjadi stok gudang. `stock_etalase` dimulai 
 
 ## 🧾 Update Handler dan Form Admin Produk
 
-Handler `admin_products` tetap membaca saldo gudang melalui properti model `stock`. Namun setelah ledger `stock_movements` tersedia, **form CRUD produk tidak boleh menjadi jalur untuk mengubah saldo persediaan secara langsung**. Semua perubahan saldo dilakukan melalui handler gudang agar tercatat.
+Bagian ini mengubah handler CRUD yang sudah dibuat pada Bab 8. Jangan membuat file handler kedua atau menempelkan potongan kode di luar struct/fungsi yang disebutkan.
 
-Pada `src/http/handlers/admin_products.rs`:
+### A. Perbarui input struct di handler
 
-1. Hapus field `pub stock: i64` dari `StoreProduct` dan `UpdateProduct`. Pertahankan field SKU, nama, kategori, harga, dan diskon member.
-2. Saat membuat produk, tetapkan saldo gudang dan etalase awal ke nol:
+Buka `src/http/handlers/admin_products.rs`. Cari dua deklarasi `pub struct StoreProduct` dan `pub struct UpdateProduct`. Ganti kedua struct secara utuh dengan definisi berikut. Field `stock` dihapus dari input karena stok hanya boleh berubah melalui handler Gudang:
 
 ~~~rust
-create!(Product {
-    stock: 0,
-    stock_etalase: 0,
-    published_at: None,
-    ..input
-})
-.await?;
+#[laravel::input(fills = Product)]
+#[validate(authenticated)]
+pub struct StoreProduct {
+    #[validate(required, max_length(50), unique(Product::sku))]
+    pub sku: String,
+    #[validate(required, max_length(200))]
+    pub name: String,
+    #[validate(max_length(100))]
+    pub category: Option<String>,
+    #[validate(required, min_value(100))]
+    pub price: i64,
+    #[validate(min_value(0))]
+    pub member_discount: i64,
+}
+
+#[laravel::input(fills = Product)]
+#[validate(authenticated)]
+pub struct UpdateProduct {
+    #[validate(required, max_length(50))]
+    pub sku: String,
+    #[validate(required, max_length(200))]
+    pub name: String,
+    #[validate(max_length(100))]
+    pub category: Option<String>,
+    #[validate(required, min_value(100))]
+    pub price: i64,
+    #[validate(min_value(0))]
+    pub member_discount: i64,
+}
 ~~~
 
-3. Handler `update` tetap memakai `update!(product { ..input })`; karena struct `UpdateProduct` tidak memiliki field `stock`, perubahan informasi katalog tidak dapat mengubah saldo gudang di luar ledger.
+Jangan menghapus validasi harga dan diskon. Validasi lintas-field `member_discount <= price` yang sudah ada tetap dipertahankan.
 
-Pada view admin produk, selaraskan semua form dengan handler baru:
+### B. Ganti fungsi store
 
-- Di `resources/views/admin/products/create.html`, hapus fieldset "Stok awal" yang mengirim `name="stock"`.
-- Di `resources/views/admin/products/edit.html`, hapus fieldset "Stok" yang mengirim `name="stock"`; field itu tidak lagi diterima oleh `UpdateProduct`.
-- Di `resources/views/admin/products/index.html`, ubah judul kolom `Stok` menjadi `Stok Gudang` dan tambahkan kolom `Stok Etalase`.
+Masih di `src/http/handlers/admin_products.rs`, cari `pub async fn store(`. Ganti seluruh fungsi tersebut dengan:
 
-Ganti field stok pada form create dengan keterangan:
+~~~rust
+pub async fn store(Valid(input): Valid<StoreProduct>) -> laravel::Result<Redirect> {
+    if input.member_discount > input.price {
+        invalid!(member_discount => "Potongan member tidak boleh melebihi harga normal.");
+    }
 
-~~~html
-<div role="status" class="alert alert-info md:col-span-2">
-    <span>Saldo awal stok gudang dan etalase dimulai dari 0. Catat penerimaan barang melalui menu Gudang agar perubahan stok masuk ke ledger.</span>
-</div>
+    create!(Product {
+        stock: 0,
+        published_at: None,
+        ..input
+    })
+    .await?;
+
+    Ok(Redirect::to("/admin/products"))
+}
 ~~~
 
-Pada halaman edit atau daftar produk, tampilkan saldo secara read-only dengan label antarmuka:
+Saldo gudang dibuat nol saat produk baru dibuat. `stock_etalase` tidak perlu ditulis karena sudah memiliki `#[default]` pada model dan default database nol.
+
+### C. Periksa fungsi update
+
+Cari `pub async fn update(` pada file yang sama. Pertahankan fungsi update Bab 8 termasuk pemeriksaan diskon dan SKU duplikat. Pastikan bagian akhirnya tetap:
+
+~~~rust
+update!(product { ..input }).await?;
+
+Ok(Redirect::to("/admin/products"))
+~~~
+
+Karena `UpdateProduct` tidak lagi memiliki field `stock`, form edit tidak dapat mengubah saldo persediaan.
+
+### D. Sesuaikan tiga template admin
+
+Buka file berikut satu per satu:
+
+- `resources/views/admin/products/create.html`: hapus seluruh fieldset/input stok awal yang mengirim `name="stock"`. Ganti dengan pemberitahuan bahwa produk baru dimulai dengan stok gudang dan etalase nol.
+- `resources/views/admin/products/edit.html`: hapus input stok yang mengirim `name="stock"`. Tampilkan saldo gudang dan etalase sebagai teks read-only, bukan input form.
+- `resources/views/admin/products/index.html`: ubah judul kolom `Stok` menjadi `Stok Gudang`, lalu tambahkan kolom `Stok Etalase`.
+
+Gunakan blok tampilan read-only berikut pada halaman edit, di luar form input yang dikirim ke handler:
 
 ~~~html
 <div>
@@ -590,6 +640,14 @@ Pada halaman edit atau daftar produk, tampilkan saldo secara read-only dengan la
 <div>
     <span class="text-sm text-base-content/60">Stok Etalase</span>
     <p class="font-semibold">{{ product.stock_etalase }}</p>
+</div>
+~~~
+
+Untuk form create, gunakan pemberitahuan berikut sebagai pengganti input stok:
+
+~~~html
+<div role="status" class="alert alert-info md:col-span-2">
+    <span>Saldo awal stok gudang dan etalase dimulai dari 0. Catat penerimaan barang melalui menu Gudang agar perubahan stok masuk ke ledger.</span>
 </div>
 ~~~
 
@@ -745,12 +803,14 @@ Jika query hanya mengambil 100 catatan terbaru, tampilkan keterangan batas terse
 
 ~~~bash
 cargo check
-laravel migrate
+laravel migrate:fresh --seed
 laravel route:list
 npm run dev
 ~~~
 
-Jalankan `cargo check` lebih dahulu. Jika masih muncul `can't create a Product without ...`, jangan lanjutkan migration: periksa seluruh 25 initializer `Product { ... }` di `database/seeders/product_seeder.rs` dan pastikan masing-masing memiliki `member_discount: 0` serta `stock_etalase: 0`. Setelah compile berhasil, jalankan migration. Migration hanya menambah kolom `stock_etalase`; jangan mengubah nama kolom `stock`.
+Urutan ini menjadi standar tutorial: jalankan `cargo check` lebih dahulu, lalu bangun ulang seluruh database dan isi data contoh dengan `laravel migrate:fresh --seed`. Perintah ini menghapus seluruh tabel/data pada database yang dipilih sebelum menjalankan ulang migration dan seeder. Gunakan hanya pada database development/tutorial, **jangan pernah pada database produksi atau database yang datanya ingin dipertahankan**.
+
+Jika masih muncul `can't create a Product without ...`, periksa atribut `#[default]` pada `member_discount` dan `stock_etalase` di `src/models/product.rs`. Seeder tidak perlu ditambahi field tersebut satu per satu.
 
 Uji alur berikut:
 

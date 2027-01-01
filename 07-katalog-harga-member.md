@@ -18,7 +18,7 @@ table.integer("member_discount").default(0);
 table.integer("stock").default(0);
 ~~~
 
-Jangan membuat file `add_member_pricing_to_products_table`. Karena database tutorial selalu dibangun ulang, file migration awal menjadi definisi lengkap tabel `products` pada tahap Bab 7.
+Tidak perlu membuat migration alter baru. Karena database tutorial selalu dibangun ulang, file migration awal menjadi definisi lengkap tabel `products` pada tahap Bab 7.
 
 Setelah migration dan model diperbarui, jalankan `cargo check`, lalu `laravel migrate:fresh --seed` dari root project. Perintah tersebut menghapus dan membangun ulang database development, kemudian mengisi kembali 25 produk melalui seeder default. Jangan gunakan pada database produksi atau database yang datanya ingin dipertahankan.
 

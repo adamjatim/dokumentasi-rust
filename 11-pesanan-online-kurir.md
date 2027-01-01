@@ -595,12 +595,15 @@ route
                 route.delete("/items/{product_id}", online_cart::remove);
             });
 
+        // Satu route detail dipakai oleh member, kurir, dan admin.
+        // orders::show memvalidasi hak akses berdasarkan role dan kepemilikan.
+        route.get("/pesanan/{order}", orders::show);
+
         route
             .prefix("/pesanan")
             .middleware(require_role::require_role(&["member"]))
             .group(|route| {
                 route.post("/checkout", orders::store_order);
-                route.get("/{order}", orders::show);
             });
 
         route
@@ -609,7 +612,6 @@ route
             .group(|route| {
                 route.post("/pesanan/{order}/shipping", courier_orders::mark_shipping);
                 route.post("/pesanan/{order}/delivered", courier_orders::mark_delivered);
-                route.get("/pesanan/{order}", orders::show);
             });
 
         route
@@ -617,12 +619,11 @@ route
             .middleware(require_role::require_role(&["admin"]))
             .group(|route| {
                 route.post("/pesanan/{order}/kurir", courier_orders::assign);
-                route.get("/pesanan/{order}", orders::show);
             });
     });
 ```
 
-Handler `orders::show` harus memeriksa kepemilikan order sebelum menampilkan data: member hanya dapat membaca order dengan `order.user_id == user.id as i64`; kurir hanya dapat membaca order dengan `order.courier_id == Some(user.id as i64)`; admin dapat membaca semua order. Jangan hanya menyembunyikan link di template.
+Handler `orders::show` didaftarkan tepat satu kali pada `GET /pesanan/{order}` di dalam grup `Authenticate`, bukan diulang pada grup member, kurir, dan admin. Handler tersebut harus memeriksa hak akses sebelum menampilkan data: member hanya dapat membaca order dengan `order.user_id == user.id as i64`; kurir hanya dapat membaca order dengan `order.courier_id == Some(user.id as i64)`; admin dapat membaca semua order. Jangan hanya menyembunyikan link di template. Route detail dapat diakses oleh role yang sudah login, tetapi handler menolak role atau pemilik yang tidak sesuai.
 
 Setiap form POST/PATCH/DELETE pada route web wajib menyertakan CSRF token. Handler `orders::show` di atas menggunakan route model binding dan pemeriksaan kepemilikan sebelum data dikirim ke view.
 

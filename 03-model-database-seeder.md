@@ -82,7 +82,7 @@ Hal penting:
 - `tx.schema().create(...)` membuat tabel; gunakan `alter(...)` untuk mengubah tabel yang sudah ada.
 - `table.timestamps()` menambahkan `created_at` dan `updated_at`.
 - Migration menerima `&mut Transaction<'_>` sehingga perubahan skema berjalan di dalam transaksi.
-- Migration Laravel Rust bersifat **forward-only**. Tidak ada method `down()` atau rollback. Namun dokumentasi tutorial ini memakai database development yang selalu dibangun ulang dengan `laravel migrate:fresh --seed`: jika tabel yang sudah ada berkembang pada bab berikutnya, edit file migration `create_*_table` asal sebelum menjalankan perintah tersebut. Buat migration baru hanya ketika menambahkan tabel baru.
+- Migration Laravel Rust bersifat **forward-only**; tidak ada method `down()` atau rollback. Untuk menyusun skema final tutorial, perubahan tabel yang sudah ada diterapkan pada file migration `create_*_table` asal, sedangkan migration baru dibuat untuk tabel baru. Perintah pembangunan ulang database dan batas keamanannya dijelaskan sekali pada Prinsip Implementasi di README.
 
 ## 🌱 Seeder — Data Produk Contoh
 
@@ -349,7 +349,7 @@ Untuk alur tutorial, jangan menjalankan seeder secara terpisah. Setelah fungsi d
 laravel migrate:fresh --seed
 ~~~
 
-Perintah tersebut membangun ulang database development dari seluruh migration lalu menjalankan seeder default `database()`, yang memanggil `products()`. Karena `products` di-re-export pada `database/seeders/mod.rs` yang sama, fungsi default dapat memanggilnya langsung tanpa import tambahan. **Perintah ini menghapus seluruh data pada database yang dipilih. Gunakan hanya untuk database tutorial/development, bukan database produksi atau database yang datanya ingin dipertahankan.**
+Perintah tersebut menjalankan seluruh migration lalu seeder default `database()`, yang memanggil `products()`. Karena `products` di-re-export pada `database/seeders/mod.rs` yang sama, fungsi default dapat memanggilnya langsung tanpa import tambahan. Pastikan menjalankan perintah pada database development yang ditujukan untuk tutorial, sesuai batas penggunaan yang dijelaskan di README.
 
 ## 🔄 Update Handler — Baca dari Database
 

@@ -16,7 +16,7 @@ Aturan terpenting: satu aksi bisnis tidak boleh meninggalkan setengah perubahan.
 
 ## 🗄️ Migration — Kolom Pembatalan
 
-Jangan membuat migration alter baru untuk tabel `orders`. Buka kembali file migration `create_orders_table` yang dibuat pada Bab 9 dan sudah diperbarui pada Bab 11. Di dalam closure `create("orders", ...)`, tambahkan dua kolom berikut setelah kolom pengiriman dan sebelum `timestamps()`:
+Jangan membuat migration alter baru untuk tabel `orders`. Buka kembali file migration `create_orders_table` yang dibuat pada Bab 9 dan sudah diperbarui pada Bab 11a. Di dalam closure `create("orders", ...)`, tambahkan dua kolom berikut setelah kolom pengiriman dan sebelum `timestamps()`:
 
 ~~~rust
 table.timestamp("cancelled_at").nullable();
@@ -32,7 +32,7 @@ pub cancelled_at: Option<Timestamp>,
 pub cancel_reason: Option<String>,
 ~~~
 
-Pastikan model juga mempertahankan field yang sudah ditambahkan pada Bab 9 dan Bab 11.
+Pastikan model juga mempertahankan field yang sudah ditambahkan pada Bab 9 dan Bab 11a.
 
 ## 🗄️ Migration — Tabel Retur
 
@@ -413,7 +413,7 @@ Setelah itu, buka **src/routes/web.rs**:
 
 ### Contoh komponen aksi pembatalan dan retur
 
-Komponen ini **bukan view baru**. Bab 11 sudah membuat file **resources/views/orders/show.html** untuk detail order bersama.
+Komponen ini **bukan view baru**. Bab 11b sudah membuat file **resources/views/orders/show.html** untuk detail order bersama.
 
 Buka file tersebut dan cari bagian paling bawah dari `{% block content %}`. Tepat sebelum blok tombol kembali berikut, sisipkan komponen aksi di bawah ini:
 
@@ -423,7 +423,7 @@ Buka file tersebut dan cari bagian paling bawah dari `{% block content %}`. Tepa
 </div>
 ~~~
 
-Jangan mengganti seluruh `show.html` dengan potongan ini. Sisipkan sebagai satu blok tambahan di dalam `{% block content %}`, setelah grid detail pesanan ditutup dan sebelum tombol kembali. Flag `can_cancel` dan `can_receive_return` sudah dikirim oleh handler `orders::show` dari Bab 11.
+Jangan mengganti seluruh `show.html` dengan potongan ini. Sisipkan sebagai satu blok tambahan di dalam `{% block content %}`, setelah grid detail pesanan ditutup dan sebelum tombol kembali. Flag `can_cancel` dan `can_receive_return` sudah dikirim oleh handler `orders::show` dari Bab 11b.
 
 ~~~html
 {% if can_cancel %}

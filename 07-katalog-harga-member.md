@@ -49,7 +49,7 @@ Pertahankan field yang sudah ada. Kolom nullable dipetakan menjadi `Option<i64>`
 
 Seeder 25 produk tetap berada di `database/seeders/product_seeder.rs` dari Bab 3. **Jangan menambahkan `member_discount: 0` ke setiap initializer produk.** Field `member_discount` sudah diberi atribut `#[default]` pada model dan default `0` pada migration `create_products_table`, sehingga macro `create!` dapat menghilangkan field tersebut dari initializer.
 
-Tidak perlu membuat seeder baru atau menggandakan data produk. Setelah perubahan migration dan model, jalankan `laravel migrate:fresh --seed` untuk membangun ulang database development dan mengisi kembali data contoh.
+Tidak perlu membuat seeder baru atau menggandakan data produk. Data contoh dari Bab 3 tetap menjadi satu-satunya sumber produk; default model dan migration mengisi nilai diskon tanpa mengubah initializer seeder.
 
 Contoh konfigurasi satu produk setelah database di-seed (ini contoh nilai record setelah admin mengatur diskon, bukan perubahan pada initializer seeder):
 

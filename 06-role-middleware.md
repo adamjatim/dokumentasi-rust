@@ -376,7 +376,7 @@ pub async fn database() -> laravel::Result<()> {
 
 Pertahankan import dan kode skeleton lain yang sudah ada. Deklarasi modul dan re-export di atas berada dalam modul yang sama dengan fungsi default, sehingga fungsi tersebut dapat memanggil `products()` dan `demo_users()` secara langsung.
 
-Pastikan import/re-export `products` dan `demo_users` tersedia sesuai struktur modul skeleton. Setelah seluruh perubahan bab ini selesai, jalankan `cargo check`, lalu gunakan `laravel migrate:fresh --seed` untuk membuat ulang database development dan menjalankan seeder default satu kali. Seeder demo memakai email unik dan bukan idempoten; fresh seed memastikan akun contoh dibuat pada database kosong. Gunakan kredensial demo ini hanya untuk lingkungan lokal, dan ganti/hapus sebelum deployment.
+Pastikan import/re-export `products` dan `demo_users` tersedia sesuai struktur modul skeleton. Setelah seluruh perubahan bab ini selesai, jalankan `cargo check` dan seeder default pada database development yang masih kosong. Seeder demo memakai email unik dan bukan idempoten. Kredensial demo hanya untuk lingkungan lokal; ganti atau hapus sebelum deployment. Kebijakan pembangunan ulang database dirangkum di README.
 
 ## 🧯 Catatan Jebakan
 

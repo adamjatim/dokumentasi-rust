@@ -490,7 +490,7 @@ Uji alur berikut:
 
 ## 🧯 Catatan Jebakan
 
-- **Kolom `stock_etalase` tidak ditemukan** — pastikan kolom tersebut sudah ditambahkan pada file migration `create_products_table` yang asli, lalu jalankan `laravel migrate:fresh --seed` pada database development yang benar.
+- **Kolom `stock_etalase` tidak ditemukan** — pastikan kolom tersebut sudah ditambahkan pada file migration `create_products_table` asal, lalu ulangi langkah Verifikasi setelah memastikan konfigurasi database development sudah benar.
 - **Ledger tidak konsisten** — update stok dan insert `StockMovement` harus berada dalam transaksi yang sama.
 - **Stok menjadi negatif** — periksa ketersediaan sebelum update.
 - **Foreign key migration gagal** — pastikan tabel `products` dan `users` telah tersedia.

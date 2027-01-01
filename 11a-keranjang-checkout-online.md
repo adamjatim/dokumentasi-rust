@@ -20,7 +20,7 @@ Pembayaran online, ongkos kirim, dan pelacakan GPS belum termasuk. Contoh ini me
 
 ## 🗄️ Migration — Kolom Pengiriman
 
-Order POS dari Bab 9 dan order online menggunakan tabel `orders` yang sama. Karena tutorial selalu memakai `laravel migrate:fresh --seed`, jangan membuat migration alter baru untuk tabel ini. Buka file migration `create_orders_table` yang dibuat pada Bab 9 dan tambahkan kolom pengiriman di dalam closure `create("orders", ...)`, setelah kolom `total` dan sebelum `timestamps()`:
+Order POS dari Bab 9 dan order online menggunakan tabel `orders` yang sama. Pertahankan satu definisi skema akhir pada file migration `create_orders_table` dari Bab 9, lalu tambahkan kolom pengiriman di dalam closure `create("orders", ...)`, setelah kolom `total` dan sebelum `timestamps()`. Strategi migration tutorial dan perintah pembangunan ulang database dijelaskan pada README:
 
 ~~~rust
 table.integer("total");
@@ -34,7 +34,7 @@ table.timestamps();
 
 Jangan membuat file migration terpisah untuk kolom pengiriman karena tutorial menyusun satu definisi akhir `orders` pada migration asal. Field alamat, nomor telepon, kurir, dan timestamp pengiriman nullable karena transaksi POS tidak membutuhkan data tersebut. Primary key `orders.id` tetap menjadi nomor pesanan untuk POS maupun online dan ditampilkan sebagai `#ID`; karena ID dibuat oleh database, tutorial tidak memerlukan counter harian atau kolom nomor transaksi tambahan.
 
-Setelah migration asal dan model `Order` diperbarui, jalankan `cargo check`, lalu `laravel migrate:fresh --seed` pada database development. Perintah ini menghapus seluruh data pada database yang dipilih sebelum membangun ulang skema dan menjalankan seeder. Jangan gunakan pada database produksi atau database yang datanya ingin dipertahankan.
+Setelah migration asal dan model `Order` diperbarui, jalankan `cargo check`, lalu terapkan ulang migration dan seeder pada database development tutorial. Pastikan database yang dipilih sesuai dengan batas penggunaan pada Prinsip Implementasi di README.
 
 ## 🧱 Update Model Order
 

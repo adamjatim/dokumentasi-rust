@@ -40,7 +40,6 @@ Upgrade lintas versi harus membaca dan menerapkan bagian upgrade guide secara be
 - **daisyUI 5 menjadi component/design system utama** di atas Tailwind CSS v4. Komponen semantik seperti `btn`, `card`, `fieldset`, `badge`, `alert`, `table`, dan `stat` tetap dipakai; tema light memakai palet warm-neutral, surface putih, border halus, dan primary gelap.
 - **Skeleton v0.7.0 tetap menjadi sumber bootstrap.** Jangan mengganti `src/main.rs`, `src/app.rs`, `src/lib.rs`, konfigurasi Vite, atau script package dengan potongan dari versi lain.
 - **Migration tetap forward-only** menggunakan fungsi `migrate(tx)` dan `laravel::db::Transaction` sesuai API framework. Untuk tutorial ini, setiap perubahan pada tabel yang sudah ada dilakukan dengan mengedit migration `create_*_table` asal; migration baru dibuat hanya untuk tabel baru.
-- **Database tutorial selalu dibangun ulang.** Setelah perubahan migration/model yang memengaruhi skema, jalankan `cargo check` lalu `laravel migrate:fresh --seed`. Perintah ini menghapus seluruh data database yang dipilih, sehingga hanya boleh digunakan pada database development/tutorial, bukan produksi atau database yang datanya ingin dipertahankan.
 - **Seeder menjadi sumber data contoh yang stabil.** Gunakan atribut model `#[default]` dan default kolom database untuk field opsional/default agar initializer seeder tidak perlu diedit berulang kali setiap model bertambah field.
 
 ## 🏪 Konteks Aplikasi dan Sumber Kebenaran Role

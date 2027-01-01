@@ -100,7 +100,7 @@ Gunakan satu kontrak nama kolom di seluruh aplikasi:
 
 - `products.stock` adalah saldo gudang dan pada view diberi label "Stok Gudang".
 - `products.stock_etalase` adalah saldo etalase yang siap dijual.
-- Migration Bab 10 tidak mengganti nama atau menghapus `stock`; kolom baru `stock_etalase` dimulai dari nol.
+- Migration Bab 10a tidak mengganti nama atau menghapus `stock`; kolom baru `stock_etalase` dimulai dari nol.
 - Penerimaan barang menambah `stock`; pemindahan mengurangi `stock` dan menambah `stock_etalase`.
 - POS dan checkout online hanya mengurangi `stock_etalase`.
 - Pembatalan order mengembalikan `stock_etalase`; retur barang menambah `stock`.

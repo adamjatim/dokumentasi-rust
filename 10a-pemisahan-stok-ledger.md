@@ -534,6 +534,21 @@ Perubahan penting pada tabel adalah dua kolom terpisah:
 
 Sesudah mengganti ketiga file, cari teks **name="stock"** pada direktori template admin produk. Hasil pencarian seharusnya kosong. Stok tidak lagi dapat dimodifikasi melalui form CRUD produk; gunakan menu Gudang dan Etalase agar setiap perubahannya tercatat di **stock_movements**.
 
+### E. Perbarui stok pada detail produk publik
+
+Halaman detail produk pada Bab 7 dibuat sebelum stok gudang dan etalase dipisahkan, sehingga pada tahap itu template masih membaca `product.stock`. Setelah perubahan skema di Bab 10a, nilai tersebut adalah saldo gudang dan tidak boleh ditampilkan sebagai ketersediaan kepada pembeli. Perbarui **resources/views/products/show.html** agar halaman publik hanya menampilkan saldo etalase:
+
+~~~html
+<span class="badge badge-success badge-outline">Stok etalase {{ product.stock_etalase }}</span>
+
+<div class="stat px-0">
+    <div class="stat-title">Stok etalase</div>
+    <div class="stat-value text-primary">{{ product.stock_etalase }}</div>
+    <div class="stat-desc">Unit siap dijual</div>
+</div>
+~~~
+
+Ganti kedua ekspresi `product.stock` pada template detail Bab 7 dengan `product.stock_etalase`, termasuk badge ketersediaan dan nilai pada panel informasi. Setelah perubahan, pencarian `product.stock` pada **resources/views/products/show.html** seharusnya tidak menemukan akses saldo gudang. Nilai `stock` hanya ditampilkan pada antarmuka internal dengan label **Stok Gudang**; halaman publik memakai **Stok etalase**.
 
 
 ## ✅ Ringkasan Bab 10a

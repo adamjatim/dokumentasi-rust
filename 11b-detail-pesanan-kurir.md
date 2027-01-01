@@ -293,7 +293,7 @@ Semua form POST menyertakan CSRF token. Form penugasan dan tombol status hanya d
 
 ## 🚚 Status Pengiriman
 
-Kolom `courier_id` pada migration `create_orders_table` menjadi foreign key nullable ke `users`. Admin menetapkan kurir; kurir hanya dapat mengubah status order yang ditugaskan kepadanya.
+Kolom `courier_id` pada migration `create_orders_table` menjadi foreign key nullable ke `users`: nilainya `NULL` sampai admin menetapkan kurir. Handler `courier_orders::assign` mencari user yang dipilih, memastikan `courier.role == "kurir"`, lalu menulis `Some(courier.id as i64)` ke `current.courier_id` di dalam transaksi setelah mengunci order. Order hanya dapat ditugaskan ketika bertipe `online` dan berstatus `pending`. Handler `mark_shipping` dan `mark_delivered` kemudian membandingkan `current.courier_id` dengan ID pengguna yang sedang login, sehingga kurir lain atau order yang belum ditugaskan tidak dapat menjalankan transisi.
 
 Tambahkan handler berikut pada `src/http/handlers/courier_orders.rs`:
 

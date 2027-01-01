@@ -34,29 +34,9 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 Migration ini mempertahankan semua nilai `products.stock` yang sudah ada sebagai stok gudang. Kolom `stock_etalase` baru dimulai dari nol. Petugas gudang kemudian memindahkan barang ke etalase melalui handler `send_to_etalase`; jangan menyalin atau memindahkan saldo secara otomatis saat migration.
 
-### Jika migration versi lama sudah berhasil dijalankan
+Migration ini adalah satu-satunya jalur skema yang digunakan dalam tutorial. Tabel `products` sudah dibuat pada Bab 3 dan sudah memiliki kolom `stock`; migration ini hanya menambahkan `stock_etalase`. Tidak ada rename atau migration koreksi kolom stok pada alur tutorial.
 
-Jika migration lama yang melakukan rename `stock` menjadi kolom etalase dan menambahkan kolom gudang terpisah **sudah tercatat berhasil**, jangan mengedit migration yang sudah diterapkan. Buat migration koreksi baru:
-
-~~~bash
-laravel make:migration restore_product_stock_column
-~~~
-
-~~~rust
-use laravel::db::Transaction;
-
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .alter("products", |table| {
-            table.rename_column("stock_gudang", "stock");
-        })
-        .await
-}
-~~~
-
-Jalankan migration koreksi ini hanya jika skema database aktual memang memiliki `stock_gudang` dan `stock_etalase`, tetapi belum memiliki `stock`. Saldo `stock_etalase` yang sudah ada tetap menjadi saldo etalase; nilai pada kolom gudang lama dipertahankan saat kolomnya dikembalikan menjadi `stock`.
-
-Jika migration lama gagal sebelum tercatat berhasil, periksa kolom aktual terlebih dahulu. Bila kolom `stock` masih ada dan `stock_etalase` belum ada, perbaiki migration yang belum berhasil tersebut menggunakan contoh migration utama di atas; jangan menjalankan migration koreksi. Jangan pernah menjalankan salah satu jalur tanpa memeriksa skema aktual, karena rename kolom yang sudah ada akan gagal.
+Setelah migration berhasil, kedua kolom harus tersedia: `stock` untuk saldo gudang dan `stock_etalase` untuk saldo etalase. Nilai `stock` dari Bab 3 tetap dipertahankan, sedangkan `stock_etalase` dimulai dari nol.
 
 ## 🧱 Update Model Product
 
@@ -448,7 +428,7 @@ Kedua template mewarisi `layouts.app`, menggunakan nama properti model yang sebe
 
 ## 📉 Update Kasir — Kurangi Stok Etalase
 
-Di `kasir::store_order` dari Bab 9, ubah pemeriksaan stok menjadi `stock_etalase`. Pada loop item order, pola intinya:
+Di `kasir::store_order` dari Bab 9, perbarui pemeriksaan stok dan pengurangan stok agar memakai `stock_etalase`. Pertahankan pemeriksaan quantity positif dan status publikasi; ganti hanya referensi saldo dari `product.stock` menjadi `product.stock_etalase`. Pada loop item order, pola intinya:
 
 ~~~rust
 if product.stock_etalase < item.quantity {
@@ -501,7 +481,9 @@ Product {
 
 Terapkan dua field tambahan tersebut pada **semua 25 produk**, termasuk produk draft. Pertahankan setiap SKU, nama, kategori, harga, nilai `stock`, dan status publikasi yang sudah ada. Jangan mengganti `stock` menjadi nama lain dan jangan memindahkan stok awal ke `stock_etalase`.
 
-Kolom `member_discount` dan `stock_etalase` memiliki default database nol serta atribut `#[default]` pada model. Nilai eksplisit pada seeder tetap dipakai agar data awal terdokumentasi jelas dan initializer tidak bergantung pada default yang mungkin belum tercantum di model lokal. **Jangan menjalankan ulang seeder pada database yang sudah berisi produk hanya untuk menyelesaikan error compile.**
+Kolom `member_discount` dan `stock_etalase` memiliki default database nol serta atribut `#[default]` pada model. Nilai eksplisit pada seeder tetap dipakai agar setiap initializer jelas dan lengkap terhadap model terbaru. Default migration mengatur baris database; default tersebut tidak otomatis menambahkan field yang hilang dari source initializer Rust.
+
+**Penting untuk data awal:** 25 produk dari Bab 3 tetap mempertahankan nilai `stock` aslinya sebagai stok gudang, sedangkan `stock_etalase` dimulai dari nol. Sebelum menguji POS atau checkout online, pindahkan sebagian stok ke etalase melalui menu Gudang. **Jangan menjalankan ulang seeder pada database yang sudah berisi produk hanya untuk menyelesaikan error compile.**
 
 ## 🧾 Update Handler dan Form Admin Produk
 
@@ -708,7 +690,7 @@ laravel route:list
 npm run dev
 ~~~
 
-Jalankan `cargo check` lebih dahulu. Jika masih muncul `can't create a Product without ...`, jangan lanjutkan migration: pastikan setiap initializer produk di seeder sudah memiliki `member_discount: 0` dan `stock_etalase: 0`. Setelah compile berhasil, baru jalankan migration.
+Jalankan `cargo check` lebih dahulu. Jika masih muncul `can't create a Product without ...`, jangan lanjutkan migration: periksa seluruh 25 initializer `Product { ... }` di `database/seeders/product_seeder.rs` dan pastikan masing-masing memiliki `member_discount: 0` serta `stock_etalase: 0`. Setelah compile berhasil, jalankan migration. Migration hanya menambah kolom `stock_etalase`; jangan mengubah nama kolom `stock`.
 
 Uji alur berikut:
 
@@ -721,7 +703,7 @@ Uji alur berikut:
 
 ## 🧯 Catatan Jebakan
 
-- **Kolom stok berbeda antara model dan database** — pastikan `products.stock` tetap ada untuk gudang dan `products.stock_etalase` ada untuk etalase. Periksa migration yang benar-benar sudah diterapkan sebelum membuat migration koreksi.
+- **Migration stok gagal** — pastikan tabel `products` sudah dibuat pada Bab 3 dan migration Bab 10 hanya menambahkan `stock_etalase`; kolom `stock` tidak diganti nama atau dihapus.
 - **Ledger tidak konsisten** — update stok dan insert `StockMovement` harus berada dalam transaksi yang sama.
 - **Stok menjadi negatif** — periksa ketersediaan sebelum update.
 - **Foreign key migration gagal** — pastikan tabel `products` dan `users` telah tersedia.

@@ -20,7 +20,7 @@ table.string("role").default("member");
 
 Pastikan field `role` hanya ditambahkan satu kali. Model `User` juga harus menandai field tersebut dengan `#[default]` agar initializer yang menggunakan macro `create!` dapat menghilangkannya.
 
-Setelah migration dan model diperbarui, jalankan `cargo check`, lalu `laravel migrate:fresh --seed`. Perintah ini menghapus seluruh data pada database development yang dipilih, membangun ulang skema, lalu menjalankan seeder default. Jangan gunakan pada database produksi atau database yang datanya ingin dipertahankan.
+Jangan jalankan perintah database pada tahap ini sebelum seeder `demo_users()` selesai didaftarkan. Langkah verifikasi di bagian akhir bab akan menjalankan `cargo check` dan `laravel migrate:fresh --seed` setelah seluruh perubahan migration, model, dan seeder siap.
 
 ## 🧱 Update Model User
 
@@ -328,7 +328,7 @@ pub async fn database() -> laravel::Result<()> {
 
 Pertahankan import dan kode skeleton lain yang sudah ada. Deklarasi modul dan re-export di atas berada dalam modul yang sama dengan fungsi default, sehingga fungsi tersebut dapat memanggil `products()` dan `demo_users()` secara langsung.
 
-Pastikan import/re-export `products` dan `demo_users` tersedia sesuai struktur modul skeleton. Setelah modul seeder, model, dan migration diperbarui, gunakan `laravel migrate:fresh --seed` untuk membuat ulang database development dan menjalankan seeder default satu kali. Seeder demo memakai email unik dan bukan idempoten; fresh seed memastikan akun contoh dibuat pada database kosong. Gunakan kredensial demo ini hanya untuk lingkungan lokal, dan ganti/hapus sebelum deployment.
+Pastikan import/re-export `products` dan `demo_users` tersedia sesuai struktur modul skeleton. Setelah seluruh perubahan bab ini selesai, jalankan `cargo check`, lalu gunakan `laravel migrate:fresh --seed` untuk membuat ulang database development dan menjalankan seeder default satu kali. Seeder demo memakai email unik dan bukan idempoten; fresh seed memastikan akun contoh dibuat pada database kosong. Gunakan kredensial demo ini hanya untuk lingkungan lokal, dan ganti/hapus sebelum deployment.
 
 ## 🧯 Catatan Jebakan
 

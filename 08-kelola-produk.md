@@ -268,6 +268,138 @@ Contoh form create di `resources/views/admin/products/create.html`:
 {% endblock %}
 ~~~
 
+### Daftar produk
+
+Handler `admin_products::index` merender `admin.products.index`. Buat `resources/views/admin/products/index.html`:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Administrasi katalog</p>
+        <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    </div>
+    <a href="{{ route("admin_products::create") }}" class="btn btn-primary">Tambah produk</a>
+</div>
+
+<div class="card card-border bg-base-100 shadow-sm">
+    <div class="card-body p-0">
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Produk</th>
+                        <th>Harga Normal</th>
+                        <th>Potongan Member</th>
+                        <th>Stok</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr>
+                        <td>
+                            <div class="font-semibold">{{ product.name }}</div>
+                            <div class="text-xs text-base-content/60">{{ product.sku }}</div>
+                        </td>
+                        <td class="whitespace-nowrap">{{ product.price|idr }}</td>
+                        <td class="whitespace-nowrap">{{ product.member_discount|idr }}</td>
+                        <td>{{ product.stock }}</td>
+                        <td>
+                            {% if product.published_at %}
+                                <span class="badge badge-success">Published</span>
+                            {% else %}
+                                <span class="badge badge-ghost">Draft</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ route("admin_products::edit", product) }}" class="btn btn-ghost btn-sm">Edit</a>
+                                {% if product.published_at %}
+                                    <form method="POST" action="{{ route("published_products::destroy", product) }}">
+                                        {{ csrf_field() }}
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <button type="submit" class="btn btn-outline btn-sm">Unpublish</button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{{ route("published_products::store", product) }}">
+                                        {{ csrf_field() }}
+                                        <button type="submit" class="btn btn-outline btn-sm">Publish</button>
+                                    </form>
+                                {% endif %}
+                                <form method="POST" action="{{ route("admin_products::destroy", product) }}">
+                                    {{ csrf_field() }}
+                                    <input type="hidden" name="_method" value="DELETE">
+                                    <button type="submit" class="btn btn-ghost btn-sm text-error">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="py-10 text-center text-base-content/60">Belum ada produk.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+~~~
+
+### Form edit produk
+
+Handler `admin_products::edit` merender `admin.products.edit`. Buat `resources/views/admin/products/edit.html`:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mb-6">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Administrasi katalog</p>
+    <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+    <p class="mt-2 text-sm text-base-content/60">{{ product.sku }} — {{ product.name }}</p>
+</div>
+
+<form method="POST" action="{{ route("admin_products::update", product) }}" class="card card-border max-w-3xl bg-base-100 shadow-sm">
+    {{ csrf_field() }}
+    <input type="hidden" name="_method" value="PATCH">
+    <div class="card-body grid grid-cols-1 gap-4 md:grid-cols-2">
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">SKU</legend>
+            <input class="input w-full" name="sku" value="{{ old("sku", product.sku) }}" required>
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Nama produk</legend>
+            <input class="input w-full" name="name" value="{{ old("name", product.name) }}" required>
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Kategori</legend>
+            <input class="input w-full" name="category" value="{{ old("category", product.category or "") }}">
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Harga normal (Rupiah)</legend>
+            <input class="input w-full" type="number" name="price" value="{{ old("price", product.price) }}" min="100" required>
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Potongan member (Rupiah)</legend>
+            <input class="input w-full" type="number" name="member_discount" value="{{ old("member_discount", product.member_discount) }}" min="0" required>
+        </fieldset>
+        <fieldset class="fieldset w-full">
+            <legend class="fieldset-legend">Stok</legend>
+            <input class="input w-full" type="number" name="stock" value="{{ old("stock", product.stock) }}" min="0" required>
+        </fieldset>
+    </div>
+    <div class="card-actions justify-end border-t border-base-300 px-6 py-4">
+        <a href="{{ route("admin_products::index") }}" class="btn btn-ghost">Batal</a>
+        <button type="submit" class="btn btn-primary">Simpan perubahan</button>
+    </div>
+</form>
+{% endblock %}
+~~~
+
 Untuk form edit, gunakan action `route("admin_products::update", product)`, sertakan `csrf_field()` dan hidden `_method=PATCH`. Untuk delete dan unpublish, gunakan POST dengan hidden `_method=DELETE`. HTML form hanya mendukung GET dan POST; Laravel menyediakan method spoofing untuk PATCH/DELETE.
 
 Gunakan `old("field", nilai_awal)` dan `error("field")`, bukan akses object seperti `old.field` atau variabel generik `error`.

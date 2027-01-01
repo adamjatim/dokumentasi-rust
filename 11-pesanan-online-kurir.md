@@ -20,32 +20,22 @@ Pembayaran online, ongkos kirim, dan pelacakan GPS belum termasuk. Contoh ini me
 
 ## 🗄️ Migration — Kolom Pengiriman
 
-Order POS dari Bab 9 dan order online menggunakan tabel `orders` yang sama. Tambahkan field khusus pengiriman dengan migration forward-only:
+Order POS dari Bab 9 dan order online menggunakan tabel `orders` yang sama. Karena tutorial selalu memakai `laravel migrate:fresh --seed`, jangan membuat migration alter baru untuk tabel ini. Buka file migration `create_orders_table` yang dibuat pada Bab 9 dan tambahkan kolom pengiriman di dalam closure `create("orders", ...)`, setelah kolom `total` dan sebelum `timestamps()`:
 
-```rust
-use laravel::db::Transaction;
+~~~rust
+table.integer("total");
+table.string("order_number").nullable();
+table.string("address").nullable();
+table.string("phone").nullable();
+table.foreign_id("courier_id").nullable().references("users").null_on_delete();
+table.timestamp("shipping_at").nullable();
+table.timestamp("delivered_at").nullable();
+table.timestamps();
+~~~
 
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .alter("orders", |table| {
-            table.string("order_number").nullable();
-            table.string("address").nullable();
-            table.string("phone").nullable();
-            table.foreign_id("courier_id").nullable().references("users").null_on_delete();
-            table.timestamp("shipping_at").nullable();
-            table.timestamp("delivered_at").nullable();
-        })
-        .await
-}
-```
+Jangan membuat file migration terpisah untuk kolom pengiriman. Field alamat dan waktu pengiriman nullable karena transaksi POS tidak membutuhkan data tersebut. Jika `order_number` akan dipakai sebagai identifier publik, tambahkan unique index melalui schema builder yang tersedia pada versi dependency proyek. Jangan mengandalkan hitungan order harian sebagai nomor unik karena dua checkout yang bersamaan dapat menghasilkan nomor sama.
 
-Field alamat dan waktu pengiriman nullable karena transaksi POS tidak membutuhkan data tersebut. Jika `order_number` akan dipakai sebagai identifier publik, tambahkan unique index melalui schema builder yang tersedia pada versi dependency proyek. Jangan mengandalkan hitungan order harian sebagai nomor unik karena dua checkout yang bersamaan dapat menghasilkan nomor sama.
-
-Jalankan migration:
-
-```bash
-laravel migrate
-```
+Setelah migration asal dan model `Order` diperbarui, jalankan `cargo check`, lalu `laravel migrate:fresh --seed` pada database development. Perintah ini menghapus seluruh data pada database yang dipilih sebelum membangun ulang skema dan menjalankan seeder. Jangan gunakan pada database produksi atau database yang datanya ingin dipertahankan.
 
 ## 🧱 Update Model Order
 
@@ -507,7 +497,7 @@ Jangan menampilkan field sensitif internal atau mengizinkan perubahan harga dari
 
 ## 🚚 Status Pengiriman
 
-Migration Bab ini menambahkan `courier_id` sebagai foreign key nullable ke `users`. Admin menetapkan kurir; kurir hanya dapat mengubah status order yang ditugaskan kepadanya.
+Kolom `courier_id` pada migration `create_orders_table` menjadi foreign key nullable ke `users`. Admin menetapkan kurir; kurir hanya dapat mengubah status order yang ditugaskan kepadanya.
 
 Tambahkan handler berikut pada `src/http/handlers/courier_orders.rs`:
 

@@ -39,7 +39,9 @@ Upgrade lintas versi harus membaca dan menerapkan bagian upgrade guide secara be
 - **MiniJinja tetap menjadi server-side template engine.**
 - **daisyUI 5 tetap menjadi component/design system** di atas Tailwind CSS v4. Template menggunakan class semantik seperti `btn`, `card`, `fieldset`, `badge`, `alert`, `table`, dan `stat`.
 - **Skeleton v0.7.0 tetap menjadi sumber bootstrap.** Jangan mengganti `src/main.rs`, `src/app.rs`, `src/lib.rs`, konfigurasi Vite, atau script package dengan potongan dari versi lain.
-- **Migration tetap forward-only** menggunakan fungsi `migrate(tx)` dan `laravel::db::Transaction` sesuai API framework.
+- **Migration tetap forward-only** menggunakan fungsi `migrate(tx)` dan `laravel::db::Transaction` sesuai API framework. Untuk tutorial ini, setiap perubahan pada tabel yang sudah ada dilakukan dengan mengedit migration `create_*_table` asal; migration baru dibuat hanya untuk tabel baru.
+- **Database tutorial selalu dibangun ulang.** Setelah perubahan migration/model yang memengaruhi skema, jalankan `cargo check` lalu `laravel migrate:fresh --seed`. Perintah ini menghapus seluruh data database yang dipilih, sehingga hanya boleh digunakan pada database development/tutorial, bukan produksi atau database yang datanya ingin dipertahankan.
+- **Seeder menjadi sumber data contoh yang stabil.** Gunakan atribut model `#[default]` dan default kolom database untuk field opsional/default agar initializer seeder tidak perlu diedit berulang kali setiap model bertambah field.
 
 ## 🏪 Kenapa Toko Grosir?
 
@@ -84,7 +86,7 @@ Bab 11–14 menyentuh alur lintas fitur dan skema yang lebih kompleks. Jangan me
 ## Prinsip implementasi
 
 1. **Mulai dari skeleton resmi v0.7.0.** Pertahankan bootstrap, konfigurasi, dan struktur yang dibuat generator.
-2. **Gunakan satu sumber kebenaran untuk skema.** Jika field berubah, perbarui migration, model, handler, seeder, view, dan test.
+2. **Gunakan satu sumber kebenaran untuk skema.** Jika field berubah, perbarui migration asal, model, handler, view, dan test. Seeder hanya diubah jika bentuk data awal memang berubah; field default pada model tidak perlu ditulis ulang pada setiap initializer.
 3. **Harga dan stok selalu diverifikasi di server.** Harga normal disimpan pada `price`; diskon member disimpan sebagai nominal `member_discount` dan harga member dihitung sebagai `price - member_discount`. Jangan menyimpan harga member sebagai field ketiga atau mempercayai nominal dari browser.
 4. **Nama kolom stok konsisten.** `products.stock` adalah saldo gudang (ditampilkan dengan label "Stok Gudang"), sedangkan `products.stock_etalase` adalah saldo etalase. Penerimaan dan pemindahan gudang menggunakan `stock`; POS dan pesanan online hanya menjual dari `stock_etalase`.
 5. **Gunakan transaksi untuk operasi multi-tabel.** Order, order items, stok, dan ledger harus konsisten.

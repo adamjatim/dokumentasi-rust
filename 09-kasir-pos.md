@@ -720,8 +720,8 @@ Sebelum menjalankan route, pastikan ketiga template pada bagian **View POS** sud
 ## 🚀 Verifikasi
 
 ~~~bash
-laravel migrate
 cargo check
+laravel migrate:fresh --seed
 laravel route:list
 npm run dev
 ~~~

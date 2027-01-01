@@ -10,27 +10,17 @@ Semua pengunjung saat ini melihat harga normal. Toko grosir ingin memberi potong
 
 ## 🗄️ Migration — Tambah Aturan Harga Member
 
-Buat migration:
-
-~~~bash
-laravel make:migration add_member_pricing_to_products_table
-~~~
-
-Gunakan fungsi `migrate`:
+Pada tutorial ini, jangan membuat migration baru untuk mengubah tabel `products`. Buka file migration `create_products_table` yang dibuat pada Bab 3, lalu tambahkan kolom `member_discount` di dalam closure `create("products", ...)`, tepat setelah kolom `price`:
 
 ~~~rust
-use laravel::db::Transaction;
-
-pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    tx.schema()
-        .alter("products", |table| {
-            table.integer("member_discount").default(0);
-        })
-        .await
-}
+table.integer("price");
+table.integer("member_discount").default(0);
+table.integer("stock").default(0);
 ~~~
 
-`alter` digunakan untuk mengubah tabel yang sudah ada. Migration v0.7.0 tidak memakai trait `Migration`, `up()`, atau `down()`.
+Jangan membuat file `add_member_pricing_to_products_table`. Karena database tutorial selalu dibangun ulang, file migration awal menjadi definisi lengkap tabel `products` pada tahap Bab 7.
+
+Setelah migration dan model diperbarui, jalankan `cargo check`, lalu `laravel migrate:fresh --seed` dari root project. Perintah tersebut menghapus dan membangun ulang database development, kemudian mengisi kembali 25 produk melalui seeder default. Jangan gunakan pada database produksi atau database yang datanya ingin dipertahankan.
 
 ## 🧱 Update Model Product
 
@@ -57,15 +47,11 @@ Pertahankan field yang sudah ada. Kolom nullable dipetakan menjadi `Option<i64>`
 
 ## 🌱 Data Seeder Tetap Satu Sumber
 
-**Jangan mengubah isi data contoh atau menjalankan ulang seeder 25 produk dari Bab 3 hanya untuk menambahkan aturan harga member.** Migration di atas menambahkan `member_discount` dengan default `0`. Record yang sudah ada otomatis memakai harga normal sampai admin mengatur nominal potongan melalui halaman kelola produk. Source seeder tetap harus disinkronkan dengan field model baru seperti instruksi di bawah; menambahkan nilai default ke initializer bukan berarti membuat atau mengubah record pada database yang sudah ada.
+Seeder 25 produk tetap berada di `database/seeders/product_seeder.rs` dari Bab 3. **Jangan menambahkan `member_discount: 0` ke setiap initializer produk.** Field `member_discount` sudah diberi atribut `#[default]` pada model dan default `0` pada migration `create_products_table`, sehingga macro `create!` dapat menghilangkan field tersebut dari initializer.
 
-Artinya:
-- Bab 3 tetap menjadi satu-satunya tempat untuk membuat 25 data produk awal.
-- Bab 7 hanya mengubah skema dan perilaku harga, bukan membuat ulang data produk.
-- Produk yang sudah ada tetap tersimpan; tidak perlu menghapus database atau menjalankan seeder ulang.
-- Seeder hanya dijalankan untuk instalasi database baru yang belum memiliki data contoh.
+Tidak perlu membuat seeder baru atau menggandakan data produk. Setelah perubahan migration dan model, jalankan `laravel migrate:fresh --seed` untuk membangun ulang database development dan mengisi kembali data contoh.
 
-Contoh konfigurasi satu produk setelah migration (ini **contoh perubahan record**, bukan record baru di seeder):
+Contoh konfigurasi satu produk setelah database di-seed (ini contoh nilai record setelah admin mengatur diskon, bukan perubahan pada initializer seeder):
 
 ~~~text
 SKU: BRS-5KG
@@ -75,10 +61,6 @@ Harga member efektif: Rp60.000
 ~~~
 
 Admin hanya perlu mengisi nominal potongan. Tidak ada input harga member final; aplikasi menghitungnya dari harga normal dikurangi potongan.
-
-Karena kolom `member_discount` dibuat dengan default database `0`, tandai field model dengan `#[default]` seperti pada definisi `Product` di atas. Ini menyelaraskan metadata model dengan migration.
-
-**Pembaruan source seeder (wajib untuk compile):** buka `database/seeders/product_seeder.rs` dan tambahkan `member_discount: 0,` pada **setiap** initializer `Product { ... }`, tepat setelah field `price`. Lakukan untuk seluruh 25 produk. Ini bukan perubahan data contoh atau instruksi untuk menjalankan seeder ulang pada database yang sudah ada; ini memperbarui source Rust agar semua initializer tetap lengkap terhadap model terbaru. Macro `create!` memeriksa kolom model saat compile, sehingga perubahan model perlu diikuti pembaruan initializer seeder.
 
 ## 🔎 Sembunyikan Produk Draft dari Katalog Publik
 

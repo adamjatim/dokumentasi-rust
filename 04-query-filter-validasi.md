@@ -120,6 +120,18 @@ Contoh URL:
 | `/katalog?category=Sembako` | Kategori Sembako |
 | `/katalog?search=minyak&page=2` | Pencarian minyak, halaman kedua |
 
+### Karakter khusus pada query string
+
+Nilai pencarian harus dikodekan sebagai bagian dari URL. Karakter yang memiliki arti khusus dalam query string perlu memakai percent-encoding agar tidak dibaca sebagai pemisah parameter atau karakter kontrol:
+
+| URL | Nilai `filters.search` setelah decoding | Alasan |
+|---|---|---|
+| `/katalog?search=kopi%20%26%20teh` | `kopi & teh` | `%26` menjaga ampersand tetap menjadi bagian nilai pencarian, bukan pemisah parameter. |
+| `/katalog?search=100%25%20gula` | `100% gula` | `%25` mewakili tanda persen literal. |
+| `/katalog?search=teh%2Bjahe` | `teh+jahe` | `%2B` mewakili tanda plus literal; pada query form-encoded, tanda `+` tanpa encoding biasanya dibaca sebagai spasi. |
+
+Browser biasanya melakukan encoding saat form GET dikirim. Saat membentuk URL secara manual atau dari JavaScript, encode setiap nilai parameter, bukan seluruh URL sekaligus. Jangan menggabungkan teks mentah yang mengandung `&`, `+`, atau `%` ke query string.
+
 ## 🖼️ Update View
 
 Di `resources/views/products/index.html`, tambahkan form pencarian:

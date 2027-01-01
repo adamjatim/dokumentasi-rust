@@ -315,7 +315,7 @@ Untuk field nullable seperti `Option<String>`, tulis `Some("Sembako")` secara la
 
 `create!` mengembalikan model yang sudah tersimpan, termasuk primary key dan timestamps. Field yang dihilangkan menerima nilai NULL atau default database. Karena `id` dan timestamps dikelola oleh framework/database, kita tidak mengisi `id: 0` secara manual.
 
-Model `Product` akan berkembang pada Bab 7 dan Bab 10. Ketika kolom non-nullable baru ditambahkan, perbarui setiap initializer `Product { ... }` di seeder ini sesuai instruksi pada bab perubahan model berikutnya. Jangan menganggap default migration otomatis membuat source seeder lama tetap lolos compile-time check.
+Seeder pada bab ini mengikuti bentuk awal model `Product`. Saat mengikuti tutorial ke bab berikutnya, pertahankan 25 data produk yang sama dan sinkronkan seluruh initializer `Product { ... }` setiap kali model berkembang: Bab 7 menambahkan `member_discount: 0` setelah `price`, lalu Bab 10 menambahkan `stock_etalase: 0` setelah `stock`. Dengan demikian, pada akhir Bab 10 setiap initializer harus memuat kedua field tersebut. Default migration mengatur nilai kolom di database, tetapi tidak otomatis melengkapi source initializer Rust yang diperiksa saat compile. Ikuti instruksi pembaruan seeder pada masing-masing bab; jangan membuat ulang data atau menjalankan seeder ulang hanya untuk mengatasi error compile pada database yang sudah berisi produk.
 
 Daftarkan modul seeder di `database/seeders/mod.rs` tanpa menghapus fungsi default `database()` bawaan skeleton:
 

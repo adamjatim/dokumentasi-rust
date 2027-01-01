@@ -229,6 +229,8 @@ daisyUI adalah lapisan CSS. Keberadaan class seperti `btn`, `modal`, atau `dropd
 - [ ] `cargo clippy --all-targets` berhasil tanpa warning yang diabaikan.
 - [ ] `cargo test` berhasil.
 - [ ] `cargo run -- route:list` menampilkan route yang diharapkan.
+- [ ] Setiap handler HTTP hanya terdaftar pada satu route; alias URI menggunakan `route.redirect(...)`, bukan memasang handler yang sama berulang kali.
+- [ ] Route detail bersama (misalnya detail pesanan) didaftarkan satu kali dan otorisasi tiap role diperiksa di dalam handler.
 - [ ] `npm run build` berhasil untuk aset frontend.
 - [ ] Test dijalankan dengan database khusus test.
 - [ ] Guest tidak dapat mengakses route terlindungi.

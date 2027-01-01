@@ -216,6 +216,91 @@ pub async fn remove(
 }
 ```
 
+## 🎨 View Keranjang Online
+
+Handler `online_cart::show` merender `online_cart.index` dan mengirim `rows` serta `total`. Buat `resources/views/online_cart/index.html`:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl">
+    <div class="mb-6">
+        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Belanja online</p>
+        <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+        <p class="mt-2 text-sm text-base-content/60">Periksa produk dan jumlah sebelum mengirim pesanan.</p>
+    </div>
+
+    <section class="card card-border bg-base-100 shadow-sm">
+        <div class="card-body">
+            {% if rows %}
+                <div class="space-y-4">
+                    {% for row in rows %}
+                        <div class="flex flex-col justify-between gap-4 border-b border-base-300 pb-4 sm:flex-row sm:items-center">
+                            <div class="min-w-0">
+                                <h2 class="font-semibold">{{ row.name }}</h2>
+                                <p class="mt-1 text-sm text-base-content/60">{{ row.price|idr }} / unit</p>
+                                <p class="mt-1 font-semibold">{{ row.subtotal|idr }}</p>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <form method="POST" action="{{ route("online_cart::update") }}" class="flex items-center gap-2">
+                                    {{ csrf_field() }}
+                                    <input type="hidden" name="_method" value="PATCH">
+                                    <input type="hidden" name="product_id" value="{{ row.product_id }}">
+                                    <label class="sr-only" for="online-quantity-{{ row.product_id }}">Jumlah {{ row.name }}</label>
+                                    <input id="online-quantity-{{ row.product_id }}" class="input input-bordered input-sm w-20" type="number" name="quantity" min="0" max="999" value="{{ row.quantity }}" required>
+                                    <button type="submit" class="btn btn-outline btn-sm">Ubah</button>
+                                </form>
+
+                                <form method="POST" action="{{ route("online_cart::remove", row.product_id) }}">
+                                    {{ csrf_field() }}
+                                    <input type="hidden" name="_method" value="DELETE">
+                                    <button type="submit" class="btn btn-ghost btn-sm text-error">Hapus</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="flex items-center justify-between gap-4 border-t border-base-300 pt-4">
+                    <span class="font-semibold">Total sementara</span>
+                    <strong class="text-2xl text-primary">{{ total|idr }}</strong>
+                </div>
+
+                <form method="POST" action="{{ route("orders::store_order") }}" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {{ csrf_field() }}
+                    <div class="md:col-span-2">
+                        <h2 class="text-lg font-semibold">Informasi pengiriman</h2>
+                        <p class="mt-1 text-sm text-base-content/60">Pastikan alamat dan nomor telepon dapat digunakan kurir.</p>
+                    </div>
+                    <fieldset class="fieldset md:col-span-2">
+                        <legend class="fieldset-legend">Alamat lengkap</legend>
+                        <textarea class="textarea textarea-bordered w-full" name="address" rows="3" maxlength="500" required placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan"></textarea>
+                    </fieldset>
+                    <fieldset class="fieldset">
+                        <legend class="fieldset-legend">Nomor telepon</legend>
+                        <input class="input input-bordered w-full" type="tel" name="phone" maxlength="30" required placeholder="Nomor yang dapat dihubungi">
+                    </fieldset>
+                    <div class="card-actions items-end justify-end md:col-span-2">
+                        <button type="submit" class="btn btn-primary">Buat pesanan COD</button>
+                    </div>
+                </form>
+            {% else %}
+                <div role="status" class="rounded-box bg-base-200 p-8 text-center">
+                    <h2 class="font-semibold">Keranjang masih kosong</h2>
+                    <p class="mt-1 text-sm text-base-content/60">Tambahkan produk dari katalog sebelum checkout.</p>
+                    <a href="{{ route("products::index") }}" class="btn btn-primary mt-4">Lihat katalog</a>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+~~~
+
+Form update dan hapus memakai method spoofing karena HTML hanya mengirim POST. Form checkout mengirim alamat dan nomor telepon sebagai input `OnlineCheckout`; harga, subtotal, dan stok tetap dihitung ulang oleh handler dari database.
+
 
 
 ## 🧾 Checkout — Implementasi Transaksi

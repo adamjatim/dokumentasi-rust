@@ -335,14 +335,14 @@ use crate::models::User;
 #[seeder]
 pub async fn demo_users() -> laravel::Result<()> {
     create!([
-        User { name: "Admin Toko", email: "admin@tokogrosir.test", password: "password", role: "admin" },
-        User { name: "Editor Produk", email: "editor@tokogrosir.test", password: "password", role: "editor" },
-        User { name: "Member Contoh", email: "member@tokogrosir.test", password: "password", role: "member" },
-        User { name: "Kasir Contoh", email: "kasir@tokogrosir.test", password: "password", role: "kasir" },
-        User { name: "Petugas Gudang", email: "gudang@tokogrosir.test", password: "password", role: "gudang" },
-        User { name: "Penata Barang", email: "etalase@tokogrosir.test", password: "password", role: "penata_barang" },
-        User { name: "Kurir Contoh", email: "kurir@tokogrosir.test", password: "password", role: "kurir" },
-        User { name: "Manajer Contoh", email: "manajer@tokogrosir.test", password: "password", role: "manajer" },
+        User { name: "Admin Toko", email: "admin@gmail.com", password: "password", role: "admin" },
+        User { name: "Editor Produk", email: "editor@gmail.com", password: "password", role: "editor" },
+        User { name: "Member Contoh", email: "member@gmail.com", password: "password", role: "member" },
+        User { name: "Kasir Contoh", email: "kasir@gmail.com", password: "password", role: "kasir" },
+        User { name: "Petugas Gudang", email: "gudang@gmail.com", password: "password", role: "gudang" },
+        User { name: "Penata Barang", email: "etalase@gmail.com", password: "password", role: "penata_barang" },
+        User { name: "Kurir Contoh", email: "kurir@gmail.com", password: "password", role: "kurir" },
+        User { name: "Manajer Contoh", email: "manajer@gmail.com", password: "password", role: "manajer" },
     ])
     .await?;
 

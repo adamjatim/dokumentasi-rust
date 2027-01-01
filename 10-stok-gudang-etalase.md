@@ -208,7 +208,7 @@ pub async fn send_to_etalase(
         laravel::abort!(401);
     };
 
-    laravel::db::transaction_with_attempts(3, async |tx| {
+    laravel::db::transaction_with_attempts(3, async |_tx| {
         let Some(mut product) = Product::query()
             .filter(Product::id.eq(input.product_id))
             .lock_for_update()
@@ -428,62 +428,122 @@ Kedua template mewarisi `layouts.app`, menggunakan nama properti model yang sebe
 
 ## 📉 Update Kasir — Kurangi Stok Etalase
 
-Di `kasir::store_order` dari Bab 9, perbarui pemeriksaan stok dan pengurangan stok agar memakai `stock_etalase`. Pertahankan pemeriksaan quantity positif dan status publikasi; ganti hanya referensi saldo dari `product.stock` menjadi `product.stock_etalase`. Pada loop item order, pola intinya:
+Perubahan ini dilakukan pada fungsi yang sudah ada, bukan membuat handler baru.
+
+1. Buka `src/http/handlers/kasir.rs`.
+2. Cari deklarasi `pub async fn store_order(`.
+3. Ganti seluruh fungsi `store_order` dari baris deklarasi sampai kurung kurawal penutupnya dengan implementasi lengkap berikut. Jangan menempelkan kode ini di dalam fungsi lama.
+4. Pada bagian import di paling atas file yang sama, tambahkan `StockMovement` ke daftar model yang sudah diimpor. Contoh: `use crate::models::{Order, OrderItem, Product, StockMovement, User};`.
 
 ~~~rust
-if product.stock_etalase < item.quantity {
-    laravel::abort!(422, "Stok etalase tidak cukup.");
+pub async fn store_order(
+    auth: Auth<User>,
+    session: Session,
+) -> laravel::Result<Redirect> {
+    let Some(user) = auth.user().await? else {
+        laravel::abort!(401);
+    };
+
+    let mut cart = cart_from(&session);
+    if cart.is_empty() {
+        return Ok(Redirect::to("/kasir"));
+    }
+
+    cart.sort_by_key(|item| item.product_id);
+
+    let order_id = laravel::db::transaction_with_attempts(3, async |_tx| {
+        let mut lines = Vec::new();
+        let mut total = 0_i64;
+
+        for item in &cart {
+            let Some(product) = Product::query()
+                .filter(Product::id.eq(item.product_id))
+                .lock_for_update()
+                .first()
+                .await?
+            else {
+                laravel::abort!(404, "Produk tidak ditemukan.");
+            };
+
+            if item.quantity <= 0
+                || product.published_at.is_none()
+                || product.stock_etalase < item.quantity
+            {
+                laravel::abort!(422, "Produk tidak tersedia atau stok etalase tidak cukup.");
+            }
+
+            let subtotal = product.price * item.quantity;
+            total += subtotal;
+            lines.push((item.clone(), product, subtotal));
+        }
+
+        let order = create!(Order {
+            user_id: user.id as i64,
+            order_type: "pos",
+            status: "completed",
+            total,
+        })
+        .await?;
+
+        for (item, mut product, subtotal) in lines {
+            create!(OrderItem {
+                order_id: order.id,
+                product_id: product.id,
+                product_name: &product.name,
+                price: product.price,
+                quantity: item.quantity,
+                subtotal,
+            })
+            .await?;
+
+            update!(product {
+                stock_etalase -= item.quantity,
+            })
+            .await?;
+
+            create!(StockMovement {
+                product_id: product.id,
+                r#type: "sale",
+                quantity: item.quantity,
+                from_location: Some("etalase"),
+                to_location: None::<String>,
+                note: Some(format!("Order {}", order.id)),
+                user_id: Some(user.id as i64),
+                created_at: laravel::now(),
+            })
+            .await?;
+        }
+
+        Ok(order.id)
+    })
+    .await?;
+
+    session.put("pos_cart", Vec::<CartItem>::new());
+    Ok(Redirect::to(format!("/kasir/struk/{order_id}")))
 }
-
-update!(product {
-    stock_etalase -= item.quantity,
-})
-.await?;
-
-create!(StockMovement {
-    product_id: product.id,
-    r#type: "sale",
-    quantity: item.quantity,
-    from_location: Some("etalase"),
-    to_location: None::<String>,
-    note: Some(format!("Order {}", order.id)),
-    user_id: Some(user.id as i64),
-    created_at: laravel::now(),
-})
-.await?;
 ~~~
 
-Letakkan operasi ini di dalam transaksi yang sama dengan pembuatan order dan order items. Jangan mengurangi `stock` saat transaksi kasir. Jika stok etalase tidak cukup, tolak transaksi; jangan memaksa stok menjadi nol menggunakan `max(0)`.
+Perubahan yang terjadi pada fungsi tersebut:
+
+- Pemeriksaan ketersediaan memakai `product.stock_etalase`, bukan `product.stock`.
+- Pengurangan saldo memakai `stock_etalase -= item.quantity`.
+- Setiap penjualan membuat satu `StockMovement` bertipe `sale` dari lokasi `etalase`.
+- Pembuatan order, order item, pengurangan stok, dan ledger berada dalam satu transaksi.
+
+Jangan mengurangi `stock` saat transaksi kasir. Properti itu merupakan saldo gudang.
 
 ## 🌱 Sinkronisasi Seeder Produk
 
-Perubahan model `Product` harus diikuti pembaruan seluruh initializer `Product { ... }` pada `database/seeders/product_seeder.rs`. **Lakukan pembaruan source ini meskipun database yang sudah ada tidak perlu di-seed ulang.** Macro `create!` memeriksa kelengkapan kolom model ketika source dikompilasi.
+**Tidak perlu mengubah 25 initializer produk di `database/seeders/product_seeder.rs`.** Kedua field tambahan menggunakan default model dan database:
 
-Pada setiap satu dari 25 produk, pastikan dua field berikut ditulis eksplisit:
+- Bab 7 menambahkan `#[default]` pada `member_discount`.
+- Bab 10 menambahkan `#[default]` pada `stock_etalase`.
 
-- Tambahkan `member_discount: 0,` tepat setelah `price`.
-- Tambahkan `stock_etalase: 0,` tepat setelah `stock`.
+Karena initializer seeder menggunakan macro `create!`, field yang ditandai `#[default]` dapat dihilangkan dari initializer. Database mengisi nilai default `0`. Dengan demikian, data produk dari Bab 3 tetap menjadi satu sumber data dan tidak perlu terus diedit setiap kali field default baru ditambahkan.
 
-Contoh bentuk akhir satu initializer:
+Pastikan atribut `#[default]` benar-benar ada pada kedua field di `src/models/product.rs`. Jangan menambahkan field secara eksplisit ke setiap produk hanya untuk mengatasi error compile; jika macro masih meminta field tersebut, periksa atribut model dan pastikan perubahan model sudah tersimpan.
 
-~~~rust
-Product {
-    sku: "BRS-5KG",
-    name: "Beras Premium 5kg",
-    category: Some("Sembako"),
-    price: 68_000,
-    member_discount: 0,
-    stock: 50,
-    stock_etalase: 0,
-    published_at: Some(laravel::now()),
-}
-~~~
-
-Terapkan dua field tambahan tersebut pada **semua 25 produk**, termasuk produk draft. Pertahankan setiap SKU, nama, kategori, harga, nilai `stock`, dan status publikasi yang sudah ada. Jangan mengganti `stock` menjadi nama lain dan jangan memindahkan stok awal ke `stock_etalase`.
-
-Kolom `member_discount` dan `stock_etalase` memiliki default database nol serta atribut `#[default]` pada model. Nilai eksplisit pada seeder tetap dipakai agar setiap initializer jelas dan lengkap terhadap model terbaru. Default migration mengatur baris database; default tersebut tidak otomatis menambahkan field yang hilang dari source initializer Rust.
-
-**Penting untuk data awal:** 25 produk dari Bab 3 tetap mempertahankan nilai `stock` aslinya sebagai stok gudang, sedangkan `stock_etalase` dimulai dari nol. Sebelum menguji POS atau checkout online, pindahkan sebagian stok ke etalase melalui menu Gudang. **Jangan menjalankan ulang seeder pada database yang sudah berisi produk hanya untuk menyelesaikan error compile.**
+Nilai `stock` dari 25 produk tetap menjadi stok gudang. `stock_etalase` dimulai dari nol, sehingga sebelum menguji POS atau checkout online, pindahkan sebagian stok ke etalase melalui menu Gudang.
 
 ## 🧾 Update Handler dan Form Admin Produk
 

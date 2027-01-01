@@ -314,9 +314,11 @@ Implementasi berikut menggunakan model dan ledger dari Bab 9–10. Pastikan migr
 
 ```rust
 use laravel::auth::Auth;
+use laravel::db::{self, col};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::view::View;
+use serde::Serialize;
 
 use crate::http::handlers::online_cart::{read_cart, write_cart, CartItem};
 use crate::models::{Order, OrderItem, Product, StockMovement, User};
@@ -426,9 +428,17 @@ Jika satu produk tidak tersedia atau satu insert/update gagal, error keluar dari
 
 ### Handler detail order
 
-Tambahkan handler detail pada `src/http/handlers/orders.rs`. Handler memeriksa kepemilikan sebelum mengirim order dan item ke template:
+Tambahkan handler detail pada **src/http/handlers/orders.rs**. Selain order dan item, halaman juga membutuhkan daftar pilihan kurir untuk admin serta flag otorisasi untuk menampilkan tombol transisi status.
 
-```rust
+Tambahkan DTO kurir dan ganti fungsi \`show\` sebelumnya dengan implementasi berikut:
+
+~~~rust
+#[derive(Debug, db::FromRow, Serialize)]
+struct CourierOption {
+    id: u64,
+    name: String,
+}
+
 pub async fn show(
     auth: Auth<User>,
     order: Order,
@@ -453,49 +463,219 @@ pub async fn show(
         .get()
         .await?;
 
+    let can_assign_courier =
+        user.role == "admin"
+            && order.order_type == "online"
+            && order.status == "pending";
+
+    let can_manage_delivery =
+        user.role == "admin"
+            || (user.role == "kurir" && order.courier_id == Some(user.id as i64));
+
+    let couriers: Vec<CourierOption> = if can_assign_courier {
+        db::table("users")
+            .select(["id", "name"])
+            .filter(col("role").eq("kurir"))
+            .order_by("name")
+            .get()
+            .await?
+    } else {
+        Vec::new()
+    };
+
     Ok(view("orders.show", data! {
         title => "Detail Pesanan",
         order,
         items,
+        couriers,
+        can_assign_courier,
+        can_manage_delivery,
     }))
 }
-```
-
-Buat view `resources/views/orders/show.html` untuk menampilkan alamat, status, total, dan snapshot item. Gunakan filter `idr` dari Bab 2 untuk setiap nilai uang, misalnya:
-
-~~~html
-<section class="card card-border mx-auto max-w-3xl bg-base-100 shadow-sm">
-    <div class="card-body">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <p class="text-sm font-semibold uppercase tracking-wider text-primary">Rincian transaksi</p>
-                <h1 class="card-title mt-1 text-2xl">Detail Pesanan</h1>
-            </div>
-            <span class="badge badge-info badge-lg">{{ order.status }}</span>
-        </div>
-
-        <div class="divider"></div>
-        <div class="space-y-4">
-            {% for item in items %}
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <p class="font-medium">{{ item.product_name }}</p>
-                        <p class="text-sm text-base-content/60">{{ item.quantity }} × {{ item.price|idr }}</p>
-                    </div>
-                    <strong class="whitespace-nowrap">{{ item.subtotal|idr }}</strong>
-                </div>
-            {% endfor %}
-        </div>
-        <div class="divider"></div>
-        <div class="flex items-center justify-between">
-            <span class="font-semibold">Total pesanan</span>
-            <strong class="text-2xl text-primary">{{ order.total|idr }}</strong>
-        </div>
-    </div>
-</section>
 ~~~
 
-Jangan menampilkan field sensitif internal atau mengizinkan perubahan harga dari halaman detail. Filter `idr` hanya mengatur format presentasi; perhitungan tetap memakai integer rupiah.
+DTO \`CourierOption\` hanya mengambil kolom \`id\` dan \`name\`; jangan mengirim seluruh record User ke template hanya untuk membuat pilihan kurir. Daftar kurir hanya diambil ketika admin membuka order online yang masih \`pending\`. Flag \`can_assign_courier\` dan \`can_manage_delivery\` dihitung di server; template hanya menggunakannya untuk menampilkan kontrol, sedangkan handler route tetap memvalidasi role, penugasan, dan status.
+
+### View detail order
+
+Buat **resources/views/orders/show.html**. Ganti seluruh isi template lama dengan kode berikut:
+
+~~~html
+{% extends "layouts.app" %}
+
+{% block content %}
+<div class="mx-auto max-w-5xl">
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-sm font-semibold uppercase tracking-wider text-primary">Pesanan online</p>
+            <h1 class="mt-1 text-3xl font-bold">{{ title }}</h1>
+            <p class="mt-2 text-sm text-base-content/60">
+                Nomor pesanan:
+                {% if order.order_number %}
+                    <span class="font-semibold text-base-content">{{ order.order_number }}</span>
+                {% else %}
+                    <span class="font-semibold text-base-content">#{{ order.id }}</span>
+                {% endif %}
+            </p>
+        </div>
+
+        {% if order.status == "pending" %}
+            <span class="badge badge-warning badge-lg">Menunggu diproses</span>
+        {% elif order.status == "shipping" %}
+            <span class="badge badge-info badge-lg">Dalam pengiriman</span>
+        {% elif order.status == "delivered" %}
+            <span class="badge badge-success badge-lg">Telah diterima</span>
+        {% elif order.status == "cancelled" %}
+            <span class="badge badge-error badge-lg">Dibatalkan</span>
+        {% else %}
+            <span class="badge badge-ghost badge-lg">{{ order.status }}</span>
+        {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <section class="card card-border bg-base-100 shadow-sm lg:col-span-2">
+            <div class="card-body">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="card-title">Item pesanan</h2>
+                    <span class="badge badge-outline">{{ items | length }} item</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Produk</th>
+                                <th class="text-right">Harga</th>
+                                <th class="text-center">Jumlah</th>
+                                <th class="text-right">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td class="min-w-40">
+                                    <span class="font-medium">{{ item.product_name }}</span>
+                                </td>
+                                <td class="whitespace-nowrap text-right">{{ item.price|idr }}</td>
+                                <td class="text-center">{{ item.quantity }}</td>
+                                <td class="whitespace-nowrap text-right font-semibold">{{ item.subtotal|idr }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="py-8 text-center text-base-content/60">
+                                    Tidak ada item pada pesanan ini.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="divider my-1"></div>
+                <div class="flex items-center justify-between gap-4">
+                    <span class="font-semibold">Total pesanan</span>
+                    <strong class="text-2xl text-primary">{{ order.total|idr }}</strong>
+                </div>
+                <p class="text-xs text-base-content/60">Pembayaran: Cash on Delivery (COD)</p>
+            </div>
+        </section>
+
+        <div class="space-y-5">
+            <section class="card card-border bg-base-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title">Informasi pengiriman</h2>
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Alamat</p>
+                        {% if order.address %}
+                            <p class="mt-1 whitespace-pre-line">{{ order.address }}</p>
+                        {% else %}
+                            <p class="mt-1 text-sm text-base-content/60">Tidak ada alamat pengiriman.</p>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Nomor telepon</p>
+                        {% if order.phone %}
+                            <p class="mt-1 font-medium">{{ order.phone }}</p>
+                        {% else %}
+                            <p class="mt-1 text-sm text-base-content/60">Tidak tersedia.</p>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Kurir</p>
+                        {% if order.courier_id %}
+                            <p class="mt-1 font-medium">ID pengguna #{{ order.courier_id }}</p>
+                        {% else %}
+                            <p class="mt-1 text-sm text-base-content/60">Belum ditugaskan.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            {% if can_assign_courier %}
+            <section class="card card-border bg-base-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title">Tugaskan kurir</h2>
+                    {% if couriers %}
+                        <form method="POST" action="{{ route("courier_orders::assign", order) }}" class="space-y-3">
+                            {{ csrf_field() }}
+                            <fieldset class="fieldset">
+                                <legend class="fieldset-legend">Pilih kurir</legend>
+                                <select class="select select-bordered w-full" name="courier_id" required>
+                                    <option value="" disabled selected>Pilih akun kurir</option>
+                                    {% for courier in couriers %}
+                                        <option value="{{ courier.id }}">{{ courier.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </fieldset>
+                            <button type="submit" class="btn btn-primary w-full">Simpan penugasan</button>
+                        </form>
+                    {% else %}
+                        <p class="text-sm text-base-content/60">Belum ada akun dengan role kurir.</p>
+                    {% endif %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if can_manage_delivery and order.status == "pending" %}
+            <section class="card card-border bg-base-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title">Proses pengiriman</h2>
+                    <p class="text-sm text-base-content/60">Mulai pengiriman setelah pesanan siap dibawa.</p>
+                    <form method="POST" action="{{ route("courier_orders::mark_shipping", order) }}">
+                        {{ csrf_field() }}
+                        <button type="submit" class="btn btn-primary w-full">Mulai pengiriman</button>
+                    </form>
+                </div>
+            </section>
+            {% elif can_manage_delivery and order.status == "shipping" %}
+            <section class="card card-border bg-base-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title">Konfirmasi penerimaan</h2>
+                    <p class="text-sm text-base-content/60">Tandai pesanan setelah barang diterima pelanggan.</p>
+                    <form method="POST" action="{{ route("courier_orders::mark_delivered", order) }}">
+                        {{ csrf_field() }}
+                        <button type="submit" class="btn btn-success w-full">Tandai telah diterima</button>
+                    </form>
+                </div>
+            </section>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mt-6">
+        <a href="{{ route("products::index") }}" class="btn btn-ghost">Kembali ke katalog</a>
+    </div>
+</div>
+{% endblock %}
+~~~
+
+Template menggunakan layout utama sehingga navbar dan konteks pengguna tetap konsisten. Alamat dan telepon hanya ditampilkan jika tersedia; ini juga membuat halaman aman ketika dibuka untuk order yang tidak menggunakan pengiriman. Nilai uang diambil dari snapshot \`order_items.price\` dan \`order_items.subtotal\`, bukan dihitung ulang dari harga produk terkini.
+
+Semua form POST menyertakan CSRF token. Form penugasan dan tombol status hanya ditampilkan berdasarkan flag yang dihitung handler, tetapi validasi pada \`courier_orders::assign\`, \`mark_shipping\`, dan \`mark_delivered\` tetap menjadi lapisan keamanan utama.
+
 
 ## 🚚 Status Pengiriman
 

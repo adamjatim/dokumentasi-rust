@@ -63,7 +63,7 @@ Setiap fitur dibangun karena kebutuhan proses bisnis, bukan hanya untuk mendemon
 | # | File | Isi |
 |---|---|---|
 | 1 | [01 — Setup & Instalasi](01-setup-instalasi.md) | Toolchain, Laravel CLI, skeleton v0.7.0, SQLite, frontend |
-| 2 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Router, handler, URL handler, MiniJinja, Tailwind, daisyUI |
+| 2 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Modular route, handler, URL handler, MiniJinja, custom error page, Tailwind, daisyUI |
 | 3 | [03 — Model, Database, & Seeder](03-model-database-seeder.md) | Model, migration, seeder, query dasar |
 | 4 | [04 — Query, Filter, & Validasi](04-query-filter-validasi.md) | Query filters, validasi, pagination |
 | 5 | [05 — Autentikasi](05-autentikasi.md) | Register, login, logout, session, middleware auth |
@@ -93,7 +93,8 @@ Bab 11–14 menyentuh alur lintas fitur dan skema yang lebih kompleks. Jangan me
 6. **Otorisasi di server.** Menyembunyikan tombol pada template bukan pengganti middleware/policy.
 7. **Jangan mengarang API.** Jika sebuah API belum ditemukan di dokumentasi resmi v0.7.0, jangan menuliskannya sebagai contoh yang siap disalin.
 8. **Gunakan design system bersama.** Template MiniJinja memakai komponen daisyUI dan semantic color tokens. daisyUI hanya mengatur presentasi, bukan perilaku atau otorisasi.
-9. **Bedakan pemeriksaan statis dan runtime.** Pemeriksaan Markdown tidak membuktikan aplikasi berhasil dikompilasi atau berjalan.
+9. **Kelompokkan route berdasarkan domain.** `src/routes/web.rs` menjadi aggregator; setiap fitur mendaftarkan endpoint di file tersendiri pada `src/routes/web/`. Jangan membiarkan satu file route menampung seluruh endpoint aplikasi.
+10. **Bedakan pemeriksaan statis dan runtime.** Pemeriksaan Markdown tidak membuktikan aplikasi berhasil dikompilasi atau berjalan.
 
 ## Prasyarat
 

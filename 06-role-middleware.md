@@ -244,7 +244,7 @@ Logout tetap menggunakan form POST dengan `csrf_field()`, bukan tautan GET, kare
 
 ## 🧩 Route
 
-Gabungkan route berikut dengan route yang sudah ada di `src/routes/web.rs`:
+Perbarui fungsi `routes(route: &mut Router)` yang sudah dibuat pada Bab 5 dengan versi lengkap berikut. Ganti implementasi fungsi sebelumnya, jangan membuat fungsi `routes` kedua atau menambahkan salinan route yang sama:
 
 ~~~rust
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};

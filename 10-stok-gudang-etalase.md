@@ -501,7 +501,13 @@ create!(Product {
 
 3. Handler `update` tetap memakai `update!(product { ..input })`; karena struct `UpdateProduct` tidak memiliki field `stock`, perubahan informasi katalog tidak dapat mengubah saldo gudang di luar ledger.
 
-Pada `resources/views/admin/products/create.html`, hapus fieldset "Stok awal" yang mengirim `name="stock"`. Ganti dengan keterangan:
+Pada view admin produk, selaraskan semua form dengan handler baru:
+
+- Di `resources/views/admin/products/create.html`, hapus fieldset "Stok awal" yang mengirim `name="stock"`.
+- Di `resources/views/admin/products/edit.html`, hapus fieldset "Stok" yang mengirim `name="stock"`; field itu tidak lagi diterima oleh `UpdateProduct`.
+- Di `resources/views/admin/products/index.html`, ubah judul kolom `Stok` menjadi `Stok Gudang` dan tambahkan kolom `Stok Etalase`.
+
+Ganti field stok pada form create dengan keterangan:
 
 ~~~html
 <div role="status" class="alert alert-info md:col-span-2">

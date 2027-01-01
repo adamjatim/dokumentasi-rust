@@ -129,7 +129,7 @@ Pada database khusus testing, jalankan `laravel migrate:fresh --seed` setelah se
 - Migration asal `create_products_table` mendefinisikan kedua kolom tanpa rename atau drop.
 - Seeder tetap menggunakan data produk yang sama; field model yang memiliki `#[default]` tidak perlu ditulis ulang pada setiap initializer.
 
-Pengujian ini memastikan database baru hasil `migrate:fresh --seed` sesuai dengan model, handler, dan data contoh pada akhir tutorial. Batas penggunaan perintah yang menghapus data dijelaskan pada Prinsip Implementasi di README.
+Pengujian ini memastikan database hasil migration dan seeder sesuai dengan model, handler, dan data contoh pada akhir tutorial.
 
 ### 1. Checkout tidak boleh menjual stok negatif
 

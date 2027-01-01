@@ -82,7 +82,7 @@ Hal penting:
 - `tx.schema().create(...)` membuat tabel; gunakan `alter(...)` untuk mengubah tabel yang sudah ada.
 - `table.timestamps()` menambahkan `created_at` dan `updated_at`.
 - Migration menerima `&mut Transaction<'_>` sehingga perubahan skema berjalan di dalam transaksi.
-- Migration bersifat **forward-only**. Tidak ada method `down()` dan tidak ada perintah rollback. Perubahan skema berikutnya dibuat sebagai migration baru.
+- Migration Laravel Rust bersifat **forward-only**. Tidak ada method `down()` atau rollback. Namun dokumentasi tutorial ini memakai database development yang selalu dibangun ulang dengan `laravel migrate:fresh --seed`: jika tabel yang sudah ada berkembang pada bab berikutnya, edit file migration `create_*_table` asal sebelum menjalankan perintah tersebut. Buat migration baru hanya ketika menambahkan tabel baru.
 
 ## 🌱 Seeder — Data Produk Contoh
 
@@ -315,7 +315,7 @@ Untuk field nullable seperti `Option<String>`, tulis `Some("Sembako")` secara la
 
 `create!` mengembalikan model yang sudah tersimpan, termasuk primary key dan timestamps. Field yang dihilangkan menerima nilai NULL atau default database. Karena `id` dan timestamps dikelola oleh framework/database, kita tidak mengisi `id: 0` secara manual.
 
-Seeder pada bab ini mengikuti bentuk awal model `Product`. Saat mengikuti tutorial ke bab berikutnya, pertahankan 25 data produk yang sama dan sinkronkan seluruh initializer `Product { ... }` setiap kali model berkembang: Bab 7 menambahkan `member_discount: 0` setelah `price`, lalu Bab 10 menambahkan `stock_etalase: 0` setelah `stock`. Dengan demikian, pada akhir Bab 10 setiap initializer harus memuat kedua field tersebut. Default migration mengatur nilai kolom di database, tetapi tidak otomatis melengkapi source initializer Rust yang diperiksa saat compile. Ikuti instruksi pembaruan seeder pada masing-masing bab; jangan membuat ulang data atau menjalankan seeder ulang hanya untuk mengatasi error compile pada database yang sudah berisi produk.
+Seeder pada bab ini menjadi satu-satunya sumber 25 data produk contoh. Pada Bab 7 dan Bab 10, field baru `member_discount` dan `stock_etalase` ditandai `#[default]` pada model serta memiliki default database nol. Karena itu, initializer `Product { ... }` di seeder tidak perlu ditambah field tersebut satu per satu. Pertahankan seluruh data produk; cukup pastikan atribut default pada model dan definisi kolom pada migration sama-sama diperbarui.
 
 Daftarkan modul seeder di `database/seeders/mod.rs` tanpa menghapus fungsi default `database()` bawaan skeleton:
 
@@ -346,11 +346,10 @@ Untuk alur utama tutorial, jalankan `laravel db:seed` setelah fungsi default did
 ## 🚀 Jalankan Migration dan Seeder
 
 ~~~bash
-laravel migrate
-laravel db:seed
+laravel migrate:fresh --seed
 ~~~
 
-Perintah tersebut menjalankan seeder default `database()`, yang memanggil `products()`. Karena `products` di-re-export pada `database/seeders/mod.rs` yang sama, fungsi default dapat memanggilnya langsung tanpa import tambahan.
+Perintah tersebut membangun ulang database development dari seluruh migration lalu menjalankan seeder default `database()`, yang memanggil `products()`. Karena `products` di-re-export pada `database/seeders/mod.rs` yang sama, fungsi default dapat memanggilnya langsung tanpa import tambahan. **Perintah ini menghapus seluruh data pada database yang dipilih. Gunakan hanya untuk database tutorial/development, bukan database produksi atau database yang datanya ingin dipertahankan.**
 
 ## 🔄 Update Handler — Baca dari Database
 

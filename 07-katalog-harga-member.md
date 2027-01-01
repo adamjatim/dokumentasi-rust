@@ -20,7 +20,7 @@ table.integer("stock").default(0);
 
 Tidak perlu membuat migration alter baru. Karena database tutorial selalu dibangun ulang, file migration awal menjadi definisi lengkap tabel `products` pada tahap Bab 7.
 
-Setelah migration dan model diperbarui, jalankan `cargo check`, lalu `laravel migrate:fresh --seed` dari root project. Perintah tersebut menghapus dan membangun ulang database development, kemudian mengisi kembali 25 produk melalui seeder default. Jangan gunakan pada database produksi atau database yang datanya ingin dipertahankan.
+Setelah migration dan model diperbarui, jalankan `cargo check`. Bangun ulang database development dengan `laravel migrate:fresh --seed` hanya setelah memastikan database yang dipilih memang boleh dihapus; batas operasionalnya dijelaskan pada bagian Prinsip Implementasi di README.
 
 ## 🧱 Update Model Product
 
@@ -64,16 +64,13 @@ Admin hanya perlu mengisi nominal potongan. Tidak ada input harga member final; 
 
 ## 🔎 Sembunyikan Produk Draft dari Katalog Publik
 
-Handler katalog dari Bab 4 harus menampilkan produk yang sudah dipublikasikan saja. Tambahkan kondisi ini pada query di `products::index` sebelum filter pencarian dan kategori:
+Filter publikasi **sudah menjadi bagian dari query katalog sejak Bab 4**, karena `published_at` telah tersedia pada model sejak Bab 3. Query dasar `products::index` harus mempertahankan predikat berikut sebelum filter pencarian dan kategori:
 
 ~~~rust
-let mut query = Product::query()
-    .filter(Product::published_at.is_not_null())
-    .order_by(Product::name.asc())
-    .order_by(Product::id.asc());
+.filter(Product::published_at.is_not_null())
 ~~~
 
-Dengan kondisi ini, produk baru yang dibuat oleh admin dengan `published_at: None` tidak muncul pada katalog publik sampai dipublikasikan. Halaman admin tetap dapat mengambil seluruh produk melalui query terpisah.
+Bab 7 melengkapi aturan tersebut dengan alur publish/unpublish pada halaman admin: produk yang baru dibuat mempunyai `published_at: None`, sehingga otomatis tidak tampil di katalog; setelah dipublikasikan, timestamp terisi dan produk mulai terlihat. Bagian ini tidak mengganti handler katalog Bab 4 atau menunda penyaringan draft sampai Bab 7. Query admin tetap terpisah dan boleh mengambil produk draft maupun published.
 
 ## 🛍️ Harga di Katalog
 

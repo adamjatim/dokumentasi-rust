@@ -1,6 +1,6 @@
 # Bab 09 — Kasir POS
 
-###### [← Sebelumnya: 08 — Kelola Produk](./08-kelola-produk.md) | [Daftar Isi](./README.md) | [Lanjut ke 10: Stok Gudang & Etalase →](./10-stok-gudang-etalase.md)
+###### [← Sebelumnya: 08 — Kelola Produk](./08-kelola-produk.md) | [Daftar Isi](./README.md) | [Lanjut ke 10a: Pemisahan Stok & Ledger →](./10a-pemisahan-stok-ledger.md)
 
 ---
 
@@ -61,6 +61,8 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 ~~~
 
 `order_items` menyimpan snapshot `product_name` dan `price` agar struk lama tidak berubah ketika nama atau harga produk diperbarui. Foreign key menjaga referensi order dan produk.
+
+Primary key `orders.id` menjadi nomor transaksi POS dan dipakai bersama untuk pesanan online pada Bab 11a. Tampilkan ke pengguna sebagai `#{{ order.id }}`; tidak diperlukan kolom `order_number` atau counter harian terpisah.
 
 ## 🧱 Model Order
 
@@ -620,6 +622,7 @@ Buat resources/views/kasir/receipt.html:
             <div class="text-center">
                 <p class="text-sm font-semibold uppercase tracking-wider text-primary">{{ app_name }}</p>
                 <h1 class="mt-1 text-2xl font-bold">{{ title }}</h1>
+                <p class="mt-1 text-sm text-base-content/60">Nomor transaksi: <span class="font-semibold text-base-content">#{{ order.id }}</span></p>
                 <p class="mt-1 text-sm text-base-content/60">Terima kasih telah berbelanja.</p>
             </div>
 

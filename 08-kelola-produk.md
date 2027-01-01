@@ -6,7 +6,7 @@
 
 ## 🎯 Konteks
 
-Produk masih dimasukkan melalui seeder. Manajer dan editor membutuhkan halaman untuk menambah, mengubah, menghapus, serta memublikasikan produk.
+Produk masih dimasukkan melalui seeder. **Editor** dan **admin** membutuhkan halaman untuk menambah, mengubah, menghapus, serta memublikasikan produk. Role `manajer` tidak termasuk allow-list CRUD produk karena tanggung jawabnya adalah membaca laporan pada Bab 12.
 
 Bab ini memakai `#[laravel::input]`, `Valid<T>`, fill struct, `create!`, dan `update!` sesuai API Laravel Rust v0.7.0.
 
@@ -73,7 +73,7 @@ Fill struct membatasi kolom yang dapat diisi dari request. Field seperti `publis
 
 `#[validate(authenticated)]` memastikan hanya pengguna login yang dapat mengirim input. Pembatasan role tetap dilakukan oleh middleware route. Validasi bukan pengganti otorisasi.
 
-Pada tahap Bab 8, `stock` masih merupakan satu-satunya saldo persediaan produk. Setelah Bab 10 memperkenalkan ledger stok, pertahankan nama properti database `stock` sebagai saldo gudang, tetapi hapus field stok dari input CRUD admin agar perubahan persediaan hanya dilakukan melalui handler Gudang dan tercatat di `stock_movements`. Bab 10 juga mengubah label tampilan menjadi "Stok Gudang"; jangan membuat kolom database baru hanya untuk label tersebut.
+Pada tahap Bab 8, `stock` masih merupakan satu-satunya saldo persediaan produk. Setelah Bab 10a memperkenalkan ledger stok, pertahankan nama properti database `stock` sebagai saldo gudang, tetapi hapus field stok dari input CRUD admin agar perubahan persediaan hanya dilakukan melalui handler Gudang dan tercatat di `stock_movements`. Bab 10a juga mengubah label tampilan menjadi "Stok Gudang"; jangan membuat kolom database baru hanya untuk label tersebut.
 
 ## 🧩 Handler CRUD
 

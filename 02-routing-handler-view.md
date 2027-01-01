@@ -301,7 +301,9 @@ Pertahankan plugin dan konfigurasi lain dari skeleton. Di layout, helper menerim
 {{ vite("resources/css/app.css") }}
 ~~~
 
-Setiap entry point yang dipanggil oleh helper harus tercantum di `input` konfigurasi Vite. Pada Bab 2 navbar sengaja hanya menampilkan tautan publik Katalog karena route autentikasi belum dibuat. Setelah Bab 5 dan Bab 6, navbar akan diperbarui untuk menampilkan Masuk/Daftar bagi guest, serta Dashboard, menu akun, dan Keluar bagi pengguna yang sudah login. Kondisi tersebut membaca variabel `user` dari middleware `share_context`, bukan dari setiap handler.
+Setiap entry point yang dipanggil oleh helper harus tercantum di `input` konfigurasi Vite. **daisyUI sudah dipakai sejak view pertama pada bab ini**: kelas `card`, `card-body`, `card-title`, dan `badge` pada katalog adalah komponen daisyUI, sedangkan utility seperti `grid`, `gap-4`, dan `sm:grid-cols-2` mengatur layout. Jadi, design system tidak baru dimulai pada bab-bab fitur berikutnya.
+
+Pada Bab 2 navbar sengaja hanya menampilkan tautan publik Katalog karena route autentikasi belum dibuat. Setelah Bab 5 dan Bab 6, navbar akan diperbarui untuk menampilkan Masuk/Daftar bagi guest, serta Dashboard, menu akun, dan Keluar bagi pengguna yang sudah login. Kondisi tersebut membaca variabel `user` dari middleware `share_context`, bukan dari setiap handler.
 
 ## 🖼️ View Katalog
 

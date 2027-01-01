@@ -6,9 +6,9 @@
 
 ## 🎯 Konteks
 
-Autentikasi menjawab pertanyaan "siapa yang sedang login?". Otorisasi menjawab "apa yang boleh dilakukan pengguna tersebut?". Toko grosir membutuhkan perbedaan akses antara member, editor, kasir, petugas gudang, dan admin.
+Autentikasi menjawab pertanyaan "siapa yang sedang login?". Otorisasi menjawab "apa yang boleh dilakukan pengguna tersebut?". Aplikasi ini memakai role `member`, `editor`, `kasir`, `gudang`, `penata_barang`, `kurir`, `manajer`, dan `admin`. Arti setiap role dan ejaan nilai database ditetapkan di [tabel role pada README](./README.md); tabel tersebut menjadi rujukan lintas bab. Guest bukan role database, sedangkan label "Petugas gudang" disimpan sebagai `gudang`.
 
-Bab ini menambahkan kolom role, middleware untuk membatasi route, dan dashboard sederhana. Role di sini adalah mekanisme otorisasi aplikasi; jangan menganggap autentikasi saja sudah cukup untuk melindungi aksi.
+Bab ini menambahkan kolom role, middleware untuk membatasi route, akun uji, dan dashboard sederhana. Role adalah mekanisme otorisasi aplikasi; login saja belum memberi izin menjalankan suatu aksi.
 
 ## 🗄️ Migration — Tambah Kolom role
 
@@ -272,7 +272,7 @@ pub fn routes(route: &mut Router) {
 }
 ~~~
 
-Route **/admin** sementara menjadi redirect HTTP 302 ke **/dashboard**. Jangan arahkan kedua URI **/admin** dan **/dashboard** ke handler **dashboard::show**: Laravel Rust v0.7.0 mensyaratkan satu handler hanya terdaftar pada satu route.
+Route **/admin** sementara menjadi redirect HTTP 302 ke **/dashboard** dan hanya menerima `admin` serta `editor`. Role `editor` adalah role katalog yang tetap digunakan pada Bab 8; role `manajer` berbeda dan dipakai untuk laporan pada Bab 12. Jangan arahkan kedua URI **/admin** dan **/dashboard** ke handler **dashboard::show**: Laravel Rust v0.7.0 mensyaratkan satu handler hanya terdaftar pada satu route.
 
 ### 3. Perbarui aggregator web.rs
 

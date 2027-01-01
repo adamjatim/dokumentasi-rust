@@ -38,7 +38,9 @@ pub struct ProductFilters {
 
 `#[laravel::query]` menghasilkan dukungan deserialisasi query string. `Serialize` ditambahkan karena filter dikirim kembali ke template melalui `data!`.
 
-Field `Option<T>` dan field dengan `#[default]` bersifat lenient: jika parameter kosong, gagal di-decode, atau gagal aturan validasi, Laravel menggunakan fallback-nya dan tetap memproses parameter lain. Karena itu, `page` memakai default 1 dan aturan `min_value(1)`. Parameter `page=0` akan kembali ke nilai default 1.
+Field `Option<T>` dan field dengan `#[default]` mempunyai fallback, sehingga field tersebut diproses secara lenient: nilai yang hilang, kosong, gagal di-decode, atau gagal validasi kembali ke `None` atau nilai default-nya. Field tanpa fallback bersifat wajib dan menghasilkan `400 Bad Request` jika tidak dapat dibaca. Karena itu, `page` memakai default 1 dan aturan `min_value(1)`.
+
+Contoh: pada `/katalog?search=beras&page=abc`, nilai pencarian tetap dipakai dan hanya `page` yang kembali ke 1. Pada `/katalog?search=&page=0`, pencarian menjadi `None` dan halaman kembali ke 1. Perilaku fallback ini berlaku per field, bukan berarti seluruh query string diabaikan.
 
 ## 🔎 Handler Pencarian dan Filter
 
@@ -47,6 +49,7 @@ Ubah handler `index`:
 ~~~rust
 pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<View> {
     let mut query = Product::query()
+        .filter(Product::published_at.is_not_null())
         .order_by(Product::name.asc())
         .order_by(Product::id.asc());
 
@@ -83,6 +86,8 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Vie
 }
 ~~~
 
+Predikat `published_at.is_not_null()` adalah bagian tetap dari query katalog publik sejak bab ini. Field tersebut sudah ada pada model Bab 3; record dengan `published_at: None` adalah draft dan tidak boleh bocor ke halaman publik. Halaman admin memakai query terpisah jika perlu membaca semua produk.
+
 Penjelasan:
 
 - `Query(filters): Query<ProductFilters>` mengambil query string, bukan body POST.
@@ -97,7 +102,7 @@ Contoh URL:
 
 | URL | Hasil |
 |---|---|
-| `/katalog` | Semua produk, halaman pertama |
+| `/katalog` | Semua produk yang sudah dipublikasikan, halaman pertama |
 | `/katalog?search=beras` | Nama produk mengandung beras |
 | `/katalog?category=Sembako` | Kategori Sembako |
 | `/katalog?search=minyak&page=2` | Pencarian minyak, halaman kedua |
@@ -183,7 +188,8 @@ Status halaman berikutnya ditentukan di handler melalui `has_next_page`, bukan d
 ## ✅ Ringkasan Bab 4
 
 - Query string dibaca melalui `Query<ProductFilters>`.
-- Struct filter menggunakan `#[laravel::query]`.
+- Struct filter menggunakan `#[laravel::query]` dengan fallback lenient per field.
+- Query katalog publik selalu mengecualikan produk dengan `published_at: None`.
 - Validasi angka memakai `min_value`, bukan `min`.
 - Pencarian dan kategori diterapkan dengan typed query builder.
 - Nilai filter dikirim kembali ke view.

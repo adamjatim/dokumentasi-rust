@@ -43,18 +43,23 @@ Upgrade lintas versi harus membaca dan menerapkan bagian upgrade guide secara be
 - **Database tutorial selalu dibangun ulang.** Setelah perubahan migration/model yang memengaruhi skema, jalankan `cargo check` lalu `laravel migrate:fresh --seed`. Perintah ini menghapus seluruh data database yang dipilih, sehingga hanya boleh digunakan pada database development/tutorial, bukan produksi atau database yang datanya ingin dipertahankan.
 - **Seeder menjadi sumber data contoh yang stabil.** Gunakan atribut model `#[default]` dan default kolom database untuk field opsional/default agar initializer seeder tidak perlu diedit berulang kali setiap model bertambah field.
 
-## 🏪 Kenapa Toko Grosir?
+## 🏪 Konteks Aplikasi dan Sumber Kebenaran Role
 
-Tema toko grosir memberi konteks nyata untuk fitur framework:
+Toko grosir memberi konteks nyata untuk fitur framework. Nama yang tampil pada antarmuka dan nilai yang disimpan pada `users.role` harus dibedakan. Tabel ini adalah **sumber kebenaran tunggal** untuk seluruh bab.
 
-- **Guest** melihat katalog dan harga normal.
-- **Member** melihat harga khusus dan membuat pesanan online.
-- **Kasir** mencatat penjualan langsung.
-- **Petugas gudang** menerima barang dan memindahkan stok.
-- **Penata barang** mengelola stok etalase.
-- **Kurir** mengelola pengiriman.
-- **Manajer** membaca laporan bisnis.
-- **Admin** mengelola konfigurasi dan pengguna.
+| Nama pengguna | Nilai `users.role` | Tanggung jawab utama |
+|---|---|---|
+| Guest | — (tidak disimpan) | Mengakses katalog publik tanpa autentikasi |
+| Member | `member` | Melihat harga member dan membuat pesanan online |
+| Kasir | `kasir` | Mencatat penjualan langsung/POS |
+| Petugas gudang | `gudang` | Menerima barang dan memindahkan stok gudang ke etalase |
+| Penata barang | `penata_barang` | Mengatur saldo dan penyesuaian stok etalase |
+| Kurir | `kurir` | Memproses pengiriman untuk order yang ditugaskan |
+| Editor | `editor` | Mengelola data, publikasi, dan katalog produk |
+| Manajer | `manajer` | Membaca laporan dan dashboard bisnis |
+| Admin | `admin` | Administrasi sistem dan aksi yang secara eksplisit mengizinkan admin |
+
+Guest bukan nilai role pada database; ia berarti belum ada pengguna terautentikasi. Sebaliknya, `petugas gudang` adalah label antarmuka, sedangkan string yang disimpan dan diperiksa middleware adalah `gudang`. Setiap route tetap menggunakan allow-list role yang eksplisit: keberadaan role `admin` tidak berarti admin otomatis melewati semua grup akses, misalnya keranjang yang khusus untuk member.
 
 Setiap fitur dibangun karena kebutuhan proses bisnis, bukan hanya untuk mendemonstrasikan API.
 
@@ -71,30 +76,36 @@ Setiap fitur dibangun karena kebutuhan proses bisnis, bukan hanya untuk mendemon
 | 7 | [07 — Katalog Harga Member](07-katalog-harga-member.md) | Harga normal/member, katalog, detail produk |
 | 8 | [08 — Kelola Produk](08-kelola-produk.md) | CRUD produk dan publikasi |
 | 9 | [09 — Kasir POS](09-kasir-pos.md) | Keranjang kasir, order, item, struk |
-| 10 | [10 — Stok Gudang & Etalase](10-stok-gudang-etalase.md) | Pemisahan stok dan stock movement |
-| 11 | [11 — Pesanan Online & Kurir](11-pesanan-online-kurir.md) | Keranjang online, checkout, status pengiriman |
+| 10a | [10a — Pemisahan Stok, Ledger, & Integrasi POS](10a-pemisahan-stok-ledger.md) | Skema dua lokasi stok, ledger, integrasi kasir dan CRUD produk |
+| 10b | [10b — Operasional Gudang, Etalase, & Riwayat](10b-operasional-gudang-etalase.md) | Handler gudang/etalase, view, riwayat, route dan verifikasi |
+| 11a | [11a — Keranjang & Checkout Online](11a-keranjang-checkout-online.md) | Session cart, validasi harga/stok dan transaksi checkout |
+| 11b | [11b — Detail Pesanan & Kurir](11b-detail-pesanan-kurir.md) | Detail order, otorisasi, penugasan dan status pengiriman |
 | 12 | [12 — Laporan & Dashboard Manajer](12-laporan-dashboard.md) | Penjualan, produk terlaris, kondisi stok |
 | 13 | [13 — Pembatalan, Retur, & Transaksi](13-pembatalan-retur-transaksi.md) | Pembatalan, retur, konsistensi transaksi |
 | 14 | [14 — Testing](14-testing.md) | Testing HTTP, integrasi, regresi, dan smoke test UI |
 
 ## 🧭 Urutan belajar
 
-Baca Bab 1–6 secara berurutan untuk membangun fondasi aplikasi. Bab 7–10 menambahkan alur toko fisik. Bab 11–13 menambahkan pesanan online, laporan, pembatalan, retur, dan konsistensi data. Bab 14 membahas pengujian.
+Baca Bab 1–6 secara berurutan untuk membangun fondasi aplikasi. Bab 7–9 membangun katalog, pengelolaan produk, dan POS. Bab 10a–10b memisahkan stok gudang/etalase dan menyelesaikan alur persediaan. Bab 11a–11b membangun pesanan online hingga pengiriman. Bab 12–13 melengkapi laporan, pembatalan, retur, dan konsistensi data; Bab 14 membahas pengujian.
 
-Bab 11–14 menyentuh alur lintas fitur dan skema yang lebih kompleks. Jangan menyalin potongan kode secara terpisah tanpa menerapkan migration dan perubahan model dari bab sebelumnya.
+Bab 10a–11b menyentuh skema dan alur lintas fitur. Selesaikan bagian-bagiannya secara berurutan karena bab lanjutan memakai model, migration, dan handler dari bagian sebelumnya.
 
 ## Prinsip implementasi
 
 1. **Mulai dari skeleton resmi v0.7.0.** Pertahankan bootstrap, konfigurasi, dan struktur yang dibuat generator.
 2. **Gunakan satu sumber kebenaran untuk skema.** Jika field berubah, perbarui migration asal, model, handler, view, dan test. Seeder hanya diubah jika bentuk data awal memang berubah; field default pada model tidak perlu ditulis ulang pada setiap initializer.
-3. **Harga dan stok selalu diverifikasi di server.** Harga normal disimpan pada `price`; diskon member disimpan sebagai nominal `member_discount` dan harga member dihitung sebagai `price - member_discount`. Jangan menyimpan harga member sebagai field ketiga atau mempercayai nominal dari browser.
-4. **Nama kolom stok konsisten.** `products.stock` adalah saldo gudang (ditampilkan dengan label "Stok Gudang"), sedangkan `products.stock_etalase` adalah saldo etalase. Penerimaan dan pemindahan gudang menggunakan `stock`; POS dan pesanan online hanya menjual dari `stock_etalase`.
-5. **Gunakan transaksi untuk operasi multi-tabel.** Order, order items, stok, dan ledger harus konsisten.
-6. **Otorisasi di server.** Menyembunyikan tombol pada template bukan pengganti middleware/policy.
-7. **Jangan mengarang API.** Jika sebuah API belum ditemukan di dokumentasi resmi v0.7.0, jangan menuliskannya sebagai contoh yang siap disalin.
-8. **Gunakan design system bersama.** Template MiniJinja tetap memakai komponen daisyUI. Tema light mengatur komposisi warna agar netral dan clean; class komponen hanya mengatur presentasi, bukan perilaku atau otorisasi.
-9. **Kelompokkan route berdasarkan domain.** `src/routes/web.rs` menjadi aggregator; setiap fitur mendaftarkan endpoint di file tersendiri pada `src/routes/web/`. Jangan membiarkan satu file route menampung seluruh endpoint aplikasi.
-10. **Bedakan pemeriksaan statis dan runtime.** Pemeriksaan Markdown tidak membuktikan aplikasi berhasil dikompilasi atau berjalan.
+3. **Jaga kontrak role.** Gunakan hanya nilai `users.role` pada tabel role di atas. Label seperti "Petugas gudang" tidak boleh dipakai sebagai string database; kode yang benar adalah `gudang`.
+4. **Harga dan stok selalu diverifikasi di server.** Harga normal disimpan pada `price`; diskon member disimpan sebagai nominal `member_discount` dan harga member dihitung sebagai `price - member_discount`. Jangan menyimpan harga member sebagai field ketiga atau mempercayai nominal dari browser.
+5. **Nama kolom stok konsisten.** `products.stock` adalah saldo gudang (ditampilkan dengan label "Stok Gudang"), sedangkan `products.stock_etalase` adalah saldo etalase. Penerimaan dan pemindahan gudang menggunakan `stock`; POS dan pesanan online hanya menjual dari `stock_etalase`.
+6. **Gunakan satu identifier transaksi.** `orders.id` adalah identifier order untuk POS dan online, ditampilkan ke pengguna sebagai `#ID`. Tutorial tidak membuat counter harian atau kolom `order_number` terpisah.
+7. **Gunakan transaksi untuk operasi multi-tabel.** Order, order items, stok, dan ledger harus konsisten.
+8. **Otorisasi di server.** Menyembunyikan tombol pada template bukan pengganti middleware/policy.
+9. **Jangan mengarang API.** Jika sebuah API belum ditemukan di dokumentasi resmi v0.7.0, jangan menuliskannya sebagai contoh yang siap disalin.
+10. **Gunakan design system bersama.** Template MiniJinja tetap memakai komponen daisyUI. Tema light mengatur komposisi warna agar netral dan clean; class komponen hanya mengatur presentasi, bukan perilaku atau otorisasi.
+11. **Kelompokkan route berdasarkan domain.** `src/routes/web.rs` menjadi aggregator; setiap fitur mendaftarkan endpoint di file tersendiri pada `src/routes/web/`. Jangan membiarkan satu file route menampung seluruh endpoint aplikasi.
+12. **Bedakan pemeriksaan statis dan runtime.** Pemeriksaan Markdown tidak membuktikan aplikasi berhasil dikompilasi atau berjalan.
+
+Perintah `laravel migrate:fresh --seed` bersifat destruktif: perintah ini menghapus seluruh data pada database yang dipilih sebelum membangun ulang skema dan menjalankan seeder. Gunakan hanya pada database development/tutorial yang boleh dihapus; buat backup dan pastikan URL database sudah benar.
 
 ## Prasyarat
 

@@ -343,162 +343,118 @@ Jika terjadi error driver database, periksa tiga hal berikut:
 
 ---
 
-## 🎨 Frontend: Tailwind CSS dan Vite Plus
+## 🎨 Frontend: Tailwind CSS, Vite Plus, dan daisyUI
 
-Skeleton resmi v0.7.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. File `.env.example` juga menyediakan `APP_LOCALE` dan `APP_FALLBACK_LOCALE`; salin/pertahankan konfigurasi tersebut saat menyiapkan `.env`. Pertahankan stack frontend yang dihasilkan generator.
+Skeleton resmi v0.7.0 sudah membawa integrasi frontend berbasis Vite Plus dan Tailwind CSS v4. File \`.env.example\` juga menyediakan \`APP_LOCALE\` dan \`APP_FALLBACK_LOCALE\`; salin/pertahankan konfigurasi tersebut saat menyiapkan \`.env\`. Pertahankan stack frontend yang dihasilkan generator.
 
-Dokumentasi Toko Grosir menggunakan **MiniJinja untuk server-rendered view** dan **Tailwind CSS untuk presentasi**:
+Dokumentasi Toko Grosir menggunakan **MiniJinja untuk server-rendered view** dan **daisyUI 5 sebagai component/design system** di atas Tailwind CSS v4:
 
 - **MiniJinja** merender template HTML di sisi server.
-- **Tailwind CSS v4** menyediakan utility class dan lapisan komponen kecil yang dipakai bersama oleh seluruh template.
-- **Vite Plus** menjalankan toolchain frontend; entry point tetap dikelola melalui `vite.config.ts`.
+- **Tailwind CSS v4** menyediakan utility class untuk layout dan komposisi halaman.
+- **daisyUI 5** menyediakan komponen semantik seperti \`navbar\`, \`card\`, \`btn\`, \`input\`, \`select\`, \`badge\`, \`alert\`, dan \`table\`.
+- **Vite Plus** menjalankan toolchain frontend; entry point tetap dikelola melalui \`vite.config.ts\`.
 
-Laravel Rust v0.7.0 sudah menyediakan dukungan MiniJinja. Kita tidak perlu membuat ulang integrasi framework untuk mengaktifkan template.
+Laravel Rust v0.7.0 sudah menyediakan dukungan MiniJinja. Kita tidak perlu membuat ulang integrasi framework untuk mengaktifkan template. Styling tidak mengubah route, handler, context, validasi, otorisasi, atau alur bisnis.
 
 Untuk saat ini:
 
-1. Pertahankan `vite.config.ts` hasil generator.
+1. Pertahankan \`vite.config.ts\` hasil generator.
 2. Pertahankan konfigurasi Tailwind CSS v4 dan plugin Vite bawaan.
 3. Jangan menyalin konfigurasi Vite dari tutorial Tailwind versi lama.
 4. Jangan menghapus paket Inertia/React dari skeleton sebelum memastikan tidak ada konfigurasi atau script yang masih bergantung padanya.
 
-### Design tokens dan komponen bersama
+### Menambahkan daisyUI 5
 
-Pola tampilan mengacu pada `resources/css/app.css` di repository `sembako-rs`. Tidak diperlukan component library tambahan. Gunakan warna netral, surface putih, border tipis, radius sederhana, dan tipografi yang konsisten.
+Kita menggunakan **daisyUI 5** sebagai component library untuk template MiniJinja. daisyUI berupa class CSS, bukan komponen React/Vue, sehingga template HTML server-rendered dapat menggunakannya secara langsung.
 
-Buka `resources/css/app.css`. Pertahankan import Tailwind yang dibuat skeleton, lalu pastikan template MiniJinja ikut dipindai dan definisikan komponen presentasi berikut:
+Pasang sebagai development dependency:
+
+~~~bash
+npm install -D daisyui@^5
+~~~
+
+Buka \`resources/css/app.css\`. Pertahankan import Tailwind CSS yang sudah ada, tambahkan source template MiniJinja, lalu aktifkan plugin daisyUI:
 
 ~~~css
-@import 'tailwindcss';
+@import "tailwindcss";
 
-@source '../views';
+/* Pastikan class yang hanya muncul di template MiniJinja ikut dipindai. */
+@source "../views";
 
-@theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
-}
-
-@layer base {
-    html {
-        color-scheme: light;
-        background-color: #f6f6f4;
-        color: #18181b;
-    }
-
-    body {
-        min-height: 100vh;
-        background-color: #f6f6f4;
-        color: #18181b;
-        -webkit-font-smoothing: antialiased;
-    }
-}
-
-@layer components {
-    .panel {
-        @apply rounded-lg border border-zinc-200 bg-white;
-    }
-
-    .btn {
-        @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:pointer-events-none disabled:opacity-45 cursor-pointer whitespace-nowrap;
-    }
-
-    .btn-sm {
-        @apply px-2.5 py-1.5 text-xs;
-    }
-
-    .btn-primary {
-        @apply bg-zinc-900 text-white hover:bg-zinc-800;
-    }
-
-    .btn-secondary {
-        @apply border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50;
-    }
-
-    .btn-ghost {
-        @apply bg-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900;
-    }
-
-    .btn-danger {
-        @apply border-red-200 bg-white text-red-700 hover:bg-red-50;
-    }
-
-    .btn-danger-solid {
-        @apply bg-red-700 text-white hover:bg-red-800;
-    }
-
-    .field-label {
-        @apply mb-1.5 block text-xs font-medium text-zinc-700;
-    }
-
-    .field-input,
-    .field-select,
-    .field-textarea {
-        @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10;
-    }
-
-    .field-input-sm,
-    .field-select-sm {
-        @apply rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10;
-    }
-
-    .badge {
-        @apply inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium whitespace-nowrap;
-    }
-
-    .badge-neutral {
-        @apply border-zinc-200 bg-zinc-100 text-zinc-700;
-    }
-
-    .badge-success {
-        @apply border-emerald-200 bg-emerald-50 text-emerald-800;
-    }
-
-    .badge-warning {
-        @apply border-amber-200 bg-amber-50 text-amber-800;
-    }
-
-    .badge-danger {
-        @apply border-red-200 bg-red-50 text-red-800;
-    }
-
-    .table-clean {
-        @apply w-full border-collapse text-left text-sm;
-    }
-
-    .table-clean th {
-        @apply whitespace-nowrap border-b border-zinc-200 bg-zinc-50/70 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-zinc-500;
-    }
-
-    .table-clean td {
-        @apply border-b border-zinc-100 px-4 py-3 align-top text-zinc-800;
-    }
-
-    .table-clean tbody tr:last-child td {
-        @apply border-b-0;
-    }
+@plugin "daisyui" {
+    themes: light --default;
 }
 ~~~
 
-Directive `@source '../views'` dihitung relatif terhadap `resources/css/app.css`; directive ini memastikan class yang hanya muncul di template MiniJinja ikut dipindai Tailwind. Jika skeleton sudah memiliki directive seperti `@source '../js'` atau pengecualian `@source not ...`, pertahankan semuanya. Gabungkan bagian `@theme`, `@layer base`, dan `@layer components` ke stylesheet yang ada; jangan mengganti seluruh file atau menghapus konfigurasi Vite/Tailwind bawaan. Pastikan `@import 'tailwindcss'` hanya muncul satu kali.
+Jika file tersebut sudah memiliki \`@source "../js"\` atau pengecualian source lain dari skeleton, pertahankan directive tersebut. Jangan menambahkan \`@import "tailwindcss"\` untuk kedua kalinya.
 
-Layout memuat font Instrument Sans dari Bunny Fonts dan menggunakan background `#f6f6f4`, surface putih, teks zinc-900, serta border zinc-200. Gunakan class komponen berikut secara konsisten:
+### Palet warna dan komposisi tema
 
-| Class | Kegunaan |
+Tampilan mengikuti arah visual \`sembako-rs\`: latar warm-neutral, surface putih, teks zinc gelap, border tipis, dan tombol utama hampir hitam. DaisyUI tetap digunakan untuk seluruh komponen; kita hanya menyesuaikan token tema agar warna antarkomponen konsisten.
+
+Tambahkan custom theme berikut setelah konfigurasi plugin daisyUI:
+
+~~~css
+@plugin "daisyui/theme" {
+    name: "light";
+    default: true;
+    color-scheme: light;
+
+    --color-base-100: #ffffff;
+    --color-base-200: #f6f6f4;
+    --color-base-300: #e4e4e7;
+    --color-base-content: #18181b;
+
+    --color-primary: #18181b;
+    --color-primary-content: #ffffff;
+
+    --color-secondary: #52525b;
+    --color-secondary-content: #ffffff;
+
+    --color-accent: #71717a;
+    --color-accent-content: #ffffff;
+
+    --color-neutral: #27272a;
+    --color-neutral-content: #fafafa;
+
+    --color-info: #52525b;
+    --color-info-content: #ffffff;
+
+    --color-success: #047857;
+    --color-success-content: #ffffff;
+
+    --color-warning: #b45309;
+    --color-warning-content: #ffffff;
+
+    --color-error: #b91c1c;
+    --color-error-content: #ffffff;
+
+    --radius-selector: 0.375rem;
+    --radius-field: 0.375rem;
+    --radius-box: 0.5rem;
+
+    --depth: 0;
+    --noise: 0;
+}
+~~~
+
+Gunakan semantic class DaisyUI dalam template, bukan warna hard-coded pada setiap komponen:
+
+| Area | Pola tampilan |
 |---|---|
-| `panel` | Surface konten dengan border netral |
-| `btn btn-primary` | Aksi utama |
-| `btn btn-secondary` | Aksi sekunder |
-| `btn btn-ghost` | Aksi ringan, misalnya navigasi |
-| `btn btn-danger` | Aksi destruktif |
-| `field-label` | Label field |
-| `field-input`, `field-select`, `field-textarea` | Kontrol formulir |
-| `badge badge-neutral` | Status atau metadata netral |
-| `badge badge-success`, `badge-warning`, `badge-danger` | Status semantik |
-| `table-clean` | Tabel data ringkas |
+| Latar halaman | \`bg-base-200\` |
+| Panel/card | \`card card-border bg-base-100\` |
+| Teks utama | \`text-base-content\` |
+| Tombol utama | \`btn btn-primary\` |
+| Tombol sekunder | \`btn btn-outline\` atau \`btn btn-ghost\` |
+| Field form | \`input\`, \`select\`, \`textarea\` |
+| Status | \`badge\` dengan varian semantic |
+| Notifikasi | \`alert\` dengan varian semantic |
+| Tabel | \`table\` atau \`table table-zebra\` |
 
-**Batas tanggung jawab:** class di atas hanya mengatur tampilan. Form submit, CSRF, validasi, otorisasi, navigasi, kondisi MiniJinja, serta state aplikasi tetap mengikuti handler dan mekanisme yang dijelaskan pada bab masing-masing.
+Warna primary sengaja dibuat gelap dan netral agar tombol utama tidak terlalu menonjol secara kromatis. Warna success, warning, dan error tetap dipertahankan sebagai penanda status; gunakan seperlunya. Hindari shadow besar, gradasi dekoratif, radius berlebihan, serta penggunaan warna primer pada setiap judul dan angka.
+
+**Batas tanggung jawab:** daisyUI hanya mengatur tampilan. Form submit, CSRF, validasi, otorisasi, dropdown interaktif, dan state aplikasi tetap ditangani oleh HTML, MiniJinja, handler, serta JavaScript/native browser API jika memang diperlukan.
 
 Jika dependensi frontend perlu dipasang ulang, jalankan dari direktori proyek:
 
@@ -506,7 +462,7 @@ Jika dependensi frontend perlu dipasang ulang, jalankan dari direktori proyek:
 npm install
 ~~~
 
-Untuk tahap ini kita tidak perlu membuat ulang `vite.config.ts` atau menambahkan konfigurasi Vite kedua.
+Untuk tahap ini kita tidak perlu membuat ulang \`vite.config.ts\` atau menambahkan konfigurasi Vite kedua.
 
 ---
 

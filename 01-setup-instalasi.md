@@ -327,10 +327,10 @@ Parameter mode=rwc meminta SQLite membuka database untuk membaca dan menulis, se
 
 ### 3. Menjalankan migrasi
 
-Setelah driver SQLite dan .env disesuaikan, jalankan migrasi bawaan:
+Setelah driver SQLite dan .env disesuaikan, jalankan migration dan seeder default pada database development:
 
 ~~~
-laravel migrate
+laravel migrate:fresh --seed
 ~~~
 
 Perintah ini menggunakan console command milik aplikasi. Pastikan proses migrasi selesai tanpa error.

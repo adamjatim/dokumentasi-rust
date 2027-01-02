@@ -1,6 +1,6 @@
 # Bab 09 — Kasir POS
 
-###### [← Sebelumnya: 08 — Kelola Produk](./08-kelola-produk.md) | [Daftar Isi](./README.md) | [Lanjut ke 10: Pemisahan Stok & Ledger →](./10a-pemisahan-stok-ledger.md)
+###### [← Sebelumnya: 08 — Kelola Produk](./08-kelola-produk.md) | [Daftar Isi](./README.md) | [Lanjut ke 10: Pemisahan Stok & Ledger →](./10-pemisahan-stok-ledger.md)
 
 ---
 

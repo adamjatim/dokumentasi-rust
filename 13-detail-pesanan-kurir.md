@@ -1,6 +1,6 @@
 # Bab 13 — Detail Pesanan & Kurir
 
-###### [← Sebelumnya: 12 — Keranjang & Checkout Online](./12-keranjang-checkout-online.md) | [Daftar Isi](./README.md) | [Lanjut ke 12 — Laporan & Dashboard Manajer →](./12-laporan-dashboard.md)
+###### [← Sebelumnya: 12 — Keranjang & Checkout Online](./12-keranjang-checkout-online.md) | [Daftar Isi](./README.md) | [Lanjut ke 12 — Laporan & Dashboard Manajer →](./14-laporan-dashboard.md)
 
 ---
 

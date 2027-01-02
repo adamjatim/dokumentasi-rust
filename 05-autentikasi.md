@@ -299,10 +299,10 @@ Coba alur berikut:
 
 ## 🧯 Catatan Jebakan
 
-- **Login terkena throttling** — Laravel Rust v0.7.0 mewarisi default throttling v0.6.0: `Auth::attempt` membatasi lima percobaan per menit per identitas login dan jaringan client. Jangan menambahkan penghitung percobaan manual yang menduplikasi mekanisme framework. Jika kebutuhan bisnis mengharuskan batas berbeda, konfigurasi throttle secara eksplisit sesuai dokumentasi autentikasi v0.7.0.
+- **Login terkena throttling** — Laravel Rust v0.7.0 mewarisi default throttling v0.6.0: pemanggilan `auth.attempt(...)` membatasi lima percobaan per menit per identitas login dan jaringan client. Jangan menambahkan penghitung percobaan manual yang menduplikasi mekanisme framework. Jika kebutuhan bisnis mengharuskan batas berbeda, konfigurasi throttle secara eksplisit sesuai dokumentasi autentikasi v0.7.0.
 - **Jangan membuat tabel users kedua.** Skeleton v0.7.0 sudah menyediakannya.
 - **Jangan menyimpan password sebagai String biasa.** Gunakan `Password` untuk input dan `PasswordHash` pada model.
-- **Jangan memakai `hash::make` dan `hash::check` sebagai alur login utama.** `Auth::attempt` adalah jalur autentikasi bawaan.
+- **Jangan memakai `hash::make` dan `hash::check` sebagai alur login utama.** `auth.attempt(...)` adalah method autentikasi bawaan pada extractor `Auth<User>`.
 - **Form POST gagal CSRF** — tambahkan `{{ csrf_field() }}`.
 - **Input tidak tervalidasi** — setiap struct `Valid<T>` harus memakai `#[laravel::input]` dan menentukan `#[validate(anyone)]`, `authenticated`, atau otorisasi khusus.
 

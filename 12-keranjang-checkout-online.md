@@ -1,6 +1,6 @@
-# Bab 11a — Keranjang & Checkout Online
+# Bab 12 — Keranjang & Checkout Online
 
-###### [← Sebelumnya: 10b — Operasional Gudang & Etalase](./10b-operasional-gudang-etalase.md) | [Daftar Isi](./README.md) | [Lanjut ke 11b — Detail Pesanan & Kurir →](./11b-detail-pesanan-kurir.md)
+###### [← Sebelumnya: 11 — Operasional Gudang & Etalase](./11-operasional-gudang-etalase.md) | [Daftar Isi](./README.md) | [Lanjut ke 13 — Detail Pesanan & Kurir →](./13-detail-pesanan-kurir.md)
 
 ---
 
@@ -308,7 +308,7 @@ pub struct OnlineCheckout {
 }
 ```
 
-Implementasi berikut menggunakan model `Order` dari Bab 9 dan perubahan skema pada Bab 11a. Pastikan model `Order` memuat `order_type`, `address`, `phone`, `courier_id`, `shipping_at`, serta `delivered_at`.
+Implementasi berikut menggunakan model `Order` dari Bab 9 dan perubahan skema pada Bab 12. Pastikan model `Order` memuat `order_type`, `address`, `phone`, `courier_id`, `shipping_at`, serta `delivered_at`.
 
 ```rust
 use laravel::auth::Auth;
@@ -425,6 +425,6 @@ Jika satu produk tidak tersedia atau satu insert/update gagal, error keluar dari
 
 
 
-## ✅ Ringkasan Bab 11a
+## ✅ Ringkasan Bab 12
 
-Bagian 11a membangun keranjang online berbasis session dan checkout yang membaca ulang harga serta stok dari database. Order, item, pengurangan stok etalase, dan stock movement ditulis dalam satu transaksi. Nomor transaksi tetap memakai `orders.id`, sama seperti POS pada Bab 9. Lanjutkan ke Bab 11b untuk detail order, otorisasi, dan alur kurir.
+Bagian 12 membangun keranjang online berbasis session dan checkout yang membaca ulang harga serta stok dari database. Order, item, pengurangan stok etalase, dan stock movement ditulis dalam satu transaksi. Nomor transaksi tetap memakai `orders.id`, sama seperti POS pada Bab 9. Lanjutkan ke Bab 13 untuk detail order, otorisasi, dan alur kurir.

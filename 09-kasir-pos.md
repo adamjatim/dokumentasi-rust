@@ -1,6 +1,6 @@
 # Bab 09 — Kasir POS
 
-###### [← Sebelumnya: 08 — Kelola Produk](./08-kelola-produk.md) | [Daftar Isi](./README.md) | [Lanjut ke 10a: Pemisahan Stok & Ledger →](./10a-pemisahan-stok-ledger.md)
+###### [← Sebelumnya: 08 — Kelola Produk](./08-kelola-produk.md) | [Daftar Isi](./README.md) | [Lanjut ke 10: Pemisahan Stok & Ledger →](./10a-pemisahan-stok-ledger.md)
 
 ---
 
@@ -62,7 +62,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 
 `order_items` menyimpan snapshot `product_name` dan `price` agar struk lama tidak berubah ketika nama atau harga produk diperbarui. Foreign key menjaga referensi order dan produk.
 
-Primary key `orders.id` dibuat sejak migration POS ini dan menjadi nomor transaksi untuk semua kanal. Handler `store_order` mengambil ID dari record `Order` yang dibuat, lalu mengarahkan kasir ke struk; template struk menampilkan `#{{ order.id }}`. Bab 11a memakai tabel dan identifier yang sama untuk checkout online, sehingga POS maupun online tidak memiliki kasus `order_number = NULL` dan tidak memerlukan counter harian terpisah.
+Primary key `orders.id` dibuat sejak migration POS ini dan menjadi nomor transaksi untuk semua kanal. Handler `store_order` mengambil ID dari record `Order` yang dibuat, lalu mengarahkan kasir ke struk; template struk menampilkan `#{{ order.id }}`. Bab 12 memakai tabel dan identifier yang sama untuk checkout online, sehingga POS maupun online tidak memiliki kasus `order_number = NULL` dan tidak memerlukan counter harian terpisah.
 
 ## 🧱 Model Order
 

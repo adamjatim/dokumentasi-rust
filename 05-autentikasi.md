@@ -140,7 +140,7 @@ pub async fn logout(auth: Auth<User>) -> laravel::Result<Redirect> {
 }
 ~~~
 
-`Auth::attempt` mencari user berdasarkan kredensial, memverifikasi password, lalu membuat session login. Jika kredensial salah, Laravel mengembalikan error validasi yang aman tanpa mengungkap apakah email atau password yang salah.
+Method `attempt` pada extractor `Auth<User>` mencari user berdasarkan kredensial, memverifikasi password, lalu membuat session login. Jika kredensial salah, Laravel mengembalikan error validasi yang aman tanpa mengungkap apakah email atau password yang salah.
 
 `#[laravel::auth::page(login)]` memberi tahu framework handler mana yang menjadi halaman login. Kita akan menandai dashboard sebagai halaman home pada bab berikutnya.
 

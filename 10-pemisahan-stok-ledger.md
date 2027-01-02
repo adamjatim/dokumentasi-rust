@@ -1,6 +1,6 @@
-# Bab 10a — Pemisahan Stok, Ledger, & Integrasi POS
+# Bab 10 — Pemisahan Stok, Ledger, & Integrasi POS
 
-###### [← Sebelumnya: 09 — Kasir POS](./09-kasir-pos.md) | [Daftar Isi](./README.md) | [Lanjut ke 10b — Operasional Gudang & Etalase →](./10b-operasional-gudang-etalase.md)
+###### [← Sebelumnya: 09 — Kasir POS](./09-kasir-pos.md) | [Daftar Isi](./README.md) | [Lanjut ke 11 — Operasional Gudang & Etalase →](./11-operasional-gudang-etalase.md)
 
 ---
 
@@ -8,7 +8,7 @@
 
 Pada Bab 9, produk hanya memiliki satu kolom stok. Dalam operasional toko grosir, stok gudang dan stok etalase memiliki fungsi berbeda: gudang menyimpan persediaan, sedangkan etalase menyimpan barang yang siap dijual.
 
-Bab 10a menetapkan dua lokasi stok, membuat ledger `stock_movements`, lalu menyelaraskan transaksi POS dan form produk dengan skema tersebut. Bab 10b melanjutkan dengan handler penerimaan/pemindahan barang, penyesuaian etalase, tampilan riwayat, dan route operasional.
+Bab 10 menetapkan dua lokasi stok, membuat ledger `stock_movements`, lalu menyelaraskan transaksi POS dan form produk dengan skema tersebut. Bab 11 melanjutkan dengan handler penerimaan/pemindahan barang, penyesuaian etalase, tampilan riwayat, dan route operasional.
 
 ## 🗄️ Migration — Pisahkan Stok
 
@@ -23,7 +23,7 @@ Setelah diperbarui, migration `create_products_table` menghasilkan kedua kolom: 
 
 Kolom `stock` dari Bab 3 tetap dipertahankan sebagai stok gudang. Kolom `stock_etalase` baru dimulai dari nol. Petugas gudang kemudian memindahkan barang ke etalase melalui handler `send_to_etalase`; jangan menyalin atau memindahkan saldo secara otomatis saat migration.
 
-Selesaikan migration, model, dan integrasi transaksi POS/admin pada bagian 10a. Handler serta view operasional Gudang/Etalase dibuat pada Bab 10b; verifikasi database dilakukan setelah kedua bagian selesai.
+Selesaikan migration, model, dan integrasi transaksi POS/admin pada bagian 10. Handler serta view operasional Gudang/Etalase dibuat pada Bab 11; verifikasi database dilakukan setelah kedua bagian selesai.
 
 ## 🧱 Update Model Product
 
@@ -222,7 +222,7 @@ Jangan mengurangi `stock` saat transaksi kasir. Properti itu merupakan saldo gud
 **Tidak perlu mengubah 25 initializer produk di `database/seeders/product_seeder.rs`.** Kedua field tambahan menggunakan default model dan database:
 
 - Bab 7 menambahkan `#[default]` pada `member_discount`.
-- Bab 10a menambahkan `#[default]` pada `stock_etalase`.
+- Bab 10 menambahkan `#[default]` pada `stock_etalase`.
 
 Karena initializer seeder menggunakan macro `create!`, field yang ditandai `#[default]` dapat dihilangkan dari initializer. Database mengisi nilai default `0`. Dengan demikian, data produk dari Bab 3 tetap menjadi satu sumber data dan tidak perlu terus diedit setiap kali field default baru ditambahkan.
 
@@ -536,7 +536,7 @@ Sesudah mengganti ketiga file, cari teks **name="stock"** pada direktori templat
 
 ### E. Perbarui stok pada detail produk publik
 
-Halaman detail produk pada Bab 7 dibuat sebelum stok gudang dan etalase dipisahkan, sehingga pada tahap itu template masih membaca `product.stock`. Setelah perubahan skema di Bab 10a, nilai tersebut adalah saldo gudang dan tidak boleh ditampilkan sebagai ketersediaan kepada pembeli. Perbarui **resources/views/products/show.html** agar halaman publik hanya menampilkan saldo etalase:
+Halaman detail produk pada Bab 7 dibuat sebelum stok gudang dan etalase dipisahkan, sehingga pada tahap itu template masih membaca `product.stock`. Setelah perubahan skema di Bab 10, nilai tersebut adalah saldo gudang dan tidak boleh ditampilkan sebagai ketersediaan kepada pembeli. Perbarui **resources/views/products/show.html** agar halaman publik hanya menampilkan saldo etalase:
 
 ~~~html
 <span class="badge badge-success badge-outline">Stok etalase {{ product.stock_etalase }}</span>
@@ -551,6 +551,6 @@ Halaman detail produk pada Bab 7 dibuat sebelum stok gudang dan etalase dipisahk
 Ganti kedua ekspresi `product.stock` pada template detail Bab 7 dengan `product.stock_etalase`, termasuk badge ketersediaan dan nilai pada panel informasi. Setelah perubahan, pastikan tidak ada akses properti `product.stock` secara langsung pada **resources/views/products/show.html**; properti stok yang boleh dirujuk di template publik hanya `product.stock_etalase`. Nilai `stock` hanya ditampilkan pada antarmuka internal dengan label **Stok Gudang**; halaman publik memakai **Stok etalase**.
 
 
-## ✅ Ringkasan Bab 10a
+## ✅ Ringkasan Bab 10
 
-Bagian ini menetapkan kontrak dua lokasi stok: `stock` tetap menjadi saldo gudang dan `stock_etalase` menjadi saldo siap jual. Model serta migration `StockMovement` menjadi ledger, sementara POS dan CRUD produk diperbarui agar setiap penjualan mencatat pergerakan stok dan perubahan persediaan tidak lagi dilakukan melalui form identitas produk. Lanjutkan ke Bab 10b untuk handler dan antarmuka operasional Gudang/Etalase.
+Bagian ini menetapkan kontrak dua lokasi stok: `stock` tetap menjadi saldo gudang dan `stock_etalase` menjadi saldo siap jual. Model serta migration `StockMovement` menjadi ledger, sementara POS dan CRUD produk diperbarui agar setiap penjualan mencatat pergerakan stok dan perubahan persediaan tidak lagi dilakukan melalui form identitas produk. Lanjutkan ke Bab 11 untuk handler dan antarmuka operasional Gudang/Etalase.

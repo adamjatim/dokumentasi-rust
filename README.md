@@ -24,7 +24,7 @@ Upgrade lintas versi harus membaca dan menerapkan bagian upgrade guide secara be
 
 - **Pluralisasi tabel dan resource route berubah.** Model domain yang digunakan di tutorial tetap menghasilkan nama tabel konvensional yang sama: `User → users`, `Product → products`, `Order → orders`, `OrderItem → order_items`, `StockMovement → stock_movements`, dan `Return → returns`. Karena itu, data bisnis dan nama tabel tutorial tidak perlu diubah.
 - **Resource route parameter berubah untuk beberapa nama tidak beraturan.** Tutorial mendeklarasikan route secara manual dan tidak memakai macro `resource!`, sehingga tidak terkena perubahan parameter tersebut.
-- **Login throttling aktif secara default.** `Auth::attempt` dan `Auth::validate` membatasi percobaan login menjadi lima kali per menit untuk identitas login dan jaringan client. Tutorial menggunakan `Auth::attempt` dan tidak menambahkan penghitung throttling buatan sendiri.
+- **Login throttling aktif secara default.** Method `attempt` dan `validate` pada guard `Auth<User>` membatasi percobaan login menjadi lima kali per menit untuk identitas login dan jaringan client. Tutorial menggunakan `auth.attempt(...)` dan tidak menambahkan penghitung throttling buatan sendiri.
 - **Perubahan API lain** seperti `RelationCount`, `isolation_lock_expires_at`, struct konfigurasi S3/Mail/AI, dan rule `distinct` tidak digunakan oleh contoh aplikasi ini.
 
 ### v0.7.0
@@ -65,28 +65,28 @@ Setiap fitur dibangun karena kebutuhan proses bisnis, bukan hanya untuk mendemon
 
 | # | File | Isi |
 |---|---|---|
-| 1 | [01 — Setup & Instalasi](01-setup-instalasi.md) | Toolchain, Laravel CLI, skeleton v0.7.0, SQLite, frontend |
-| 2 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Modular route, handler, URL handler, MiniJinja, custom error page, Tailwind, daisyUI |
-| 3 | [03 — Model, Database, & Seeder](03-model-database-seeder.md) | Model, migration, seeder, query dasar |
-| 4 | [04 — Query, Filter, & Validasi](04-query-filter-validasi.md) | Query filters, validasi, pagination |
-| 5 | [05 — Autentikasi](05-autentikasi.md) | Register, login, logout, session, middleware auth |
-| 6 | [06 — Role, Middleware, & Dashboard](06-role-middleware.md) | Role, otorisasi, middleware, dashboard |
-| 7 | [07 — Katalog Harga Member](07-katalog-harga-member.md) | Harga normal/member, katalog, detail produk |
-| 8 | [08 — Kelola Produk](08-kelola-produk.md) | CRUD produk dan publikasi |
-| 9 | [09 — Kasir POS](09-kasir-pos.md) | Keranjang kasir, order, item, struk |
-| 10a | [10a — Pemisahan Stok, Ledger, & Integrasi POS](10a-pemisahan-stok-ledger.md) | Skema dua lokasi stok, ledger, integrasi kasir dan CRUD produk |
-| 10b | [10b — Operasional Gudang, Etalase, & Riwayat](10b-operasional-gudang-etalase.md) | Handler gudang/etalase, view, riwayat, route dan verifikasi |
-| 11a | [11a — Keranjang & Checkout Online](11a-keranjang-checkout-online.md) | Session cart, validasi harga/stok dan transaksi checkout |
-| 11b | [11b — Detail Pesanan & Kurir](11b-detail-pesanan-kurir.md) | Detail order, otorisasi, penugasan dan status pengiriman |
-| 12 | [12 — Laporan & Dashboard Manajer](12-laporan-dashboard.md) | Penjualan, produk terlaris, kondisi stok |
-| 13 | [13 — Pembatalan, Retur, & Transaksi](13-pembatalan-retur-transaksi.md) | Pembatalan, retur, konsistensi transaksi |
-| 14 | [14 — Testing](14-testing.md) | Testing HTTP, integrasi, regresi, dan smoke test UI |
+| 01 | [01 — Setup & Instalasi](01-setup-instalasi.md) | Toolchain, Laravel CLI, skeleton v0.7.0, SQLite, frontend |
+| 02 | [02 — Routing, Handler, & View](02-routing-handler-view.md) | Modular route, handler, URL handler, MiniJinja, custom error page, Tailwind, daisyUI |
+| 03 | [03 — Model, Database, & Seeder](03-model-database-seeder.md) | Model, migration, seeder, query dasar |
+| 04 | [04 — Query, Filter, & Validasi](04-query-filter-validasi.md) | Query filters, validasi, pagination |
+| 05 | [05 — Autentikasi](05-autentikasi.md) | Register, login, logout, session, middleware auth |
+| 06 | [06 — Role, Middleware, & Dashboard](06-role-middleware.md) | Role, otorisasi, middleware, dashboard |
+| 07 | [07 — Katalog Harga Member](07-katalog-harga-member.md) | Harga normal/member, katalog, detail produk |
+| 08 | [08 — Kelola Produk](08-kelola-produk.md) | CRUD produk dan publikasi |
+| 09 | [09 — Kasir POS](09-kasir-pos.md) | Keranjang kasir, order, item, struk |
+| 10 | [10 — Pemisahan Stok, Ledger, & Integrasi POS](10-pemisahan-stok-ledger.md) | Skema dua lokasi stok, ledger, integrasi kasir dan CRUD produk |
+| 11 | [11 — Operasional Gudang, Etalase, & Riwayat](11-operasional-gudang-etalase.md) | Handler gudang/etalase, view, riwayat, route dan verifikasi |
+| 12 | [12 — Keranjang & Checkout Online](12-keranjang-checkout-online.md) | Session cart, validasi harga/stok dan transaksi checkout |
+| 13 | [13 — Detail Pesanan & Kurir](13-detail-pesanan-kurir.md) | Detail order, otorisasi, penugasan dan status pengiriman |
+| 14 | [14 — Laporan & Dashboard Manajer](14-laporan-dashboard.md) | Penjualan, produk terlaris, kondisi stok |
+| 15 | [15 — Pembatalan, Retur, & Transaksi](15-pembatalan-retur-transaksi.md) | Pembatalan, retur, konsistensi transaksi |
+| 16 | [16 — Testing](16-testing.md) | Testing HTTP, integrasi, regresi, dan smoke test UI |
 
 ## 🧭 Urutan belajar
 
-Baca Bab 1–6 secara berurutan untuk membangun fondasi aplikasi. Bab 7–9 membangun katalog, pengelolaan produk, dan POS. Bab 10a–10b memisahkan stok gudang/etalase dan menyelesaikan alur persediaan. Bab 11a–11b membangun pesanan online hingga pengiriman. Bab 12–13 melengkapi laporan, pembatalan, retur, dan konsistensi data; Bab 14 membahas pengujian.
+Baca Bab 1–6 secara berurutan untuk membangun fondasi aplikasi. Bab 7–9 membangun katalog, pengelolaan produk, dan POS. Bab 10–11 memisahkan stok gudang/etalase dan menyelesaikan alur persediaan. Bab 12–13 membangun pesanan online hingga pengiriman. Bab 14–15 melengkapi laporan, pembatalan, retur, dan konsistensi data; Bab 16 membahas pengujian.
 
-Bab 10a–11b menyentuh skema dan alur lintas fitur. Selesaikan bagian-bagiannya secara berurutan karena bab lanjutan memakai model, migration, dan handler dari bagian sebelumnya.
+Bab 10–13 menyentuh skema dan alur lintas fitur. Selesaikan bagian-bagiannya secara berurutan karena bab lanjutan memakai model, migration, dan handler dari bagian sebelumnya.
 
 ## Prinsip implementasi
 
@@ -115,6 +115,18 @@ Perintah `laravel migrate:fresh --seed` bersifat destruktif: perintah ini mengha
 - Pada Windows, Visual Studio Build Tools diperlukan untuk target Rust MSVC. MSYS2 UCRT64 tetap menjadi toolchain C/C++ terpisah dan bukan pengganti linker MSVC.
 
 Instruksi instalasi rinci ada di [Bab 1](01-setup-instalasi.md).
+
+## Pemeriksaan otomatis
+
+Jalankan pemeriksaan dokumentasi dari root repository:
+
+```bash
+python scripts/check_docs.py
+```
+
+Pemeriksaan ini memvalidasi urutan file Bab 01–16, tautan relatif antardokumen, pasangan pembuka/penutup code fence, penanda bahasa, serta pola tipe generik `Option<T>`, `Query<T>`, dan `Valid<T>` pada blok Rust. GitHub Actions menjalankannya pada setiap push dan pull request ke branch `draft`.
+
+Pemeriksaan tersebut bersifat statis. Ia membantu mencegah regresi dokumentasi, tetapi tidak menggantikan `cargo check`, `cargo test`, build frontend, atau pengujian aplikasi Toko Grosir.
 
 ## Batasan dokumentasi
 

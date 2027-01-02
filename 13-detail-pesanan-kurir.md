@@ -1,12 +1,12 @@
-# Bab 11b — Detail Pesanan & Kurir
+# Bab 13 — Detail Pesanan & Kurir
 
-###### [← Sebelumnya: 11a — Keranjang & Checkout Online](./11a-keranjang-checkout-online.md) | [Daftar Isi](./README.md) | [Lanjut ke 12 — Laporan & Dashboard Manajer →](./12-laporan-dashboard.md)
+###### [← Sebelumnya: 12 — Keranjang & Checkout Online](./12-keranjang-checkout-online.md) | [Daftar Isi](./README.md) | [Lanjut ke 12 — Laporan & Dashboard Manajer →](./12-laporan-dashboard.md)
 
 ---
 
 ## 🎯 Konteks
 
-Bagian ini melanjutkan model Order dan checkout dari Bab 11a. Detail pesanan memakai identifier yang sama dengan POS, yaitu `orders.id` yang ditampilkan sebagai `#ID`. Fokusnya adalah pemeriksaan hak akses, snapshot item order, penugasan kurir, dan transisi status pengiriman.
+Bagian ini melanjutkan model Order dan checkout dari Bab 12. Detail pesanan memakai identifier yang sama dengan POS, yaitu `orders.id` yang ditampilkan sebagai `#ID`. Fokusnya adalah pemeriksaan hak akses, snapshot item order, penugasan kurir, dan transisi status pengiriman.
 
 ## 🧾 Detail Pesanan
 
@@ -524,8 +524,8 @@ Setiap form POST/PATCH/DELETE pada route web wajib menyertakan CSRF token. Handl
 - **Nomor pesanan tidak konsisten antara kanal** — tampilkan `#orders.id` pada POS dan online; jangan membuat counter harian berbasis `count + 1`.
 - **API lama `.save()`** — gunakan macro model `create!` dan `update!` sesuai operasi.
 
-## ✅ Ringkasan Bab 11b
+## ✅ Ringkasan Bab 13
 
-Bagian ini menyelesaikan halaman detail pesanan, pemeriksaan kepemilikan/penugasan, penugasan kurir oleh admin, dan transisi status pengiriman. Harga serta stok tetap diverifikasi pada saat checkout di Bab 11a; handler detail dan pengiriman memeriksa role, pemilik order, kurir yang ditugaskan, dan status order di server.
+Bagian ini menyelesaikan halaman detail pesanan, pemeriksaan kepemilikan/penugasan, penugasan kurir oleh admin, dan transisi status pengiriman. Harga serta stok tetap diverifikasi pada saat checkout di Bab 12; handler detail dan pengiriman memeriksa role, pemilik order, kurir yang ditugaskan, dan status order di server.
 
 

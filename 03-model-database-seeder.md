@@ -315,7 +315,7 @@ Untuk field nullable seperti `Option<String>`, tulis `Some("Sembako")` secara la
 
 `create!` mengembalikan model yang sudah tersimpan, termasuk primary key dan timestamps. Field yang dihilangkan menerima nilai NULL atau default database. Karena `id` dan timestamps dikelola oleh framework/database, kita tidak mengisi `id: 0` secara manual.
 
-Seeder pada bab ini menjadi satu-satunya sumber 25 data produk contoh. Pada Bab 7 dan Bab 10a, field baru `member_discount` dan `stock_etalase` ditandai `#[default]` pada model serta memiliki default database nol. Karena itu, initializer `Product { ... }` di seeder tidak perlu ditambah field tersebut satu per satu. Pertahankan seluruh data produk; cukup pastikan atribut default pada model dan definisi kolom pada migration sama-sama diperbarui.
+Seeder pada bab ini menjadi satu-satunya sumber 25 data produk contoh. Pada Bab 7 dan Bab 10, field baru `member_discount` dan `stock_etalase` ditandai `#[default]` pada model serta memiliki default database nol. Karena itu, initializer `Product { ... }` di seeder tidak perlu ditambah field tersebut satu per satu. Pertahankan seluruh data produk; cukup pastikan atribut default pada model dan definisi kolom pada migration sama-sama diperbarui.
 
 Daftarkan modul seeder di `database/seeders/mod.rs` tanpa menghapus fungsi default `database()` bawaan skeleton:
 

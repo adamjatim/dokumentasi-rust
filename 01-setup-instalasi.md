@@ -43,7 +43,7 @@ Git digunakan untuk mengambil skeleton proyek dan mengelola riwayat perubahan.
 
 Atur identitas Git jika belum pernah dilakukan:
 
-~~~
+~~~console
 git config --global user.name "Your Name"
 git config --global user.email "you@example.com"
 ~~~
@@ -63,21 +63,21 @@ Laravel for Rust v0.7.0 membutuhkan Rust **1.99 atau lebih baru**. Gunakan rustu
 
 Jika Rust sudah terpasang, perbarui toolchain stable:
 
-~~~
+~~~console
 rustup update stable
 rustup default stable
 ~~~
 
 Verifikasi:
 
-~~~
+~~~console
 rustc --version
 cargo --version
 ~~~
 
 Pastikan versi rustc yang tampil tidak lebih rendah dari 1.99. Jika terminal masih menemukan versi lama, periksa toolchain aktif dengan:
 
-~~~
+~~~console
 rustup show
 ~~~
 
@@ -111,7 +111,7 @@ Gunakan versi LTS yang memenuhi rentang tersebut. Unduh dari [nodejs.org](https:
 
 Verifikasi:
 
-~~~
+~~~console
 node --version
 npm --version
 ~~~
@@ -154,7 +154,7 @@ Installer menempatkan executable Laravel CLI di **~/.laravel/bin** pada Linux/ma
 
 Verifikasi:
 
-~~~
+~~~console
 laravel --version
 ~~~
 
@@ -175,7 +175,7 @@ Atur urutan PATH agar Laravel CLI yang baru terpasang ditemukan lebih dahulu.
 
 Buat proyek dari direktori kerja:
 
-~~~
+~~~console
 laravel new toko-grosir --rust
 cd toko-grosir
 ~~~
@@ -329,7 +329,7 @@ Parameter mode=rwc meminta SQLite membuka database untuk membaca dan menulis, se
 
 Setelah driver SQLite dan .env disesuaikan, jalankan migration dan seeder default pada database development:
 
-~~~
+~~~console
 laravel migrate:fresh --seed
 ~~~
 
@@ -464,7 +464,7 @@ Warna primary sengaja dibuat gelap dan netral agar tombol utama tidak terlalu me
 
 Jika dependensi frontend perlu dipasang ulang, jalankan dari direktori proyek:
 
-~~~
+~~~console
 npm install
 ~~~
 
@@ -508,13 +508,13 @@ Untuk pengembangan lokal, konfigurasi APP_DEBUG=true dapat membantu diagnosis. S
 
 Sebelum menjalankan server, pastikan migrasi database telah berhasil:
 
-~~~
+~~~console
 laravel migrate:fresh --seed
 ~~~
 
 Kemudian jalankan seluruh proses pengembangan:
 
-~~~
+~~~console
 npm run dev
 ~~~
 
@@ -528,7 +528,7 @@ http://127.0.0.1:8000
 
 Jika ingin menjalankan server Rust saja tanpa watcher dan proses frontend:
 
-~~~
+~~~console
 cargo run
 ~~~
 
@@ -538,7 +538,7 @@ Perlu diingat, cargo run tidak menggantikan seluruh proses yang dijalankan npm r
 
 Untuk melihat route yang telah didaftarkan:
 
-~~~
+~~~console
 laravel route:list
 ~~~
 
@@ -550,7 +550,7 @@ Skeleton resmi memiliki route awal, sehingga jangan mengharapkan hasil 404 koson
 
 Gunakan perintah berikut untuk memeriksa proyek:
 
-~~~
+~~~console
 cargo check
 cargo fmt --check
 cargo test

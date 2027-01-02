@@ -1,12 +1,12 @@
-# Bab 10b — Operasional Gudang, Etalase, & Riwayat
+# Bab 11 — Operasional Gudang, Etalase, & Riwayat
 
-###### [← Sebelumnya: 10a — Pemisahan Stok & Ledger](./10a-pemisahan-stok-ledger.md) | [Daftar Isi](./README.md) | [Lanjut ke 11a — Keranjang & Checkout Online →](./11a-keranjang-checkout-online.md)
+###### [← Sebelumnya: 10 — Pemisahan Stok & Ledger](./10-pemisahan-stok-ledger.md) | [Daftar Isi](./README.md) | [Lanjut ke 12 — Keranjang & Checkout Online →](./12-keranjang-checkout-online.md)
 
 ---
 
 ## 🎯 Konteks
 
-Bab 10a telah menyiapkan kolom stok gudang/etalase, model ledger, serta integrasi POS dan form produk. Bagian 10b menyelesaikan proses operasional: penerimaan barang, pemindahan ke etalase, penyesuaian stok etalase, riwayat pergerakan, dan pembatasan route berdasarkan role. Selesaikan Bab 10a lebih dahulu agar seluruh model dan field yang digunakan di sini sudah tersedia.
+Bab 10 telah menyiapkan kolom stok gudang/etalase, model ledger, serta integrasi POS dan form produk. Bagian 11 menyelesaikan proses operasional: penerimaan barang, pemindahan ke etalase, penyesuaian stok etalase, riwayat pergerakan, dan pembatasan route berdasarkan role. Selesaikan Bab 10 lebih dahulu agar seluruh model dan field yang digunakan di sini sudah tersedia.
 
 ## 📥 Handler Gudang
 
@@ -132,7 +132,7 @@ pub async fn send_to_etalase(
 }
 ~~~
 
-`receive` menambah stok gudang. `send_to_etalase` memindahkan stok dari gudang ke etalase. Kedua operasi memakai `laravel::db::transaction` agar perubahan stok dan catatan ledger berhasil atau gagal bersama-sama.
+`receive` menambah stok gudang. `send_to_etalase` memindahkan stok dari gudang ke etalase. Kedua operasi memakai `laravel::db::transaction_with_attempts(3, ...)` agar perubahan stok dan catatan ledger berhasil atau gagal bersama-sama, sekaligus mencoba ulang transaksi ketika terjadi kegagalan concurrency yang dapat dipulihkan.
 
 ## 📦 Handler Penyesuaian Etalase
 
@@ -496,6 +496,6 @@ Uji alur berikut:
 - **Foreign key migration gagal** — pastikan tabel `products` dan `users` telah tersedia.
 - **Riwayat stok menampilkan tipe salah** — field Rust ditulis `r#type`, sedangkan nama kolom database tetap `type`.
 
-## ✅ Ringkasan Bab 10b
+## ✅ Ringkasan Bab 11
 
 Pada akhir bab ini, stok gudang dan etalase terpisah, penjualan menggunakan stok etalase, dan setiap pergerakan dicatat di `stock_movements`. Fondasi ini menyiapkan alur barang dari supplier ke gudang, etalase, lalu kasir.

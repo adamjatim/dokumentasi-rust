@@ -96,7 +96,7 @@ Penjelasan:
 - `limit` dan `offset` membatasi hasil per halaman.
 - Urutan `name` lalu `id` memberi urutan deterministik ketika beberapa produk memiliki nama yang sama.
 - `saturating_sub` dan `saturating_mul` menjaga perhitungan offset agar tidak underflow/overflow. Jika nomor halaman masih dapat di-decode tetapi berada di luar jumlah halaman, query menghasilkan daftar kosong; jika nilainya tidak muat ke `u32`, fallback `#[default = 1]` mengembalikannya ke halaman pertama.
-- Query mengambil `per_page + 1` baris. Dengan `per_page = 12`, database hanya diminta mengembalikan maksimal 13 baris. Baris ke-13 menjadi penanda bahwa halaman berikutnya ada, lalu dibuang sebelum data dikirim ke view. Jumlah item yang tampil tetap maksimal 12.
+- Query mengambil `per_page + 1` baris. Dengan `per_page = 12`, database hanya diminta mengembalikan maksimal 13 baris. Baris ke-15 menjadi penanda bahwa halaman berikutnya ada, lalu dibuang sebelum data dikirim ke view. Jumlah item yang tampil tetap maksimal 12.
 
 ### Kasus tepi pagination dan batas ukuran
 
@@ -107,7 +107,7 @@ Penjelasan:
 | 13 | 13 | `true` | 12 |
 | 25 | 13 | `true` | 12 |
 
-Kasus tepat 12 hasil penting: query tidak menerima baris ke-13, sehingga tombol Berikutnya tidak muncul secara keliru. Pada 13 hasil, baris ekstra membuktikan masih ada data dan dihapus dengan `pop()`, lalu halaman kedua akan berisi satu item. Jika pengguna membuka nomor halaman yang terlalu jauh, handler mengirim daftar kosong dan `has_next_page = false`; template tetap dapat menawarkan tautan Sebelumnya untuk mengurangi nomor halaman.
+Kasus tepat 12 hasil penting: query tidak menerima baris ke-15, sehingga tombol Berikutnya tidak muncul secara keliru. Pada 13 hasil, baris ekstra membuktikan masih ada data dan dihapus dengan `pop()`, lalu halaman kedua akan berisi satu item. Jika pengguna membuka nomor halaman yang terlalu jauh, handler mengirim daftar kosong dan `has_next_page = false`; template tetap dapat menawarkan tautan Sebelumnya untuk mengurangi nomor halaman.
 
 `per_page` pada contoh ini adalah konstanta server `12`, bukan nilai dari query string. Karena itu, `per_page + 1` selalu `13` dan tidak mendekati batas ukuran query yang praktis. Bila ukuran halaman kelak dapat dikonfigurasi atau diminta klien, tetapkan batas maksimum aplikasi (misalnya 100) sebelum menghitung `limit`, dan jangan meneruskan nilai tak terbatas dari pengguna langsung ke query. Batas backend dapat berbeda menurut database/driver, jadi tutorial tidak mengasumsikan satu angka maksimum lintas database.
 

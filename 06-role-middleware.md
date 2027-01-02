@@ -272,7 +272,7 @@ pub fn routes(route: &mut Router) {
 }
 ~~~
 
-Route **/admin** sementara menjadi redirect HTTP 302 ke **/dashboard** dan hanya menerima role `admin`. Role `manajer` memiliki halaman laporan tersendiri pada Bab 12, bukan akses pengelolaan katalog. Jangan arahkan kedua URI **/admin** dan **/dashboard** ke handler **dashboard::show**: Laravel Rust v0.7.0 mensyaratkan satu handler hanya terdaftar pada satu route.
+Route **/admin** sementara menjadi redirect HTTP 302 ke **/dashboard** dan hanya menerima role `admin`. Role `manajer` memiliki halaman laporan tersendiri pada Bab 14, bukan akses pengelolaan katalog. Jangan arahkan kedua URI **/admin** dan **/dashboard** ke handler **dashboard::show**: Laravel Rust v0.7.0 mensyaratkan satu handler hanya terdaftar pada satu route.
 
 ### 3. Perbarui aggregator web.rs
 

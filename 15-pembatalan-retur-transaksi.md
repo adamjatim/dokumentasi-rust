@@ -1,6 +1,6 @@
-# Bab 13 — Pembatalan, Retur, & Transaksi Database
+# Bab 15 — Pembatalan, Retur, & Transaksi Database
 
-###### [← Sebelumnya: 12 — Laporan & Dashboard Manajer](./12-laporan-dashboard.md) | [Daftar Isi](./README.md) | [Lanjut ke 14: Testing →](./14-testing.md)
+###### [← Sebelumnya: 12 — Laporan & Dashboard Manajer](./14-laporan-dashboard.md) | [Daftar Isi](./README.md) | [Lanjut ke 14: Testing →](./16-testing.md)
 
 ---
 
@@ -16,7 +16,7 @@ Aturan terpenting: satu aksi bisnis tidak boleh meninggalkan setengah perubahan.
 
 ## 🗄️ Migration — Kolom Pembatalan
 
-Tambahkan kolom pembatalan berikut pada migration `create_orders_table` yang dibuat pada Bab 9 dan diperbarui pada Bab 11a. Letakkan setelah kolom pengiriman dan sebelum `timestamps()`:
+Tambahkan kolom pembatalan berikut pada migration `create_orders_table` yang dibuat pada Bab 9 dan diperbarui pada Bab 12. Letakkan setelah kolom pengiriman dan sebelum `timestamps()`:
 
 ~~~rust
 table.timestamp("cancelled_at").nullable();
@@ -32,7 +32,7 @@ pub cancelled_at: Option<Timestamp>,
 pub cancel_reason: Option<String>,
 ~~~
 
-Pastikan model juga mempertahankan field yang sudah ditambahkan pada Bab 9 dan Bab 11a.
+Pastikan model juga mempertahankan field yang sudah ditambahkan pada Bab 9 dan Bab 12.
 
 ## 🗄️ Migration — Tabel Retur
 
@@ -418,7 +418,7 @@ Setelah itu, buka **src/routes/web.rs**:
 
 ### Contoh komponen aksi pembatalan dan retur
 
-Komponen ini **bukan view baru**. Bab 11b sudah membuat file **resources/views/orders/show.html** untuk detail order bersama.
+Komponen ini **bukan view baru**. Bab 13 sudah membuat file **resources/views/orders/show.html** untuk detail order bersama.
 
 Buka file tersebut dan cari bagian paling bawah dari `{% block content %}`. Tepat sebelum blok tombol kembali berikut, sisipkan komponen aksi di bawah ini:
 
@@ -428,7 +428,7 @@ Buka file tersebut dan cari bagian paling bawah dari `{% block content %}`. Tepa
 </div>
 ~~~
 
-Jangan mengganti seluruh `show.html` dengan potongan ini. Sisipkan sebagai satu blok tambahan di dalam `{% block content %}`, setelah grid detail pesanan ditutup dan sebelum tombol kembali. Flag `can_cancel` dan `can_receive_return` sudah dikirim oleh handler `orders::show` dari Bab 11b.
+Jangan mengganti seluruh `show.html` dengan potongan ini. Sisipkan sebagai satu blok tambahan di dalam `{% block content %}`, setelah grid detail pesanan ditutup dan sebelum tombol kembali. Flag `can_cancel` dan `can_receive_return` sudah dikirim oleh handler `orders::show` dari Bab 13.
 
 ~~~html
 {% if can_cancel %}
@@ -489,7 +489,7 @@ Flag `can_cancel` hanya bernilai true untuk admin atau pemilik order online yang
 
 ## 🛒 Refactor Checkout POS dan Online
 
-Setelah aturan transaksi dipahami, terapkan prinsip yang sama pada checkout POS di Bab 9 dan checkout online di Bab 11a.
+Setelah aturan transaksi dipahami, terapkan prinsip yang sama pada checkout POS di Bab 9 dan checkout online di Bab 12.
 
 Urutan yang disarankan:
 
@@ -520,11 +520,11 @@ Jika stok tidak cukup untuk salah satu item, kembalikan error dari closure trans
 - Jika insert ledger gagal, perubahan status dan stok ikut rollback.
 - Jika item kedua checkout gagal, order dan perubahan item pertama ikut rollback.
 
-Rincian pola testing ada di [Bab 14](./14-testing.md).
+Rincian pola testing ada di [Bab 16](./16-testing.md).
 
 ## 🚀 Verifikasi
 
-Setelah seluruh perubahan migration, model, handler, dan view pada Bab 13 selesai, jalankan:
+Setelah seluruh perubahan migration, model, handler, dan view pada Bab 15 selesai, jalankan:
 
 ~~~bash
 cargo check
@@ -543,7 +543,7 @@ Jalankan verifikasi ini pada database development khusus tutorial setelah seluru
 - **Retur masuk etalase langsung** — barang retur masuk gudang untuk inspeksi.
 - **Nama model tidak konsisten** — selaraskan nama tabel, struct model, modul, dan import.
 
-## ✅ Ringkasan Bab 13
+## ✅ Ringkasan Bab 15
 
 Pembatalan, retur, dan checkout multi-item adalah operasi yang membutuhkan transaksi. Gunakan migration forward-only, macro `create!`/`update!`, validasi kepemilikan dan status, serta test untuk rollback dan idempotensi.
 

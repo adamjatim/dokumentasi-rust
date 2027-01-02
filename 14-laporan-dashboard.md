@@ -1,6 +1,6 @@
-# Bab 12 — Laporan & Dashboard Manajer
+# Bab 14 — Laporan & Dashboard Manajer
 
-###### [← Sebelumnya: 11b — Detail Pesanan & Kurir](./11b-detail-pesanan-kurir.md) | [Daftar Isi](./README.md) | [Lanjut ke 13: Pembatalan, Retur, & Transaksi Database →](./13-pembatalan-retur-transaksi.md)
+###### [← Sebelumnya: 13 — Detail Pesanan & Kurir](./13-detail-pesanan-kurir.md) | [Daftar Isi](./README.md) | [Lanjut ke 13: Pembatalan, Retur, & Transaksi Database →](./15-pembatalan-retur-transaksi.md)
 
 ---
 
@@ -130,14 +130,14 @@ Beberapa hal yang perlu diperhatikan:
 
 - Query hanya menghitung transaksi yang dianggap selesai oleh aturan aplikasi: POS dengan status `completed`, serta pesanan online dengan status `delivered`. Order online yang masih `pending` atau `shipping` tidak masuk ranking.
 - Agregasi dikelompokkan berdasarkan `oi.product_id` dan nama produk saat ini dari tabel `products`. Dengan demikian, perubahan nama produk tidak memecah satu produk menjadi beberapa baris ranking hanya karena `order_items.product_name` menyimpan snapshot nama lama.
-- `quantity_sold` adalah jumlah unit yang dibeli sebelum retur, sedangkan `gross_sales` adalah penjumlahan subtotal order item sebelum pengembalian dana. Bab 12 belum mengurangi retur karena tabel `returns` baru diperkenalkan pada Bab 13 dan mekanisme refund uang berada di luar cakupan tutorial.
+- `quantity_sold` adalah jumlah unit yang dibeli sebelum retur, sedangkan `gross_sales` adalah penjumlahan subtotal order item sebelum pengembalian dana. Bab 14 belum mengurangi retur karena tabel `returns` baru diperkenalkan pada Bab 15 dan mekanisme refund uang berada di luar cakupan tutorial.
 - `order_by(col("quantity_sold").desc())` mengurutkan hasil dari unit terbanyak. Kolom ID menjadi pengurutan kedua agar urutan hasil konsisten ketika jumlah terjual sama.
 - `ProductSales` dan seluruh field-nya dibuat publik karena tipe tersebut dikembalikan oleh helper publik dan digunakan oleh handler dashboard.
 
 
 ## 🕒 Rentang Waktu dan Timestamp
 
-Jangan membandingkan kolom `Timestamp` dengan string tanggal seperti `"2026-12-24"` lalu mengasumsikan hasilnya mencakup seluruh hari. Rentang yang benar menggunakan batas awal inklusif dan batas akhir eksklusif:
+Jangan membandingkan kolom `Timestamp` dengan string tanggal seperti `"2026-14-24"` lalu mengasumsikan hasilnya mencakup seluruh hari. Rentang yang benar menggunakan batas awal inklusif dan batas akhir eksklusif:
 
 - `start_at`: awal tanggal/periode.
 - `end_at`: awal hari setelah tanggal/periode berakhir.
@@ -260,7 +260,7 @@ Variabel `today_revenue`, `today_order_count`, `pos_revenue`, `online_revenue`, 
 - **Nilai stok salah disebut nilai persediaan** — gunakan harga pokok, bukan harga jual.
 - **Manajer bisa mengubah data** — pastikan route laporan hanya menyediakan operasi baca.
 
-## ✅ Ringkasan Bab 12
+## ✅ Ringkasan Bab 14
 
 Dashboard manajer menyajikan pendapatan, jumlah order, produk terlaris, dan kondisi stok. Agregasi dilakukan sedekat mungkin dengan database, rentang waktu menggunakan tipe timestamp yang benar, dan definisi pendapatan harus konsisten dengan status pembayaran/transaksi.
 

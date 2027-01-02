@@ -1,6 +1,6 @@
-# Bab 14 — Testing
+# Bab 16 — Testing
 
-###### [← Sebelumnya: 13 — Pembatalan, Retur, & Transaksi Database](./13-pembatalan-retur-transaksi.md) | [Daftar Isi](./README.md)
+###### [← Sebelumnya: 13 — Pembatalan, Retur, & Transaksi Database](./15-pembatalan-retur-transaksi.md) | [Daftar Isi](./README.md)
 
 ---
 
@@ -113,7 +113,7 @@ Gunakan satu kontrak nama kolom di seluruh aplikasi:
 
 - `products.stock` adalah saldo gudang dan pada view internal diberi label "Stok Gudang".
 - `products.stock_etalase` adalah saldo etalase yang siap dijual; detail produk publik hanya menampilkan nilai ini, bukan saldo gudang.
-- Migration Bab 10a tidak mengganti nama atau menghapus `stock`; kolom baru `stock_etalase` dimulai dari nol.
+- Migration Bab 10 tidak mengganti nama atau menghapus `stock`; kolom baru `stock_etalase` dimulai dari nol.
 - Penerimaan barang menambah `stock`; pemindahan mengurangi `stock` dan menambah `stock_etalase`.
 - POS dan checkout online hanya mengurangi `stock_etalase`.
 - Pembatalan order mengembalikan `stock_etalase`; retur barang menambah `stock`.
@@ -215,7 +215,7 @@ Uji helper `manager_reports::top_products` dengan dataset terisolasi:
 - Produk yang sama tetap menjadi satu baris ranking berdasarkan `product_id`, meskipun snapshot nama pada order item lama berbeda dari nama produk saat ini.
 - Urutan ranking berdasarkan unit dibeli terbanyak; jika jumlah sama, urutannya stabil berdasarkan ID produk.
 - Periode laporan menggunakan batas awal inklusif dan batas akhir eksklusif.
-- `gross_sales` merupakan subtotal bruto sebelum retur/refund, sesuai batas cakupan Bab 12.
+- `gross_sales` merupakan subtotal bruto sebelum retur/refund, sesuai batas cakupan Bab 14.
 
 ## 🗄️ Database test
 
@@ -328,6 +328,6 @@ Potongan test di bab ini menunjukkan API test resmi dan bentuk assertion dasar. 
 
 ---
 
-## ✅ Ringkasan Bab 14
+## ✅ Ringkasan Bab 16
 
 Gunakan `#[laravel::test]` dan `Application` dari testing prelude untuk integration test Laravel Rust. Prioritaskan invariant bisnis dan keamanan: role, stok, transaksi atomik, pembatalan, retur, dan transisi status. Test yang baik harus dapat dijalankan berulang kali dengan database test yang terisolasi.

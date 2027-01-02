@@ -43,7 +43,7 @@ pub struct Product {
 }
 ~~~
 
-Pertahankan field yang sudah ada. Kolom nullable dipetakan menjadi `Option<i64>`. Atribut `#[model]` tetap menjadi satu-satunya macro model; ia otomatis menyediakan derive umum model.
+Pertahankan field yang sudah ada. Kolom database yang nullable direpresentasikan sebagai `Option<T>`, dengan `T` mengikuti tipe kolomnya. Contohnya, `category` menggunakan `Option<String>`. Atribut `#[model]` tetap menjadi satu-satunya macro model; ia otomatis menyediakan derive umum model.
 
 ## 🌱 Data Seeder Tetap Satu Sumber
 

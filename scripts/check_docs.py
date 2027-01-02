@@ -21,6 +21,7 @@ LEGACY_FILENAMES = (
 BARE_GENERIC = re.compile(r"\b(Option|Query|Valid)\s*(?=[,;)=\]}]|=|$)")
 LINK = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+STALE_STATIC_AUTH = re.compile(r"\bAuth::(?:attempt|validate)\b")
 
 
 def main() -> int:
@@ -50,6 +51,9 @@ def main() -> int:
 
         if re.search(r"\b(?:Bab|Bagian)\s+(?:10a|10b|11a|11b)\b", text, re.IGNORECASE):
             errors.append(f"{relative}: stale split chapter label (10a/10b/11a/11b).")
+
+        if STALE_STATIC_AUTH.search(text):
+            errors.append(f"{relative}: use the Auth<User> instance method (auth.attempt/auth.validate), not Auth::attempt/Auth::validate.")
 
         heading = re.search(r"^# Bab (\d{2})\b", text, re.MULTILINE)
         if path in chapter_files:
